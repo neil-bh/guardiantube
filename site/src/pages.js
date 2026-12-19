@@ -195,18 +195,56 @@ pages.push({ path: '/for-developers', title: 'For developers', desc: 'Build Guar
     '<h2>The shared list and its API</h2><p>The block list is a separate project, GuardianSupportBlock, with its own website, ' + ext(gsb('/api-docs'), 'API documentation') + ' and open data.</p>' });
 
 // The Sponsor page. A function of the config so a test can try a funding address; the button shows only for a non-empty https address.
+// Markup and classes match the GuardianSupportBlock sponsor page; the styling is the SPONSOR-PAGE block in style.css.
+const heartPath = (cx, cy, k) => {
+  const f = (x, y) => (cx + x * k).toFixed(1) + ' ' + (cy + y * k).toFixed(1);
+  return 'M' + f(0, 4) + 'C' + f(-6, -1) + ' ' + f(-6, -6) + ' ' + f(-3, -6) + 'C' + f(-1.5, -6) + ' ' + f(0, -4.5) + ' ' + f(0, -4.5) +
+    'C' + f(0, -4.5) + ' ' + f(1.5, -6) + ' ' + f(3, -6) + 'C' + f(6, -6) + ' ' + f(6, -1) + ' ' + f(0, 4) + 'Z';
+};
+const SP_ICONS = {
+  cloud: '<path d="M7 18a4 4 0 0 1-.6-7.95A6 6 0 0 1 18 9.5 4.3 4.3 0 0 1 17.5 18z"/>',
+  people: '<circle cx="9" cy="8" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><path d="M16 5.3a3 3 0 0 1 0 5.4M17.5 14a5.5 5.5 0 0 1 3 5"/>',
+  code: '<path d="M8.5 7L3.5 12l5 5M15.5 7l5 5-5 5M13.5 5l-3 14"/>',
+  tick: '<path d="M4 12.5l5 5L20 6.5"/>',
+  chat: '<path d="M4 5h16v11H9l-5 4z"/>',
+  devices: '<rect x="3" y="5" width="18" height="11" rx="1.5"/><path d="M8 20h8M12 16v4"/>',
+  share: '<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8l7.6-3.6M8.2 13.2l7.6 3.6"/>',
+};
+const spIcon = (d) => '<span class="sp-ico"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + d + '</svg></span>';
+// Decorative picture: a shield with a check mark and a heart, with small hearts rising. Moves only for visitors who have not asked for less motion.
+const spArt = () => '<svg class="sp-art" viewBox="0 0 240 240" aria-hidden="true" focusable="false">' +
+  '<circle class="sp-ring" cx="120" cy="124" r="108"/>' +
+  '<g class="sp-bob"><path class="sp-shield" transform="translate(36 28) scale(7)" d="M12 2l8 3v6c0 5-3.4 9.2-8 11-4.6-1.8-8-6-8-11V5z"/>' +
+  '<path class="sp-hold" d="' + heartPath(120, 88, 6) + '"/><path class="sp-tick" d="M96 130l16 16 32-34"/></g>' +
+  '<g class="sp-hearts">' + [[48, 190, .8], [190, 200, 1], [30, 120, .6], [205, 130, .7], [150, 215, .6]].map(([x, y, k]) => '<path class="sp-float" d="' + heartPath(x, y, k) + '"/>').join('') + '</g></svg>';
+const spCard = (icon, title, text, href, external) => (href ? '<a class="sp-card" href="' + href + '"' + (external ? ' rel="noopener noreferrer"' : '') + '>' : '<div class="sp-card">') + spIcon(SP_ICONS[icon]) + '<h3>' + title + '</h3><p>' + text + '</p>' + (href ? '</a>' : '</div>');
+const GH_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>';
+const HEART_SVG = '<svg class="sp-heart" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 14.5C-4 7 2.5-.5 8 4.2 13.5-.5 20 7 8 14.5z"/></svg>';
 const sponsorBody = (cfg) => {
   const funding = typeof cfg.FUNDING_URL === 'string' && /^https:\/\/[^\s"<>]+$/.test(cfg.FUNDING_URL) ? cfg.FUNDING_URL : '';
-  const x = (href, label) => '<a href="' + href + '" rel="noopener noreferrer">' + label + '</a>';
-  return '<p class="lead">GuardianTube is free: no charge, no adverts, no analytics, and no accounts for families. ' + cfg.AUTHOR + ' makes it.</p>' +
-    '<div class="panel tint"><h2>What it costs</h2><p>It costs very little to run today: this website is on Cloudflare\'s free tier. There is nothing to pay for today.</p></div>' +
-    '<h2>Ways to help</h2><div class="grid">' +
-    '<div class="card"><h3>Use it and tell other parents</h3><p>The best help is a family that finds it useful and mentions it to another.</p></div>' +
-    '<div class="card"><h3>Report bugs and ideas</h3><p>Tell us what broke or what could be better, on ' + x(cfg.GT_REPO_URL, 'GitHub') + '.</p></div>' +
-    '<div class="card"><h3>Review the shared list</h3><p>Become a reviewer for the shared block list. ' + x(cfg.GSB_SITE_URL + '/apply', 'How to apply') + ' is on the GuardianSupportBlock site.</p></div>' +
-    (funding ? '<div class="card"><h3>Sponsor the project</h3><p>If you want to give money, the funding page is the way.</p><p><a class="btn" href="' + funding + '" rel="noopener noreferrer">Sponsor GuardianTube</a></p></div>' : '') +
-    '</div>' +
-    (funding ? '<div class="panel"><h2>Please note</h2><p>Sponsoring does not buy features or priority. Nothing is tracked on this website. The funding page is a separate site with its own privacy policy.</p></div>' : '<div class="panel"><h2>Please note</h2><p>Nothing is tracked on this website.</p></div>');
+  const host = funding ? new URL(funding).hostname : '';
+  const gh = host === 'github.com';
+  const label = gh ? 'Sponsor on GitHub' : 'Sponsor on ' + host;
+  const button = funding ? '<a class="btn" href="' + funding + '" rel="noopener noreferrer">' + (gh ? GH_SVG : '') + '<span>' + label + '</span>' + HEART_SVG + '</a>' : '';
+  const hero = '<section class="sp-hero"><div><p class="sp-eyebrow">Sponsor</p><h1>Help keep it free</h1>' +
+    '<p class="lead">GuardianTube is a free app that keeps YouTube suitable for your child. Sponsors help keep it free.' + (funding ? '' : ' There is nothing to pay for today.') + '</p>' +
+    '<div class="sp-actions">' + button + '<a class="sp-quiet" href="#help">Other ways to help</a></div>' +
+    (funding ? '<p class="note">This opens ' + host + ' in your browser. Payment is handled there, never on this site.</p>' : '') +
+    '</div>' + spArt() + '</section>';
+  const goes = '<h2 class="sp-h2" id="goes">Where your support goes</h2><div class="sp-cards">' +
+    spCard('cloud', 'Running costs', 'This website runs on Cloudflare\'s free tier, so there is little to pay today. Support helps if that changes.') +
+    spCard('devices', 'More devices', 'Android phones and tablets, Android TVs, Fire TV and Roku are planned. Sponsorship does not guarantee dates or features.') +
+    spCard('code', 'Keeping it open and safe', 'Public source, tests and security fixes, so anyone can check the work.') + '</div>';
+  const help = '<h2 class="sp-h2" id="help">Other ways to help</h2><p class="sp-sub">Money is not the only way, and it is not needed first.</p><div class="sp-cards">' +
+    spCard('share', 'Tell other parents', 'Pass it on to a family that would find it useful.', '/for-parents') +
+    spCard('chat', 'Report a problem or suggest something', 'Found a mistake or have an idea? Open an issue on GitHub.', cfg.GT_REPO_URL + '/issues', true) +
+    spCard('tick', 'Become a reviewer', 'Help check reports for the shared block list, on the GuardianSupportBlock site.', cfg.GSB_SITE_URL + '/apply', true) + '</div>';
+  const know = '<div class="sp-know" id="rules"><h2>Good to know</h2><ul>' +
+    (funding ? '' : '<li>There is nothing to donate to at the moment, and no money is being asked for.</li>') +
+    '<li>Sponsoring buys no features and no priority.</li>' +
+    (funding ? '<li>Payments are handled by ' + (gh ? 'GitHub Sponsors' : host) + ', a separate site with its own privacy policy.</li>' : '<li>If that changes, giving would be a plain link to a page run by the platform, never a form on this site.</li>') +
+    '<li>Nothing is tracked on this website, and there are no adverts.</li></ul></div>';
+  return hero + goes + help + know;
 };
 pages.push({ path: '/sponsor', title: 'Sponsor', desc: 'GuardianTube is free. How to support it: tell other parents, report bugs, help review the shared list.', body: sponsorBody(C) });
 pages.sponsorBody = sponsorBody;

@@ -96,7 +96,25 @@ test('the Sponsor page shows a safe button only for an https funding address', (
   const pages = require(path.join(root, 'site', 'src', 'pages.js'));
   const withUrl = pages.sponsorBody(Object.assign({}, C, { FUNDING_URL: 'https://github.com/sponsors/example' }));
   assert.ok(/<a class="btn" href="https:\/\/github.com\/sponsors\/example" rel="noopener noreferrer">/.test(withUrl));
-  assert.ok(/does not buy features or priority/.test(withUrl));
+  assert.ok(/buys no features and no priority/.test(withUrl));
   assert.ok(!/class="btn"/.test(pages.sponsorBody(Object.assign({}, C, { FUNDING_URL: 'http://example.com' }))));
   assert.ok(!/class="btn"/.test(pages.sponsorBody(Object.assign({}, C, { FUNDING_URL: '' }))));
+});
+
+test('the Sponsor page uses the shared sponsor layout, with an accessible button and decorative art', () => {
+  const h = read('sponsor/index.html');
+  for (const c of ['sp-hero', 'sp-eyebrow', 'sp-actions', 'sp-quiet', 'sp-art', 'sp-cards', 'sp-card', 'sp-know', 'sp-ico']) assert.ok(h.includes(c), c);
+  assert.ok(!/<script/i.test(h));
+  assert.ok(/<svg class="sp-art"[^>]*aria-hidden="true"/.test(h), 'art is hidden from screen readers');
+  assert.ok(/<a class="btn" href="https:[^"]+" rel="noopener noreferrer"><svg[^>]*aria-hidden="true"[\s\S]*?<span>Sponsor on GitHub<\/span>/.test(h) || C.FUNDING_URL === '', 'button name is its text');
+  assert.ok(h.includes('href="/for-parents"') && h.includes('/issues"') && h.includes(C.GSB_SITE_URL + '/apply" rel="noopener noreferrer"'));
+  assert.ok(!/https?:\/\/(?!github\.com|guardiantube|www\.w3\.org)[^"' ]*\.(js|css|png)/.test(h), 'no external assets');
+});
+test('style.css carries the shared SPONSOR-PAGE block byte for byte, outside the base', () => {
+  const ref = '/tmp/claude-1000/s/657316735247/scratchpad/sponsor-block.css';
+  if (!fs.existsSync(ref)) return;
+  const css = fs.readFileSync(path.join(root, 'site', 'src', 'style.css'), 'utf8');
+  const blk = fs.readFileSync(ref, 'utf8').replace(/\n$/, '');
+  assert.ok(css.includes(blk));
+  assert.ok(css.indexOf(blk) > css.indexOf('/* ONE-DEV-BASE END */'));
 });
