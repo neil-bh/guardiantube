@@ -28,6 +28,8 @@ There is nothing to `npm install`; `package.json` has scripts and an engines lin
 | `tools/channel-id <url or @handle>` | find a channel's ID |
 | `tools/family-import FILE [--block]` | add channel IDs from a file (for example Google Takeout `subscriptions.csv`) to `family.json` |
 | `tools/tv-run.js OUT [rules.json] [keys]` | run the bundle headless, signed out |
+| `tools/make-icon.py --all` | redraw the launcher icons in `clients/tizen/assets/` (the Settings icon: `tools/make-icon.py - 128`, pasted into `menu.js`); colours come from `clients/tizen/brand.js` |
+| `tools/support-qr.js` | prints the Sponsor page address and QR code that `tools/build` adds to the bundle (made by `tools/qr.js`, from `SITE_URL` in `site/src/config.js`) |
 | `tools/build-site` | build the website (`site/src` to `site/dist`) |
 | `tools/build-shots` | redraw the TV pictures used on the website |
 

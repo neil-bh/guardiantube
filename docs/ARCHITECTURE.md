@@ -74,6 +74,7 @@ profile on the TV, for a limited time (15 minutes to 2 hours; the PIN is asked f
 | `hook.js` | installs the filter ahead of TizenTube |
 | `after.js` | runs after TizenTube so entries reach the menus TizenTube builds |
 | `menu.js` | the hold-OK menu entry, the player button, the settings icon |
+| `brand.js` | the brand colours (the website's teal palette), the one place the app's own screens take them from |
 | `panel.js` | the PIN-protected parent panel, profiles, age presets, lists, keypad. About 2,000 lines; the PIN pad (`// ---- The PIN pad`) and the backup screens could be their own files |
 | `shortsmenu.js` | hides the Shorts entry when Family Link's "Shorts off" is set |
 | `pool.js` | opt-in sharing queue (paced, batched, per-kind back-off) and list URL handling |
@@ -95,7 +96,8 @@ The Worker modules, databases, migrations and the service website belong to Guar
 | `build`, `build-standalone` | `dist/userScript.js`; `dist/GuardianTube.wgt` |
 | `data-build`, `channel-id`, `family-import` | offline list format, channel ID lookup, import channel IDs into `family.json` |
 | `tv-run.js` | run the bundle on youtube.com/tv headless (needs Playwright, see [DEVELOPMENT](DEVELOPMENT.md)) |
-| `make-icon.py` | regenerate the shield icon (needs Pillow) |
+| `make-icon.py` | regenerate the shield icons (Settings icon and launcher icons in `clients/tizen/assets/`; needs Pillow) |
+| `qr.js`, `support-qr.js` | the QR encoder and the build step that writes the Sponsor page QR into the bundle |
 
 ### `data/`
 The offline seed format (see [CONTRIBUTING](../CONTRIBUTING.md)): `categories.json` (the category IDs shared with

@@ -191,15 +191,14 @@ test('menu wording: one On/Off style, renamed rows, parent rows show child value
   assert.ok(main.some((r) => r.id === 'menu-social' && r.title === 'Social Media Links'));
 });
 
-test('support and social screens say links are coming: no made-up address, one sample QR each, no "Placeholder"', () => {
-  for (const items of [YTG.supportItems(), YTG.socialItems()]) {
-    assert.equal(items[0].text, 'Links coming soon');
-    assert.equal(items.filter((i) => i.qr).length, 1);
-    assert.ok(!/placeholder|https?:\/\/|example/i.test(JSON.stringify(items)));
-  }
+test('the social screen says links are coming: no made-up address, one sample QR, no "Placeholder"', () => {
+  const items = YTG.socialItems();
+  assert.equal(items[0].text, 'Links coming soon');
+  assert.equal(items.filter((i) => i.qr).length, 1);
+  assert.ok(!/placeholder|https?:\/\/|example/i.test(JSON.stringify(items)));
   const rows = YTG.settingsRows({}, {}, true, 0);
   assert.ok(!/placeholder/i.test(JSON.stringify(rows)));
-  assert.equal(rows.find((r) => r.id === 'menu-support').subtitle, 'Links coming soon');
+  assert.equal(rows.find((r) => r.id === 'menu-support').subtitle, 'Sponsor page and QR code');
   assert.equal(rows.find((r) => r.id === 'menu-social').subtitle, 'Links coming soon');
   const popup = YTG.infoPopup('t', 's', YTG.socialItems());
   const list = popup.openPopupAction.popup.overlaySectionRenderer.overlay.overlayTwoPanelRenderer.actionPanel.overlayPanelRenderer.content.overlayPanelItemListRenderer.items;

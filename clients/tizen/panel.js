@@ -494,7 +494,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
         viewingLine(s)));
       rows.push(more('menu-pin', 'PIN and startup', 'LOCK', s.hasPin ? 'On: PIN set' : 'Off'));
       if (s.poolOn) rows.push(more('menu-backup', 'Backup and restore', 'SHARE', s.backup && s.backup.supported === false ? 'Not available on this TV' : s.backup && s.backup.on ? 'On' + (s.backup.auto ? ': after every change' : '') : 'Off'));
-      rows.push(more('menu-support', 'Support GuardianTube', 'MONEY_HEART', 'Links coming soon'));
+      rows.push(more('menu-support', 'Support GuardianTube', 'MONEY_HEART', 'Sponsor page and QR code'));
       rows.push(more('menu-social', 'Social Media Links', 'OPEN_IN_NEW', 'Links coming soon'));
       // Pausing asks for the PIN again and to confirm; while it runs the row says until when, and a row ends it.
       var paused = Number(s.pausedUntil) > now && Number(s.pausedUntil) - now <= YTG.PAUSE_MS + 5 * 60 * 1000;
@@ -538,8 +538,10 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
   };
 
 
-  // ---- Support and social screens. There are no real links yet, so they say so: no made-up address. One sample
-  // QR picture per screen (YTG.fakeQr, not a real code) stands in until a real code replaces it. ----
+  // ---- Support and social screens. The Support screen shows a real QR code for the Sponsor page on the website;
+  // tools/build makes it from site/src/config.js (YTG.SPONSOR_URL, YTG.SUPPORT_QR), so it is drawn from the bundle and
+  // the TV asks the network for nothing. The social screen has no links yet, so it says so: its picture is a sample
+  // (YTG.fakeQr, not a real code) and there is no made-up address. ----
   YTG.fakeQr = function (seed) {
     var N = 29, SC = 4, W = N * SC, grid = [], x, y, i, k;
     for (y = 0; y < N; y++) { grid.push([]); for (x = 0; x < N; x++) grid[y].push(((x + y * 2 + (seed || 0)) % 5) < 2 ? 1 : 0); }
@@ -600,8 +602,14 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
   };
   YTG.SUPPORT_LINKS = [];
   YTG.SOCIAL_LINKS = [];
+  // The address as people type it: no https://.
+  YTG.shortAddress = function (url) { return String(url || '').replace(/^https?:\/\//, ''); };
   YTG.supportItems = function () {
-    return [{ text: 'Links coming soon' }, { text: 'Until then: tell other parents about it.' }, { qr: YTG.fakeQr(1) }];
+    if (!YTG.SUPPORT_QR || !YTG.SPONSOR_URL) return [{ text: 'Sponsoring is optional. It never changes what your child can watch.' }];
+    var items = [{ text: 'Scan to open the GuardianTube Sponsor page' }, { qr: YTG.SUPPORT_QR }, { text: YTG.shortAddress(YTG.SPONSOR_URL) },
+      { text: 'Sponsoring is optional. It never changes what your child can watch.' }];
+    if (YTG.GUIDE_URL) items.push({ text: 'User guide: ' + YTG.shortAddress(YTG.GUIDE_URL) });
+    return items;
   };
   YTG.socialItems = function () {
     return [{ text: 'Links coming soon' }, { text: 'Sample code only: nothing to scan yet' }, { qr: YTG.fakeQr(2) }];
@@ -1315,7 +1323,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
     if (id.indexOf('bk-') === 0) return backupAct(id);
     if (id === 'menu-support' || id === 'menu-social') return later(function () {
       level = 2;
-      run(id === 'menu-support' ? YTG.infoPopup('Support GuardianTube', 'Help it grow', YTG.supportItems(), 'yt-guardian-support')
+      run(id === 'menu-support' ? YTG.infoPopup('Support GuardianTube', 'Sponsoring is optional', YTG.supportItems(), 'yt-guardian-support')
         : YTG.infoPopup('Social Media Links', 'Coming soon', YTG.socialItems(), 'yt-guardian-social'));
     });
     if (id.indexOf('menu-') === 0) return later(function () {
@@ -1442,7 +1450,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
       heldNode.id = 'yt-guardian-held';
       heldNode.textContent = text;
       heldNode.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:2147483000;padding:0.6em 2em;text-align:center;' +
-        'background:rgba(0,0,0,0.85);color:#fff;font-size:1.4rem;pointer-events:none;';
+        'background:rgba(0,0,0,0.85);color:#fff;font-size:1.4rem;pointer-events:none;' + (YTG.BRAND ? 'border-top:3px solid ' + YTG.BRAND.accentLight + ';' : '');
       window.document.body.appendChild(heldNode);
       heldShown = text;
     } catch (e2) { /* no label on this TV: the start toast still says it */ }

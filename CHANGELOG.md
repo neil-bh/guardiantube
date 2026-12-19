@@ -20,6 +20,8 @@ GuardianTube is a parental filter for YouTube on Samsung Tizen TVs, with its own
 - Opt-in sharing of blocks (channel or video ID and a category only) and a shared block list from
   GuardianSupportBlock (on by default, and a parent can switch it off), checked by SHA-256, held for 24 hours if it shrinks sharply, with the last good list kept.
 - Encrypted backup and restore of the block list with a restore code that is never sent. The backup holds blocked channels and videos, blocked words, allowed items and filter settings; never the PIN or the install ID.
+- A Support screen with a real QR code and the address of the website's Sponsor page (made at build time from `site/src/config.js`, so the TV asks the network for nothing), and a line that sponsoring is optional and never changes what a child can watch. The Social Media Links screen is a placeholder until there are accounts.
+- Branded like the website: the teal shield-and-check icon (Settings entry and launcher icons) and teal highlights on the app's own screens, from one set of colours in `clients/tizen/brand.js`. YouTube's and TizenTube's own menus keep their look.
 - Built on a pinned, checksummed, unmodified TizenTube; packaged as a standalone `.wgt` with `tools/build-standalone`.
 
 ### The website

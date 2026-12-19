@@ -21,7 +21,10 @@ echo "$sha  $src" | sha256sum -c --quiet || { echo "build: TizenTube $version do
   echo "var YTG_VERSION = '$(cat VERSION)';"
   # pool.url (one line, https) is the community pool's address: with it the app shares blocks (if a parent allows) and downloads the pool's list.
   if [ -f pool.url ]; then node -e 'const u = require("fs").readFileSync("pool.url", "utf8").trim(); if (!/^https:\/\/[\w.-]+(\/[\w.\/-]*)?$/.test(u)) { console.error("build: pool.url must be an https URL"); process.exit(1); } console.log("var YTG_POOL = " + JSON.stringify(u.replace(/\/$/, "")) + ";")'; fi
-  for f in core/rules.js core/youtube-tv.js clients/tizen/loader.js clients/tizen/menu.js clients/tizen/pool.js clients/tizen/purecrypto.js clients/tizen/backup.js clients/tizen/hook.js clients/tizen/shortsmenu.js clients/tizen/panel.js; do cat "$f"; done
+  # The Sponsor page code on the Support screen: made here from the site address in site/src/config.js, so the TV draws it
+  # from the bundle and never asks the network for it (tools/qr.js).
+  for f in core/rules.js core/youtube-tv.js clients/tizen/brand.js clients/tizen/loader.js clients/tizen/menu.js clients/tizen/pool.js clients/tizen/purecrypto.js clients/tizen/backup.js clients/tizen/hook.js clients/tizen/shortsmenu.js clients/tizen/panel.js; do cat "$f"; done
+  node tools/support-qr.js
   echo ";"
   cat "$src"
   echo ";"

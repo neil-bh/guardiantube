@@ -35,7 +35,7 @@ release notes and the changelog. Treat anything not in a release's "seen on TV" 
 | Parent panel, PIN, keypad, menus | yes (logic) | yes | yes |
 | Profiles and Family Link types | yes | no | one set |
 | Sharing, list download, backup and restore | yes | no | yes |
-| Settings icon, QR screens | pixels checked | yes | not tried |
+| Settings icon, launcher icon, Support screen QR code | pixels checked; the code decodes in a computer's QR reader | yes | not tried |
 
 ## Gate invariants
 

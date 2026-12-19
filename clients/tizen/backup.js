@@ -4,6 +4,7 @@
 // TV, so the service holds only text it cannot read, filed under an ID it cannot turn back into the code.
 // Everything here is pure or takes its crypto and fetch as arguments, so it is tested under node. ES5 plus promises.
 var YTG = typeof YTG === 'object' && YTG.pure ? YTG : typeof require === 'function' ? require('./purecrypto.js') : YTG;
+if (!YTG.BRAND && typeof require === 'function') YTG.BRAND = require('./brand.js').BRAND;
 
 (function () {
   // No I, L, O or U: nothing that reads as 1, 0 or V when copied from a note.
@@ -582,6 +583,7 @@ var YTG = typeof YTG === 'object' && YTG.pure ? YTG : typeof require === 'functi
 
   // Draws the view over the app. unit = 1% of the screen width, in pixels. Returns the element.
   YTG.keypadDraw = function (doc, view, title, hint, unit) {
+    var BR = YTG.BRAND;
     var el = function (parent, style, text) {
       var node = doc.createElement('div');
       for (var k in style) node.style[k] = typeof style[k] === 'number' ? Math.round(style[k] * unit) + 'px' : style[k];
@@ -601,18 +603,18 @@ var YTG = typeof YTG === 'object' && YTG.pure ? YTG : typeof require === 'functi
       var border = Math.max(2, Math.round(0.25 * unit));
       node.style.borderStyle = 'solid';
       node.style.borderWidth = border + 'px';
-      node.style.borderColor = edge ? '#3ea6ff' : on ? '#ffffff' : '#383838';
+      node.style.borderColor = edge ? BR.accentLight : on ? BR.text : BR.surface;
       node.style.lineHeight = (Math.round(4.4 * unit) - 2 * border) + 'px';
-      node.style.backgroundColor = on ? '#ffffff' : '#383838';
-      node.style.color = on ? '#0f0f0f' : '#ffffff';
+      node.style.backgroundColor = on ? BR.text : BR.surface;
+      node.style.color = on ? BR.bg : BR.text;
       return node;
     };
     var root = el(null, { display: 'block', position: 'fixed', left: '0', top: '0', right: '0', bottom: '0',
-      zIndex: '2147483646', paddingTop: 4, backgroundColor: '#0f0f0f', color: '#ffffff',
+      zIndex: '2147483646', paddingTop: 4, backgroundColor: BR.bg, color: BR.text,
       fontFamily: 'Roboto, sans-serif', textAlign: 'center' });
     root.id = 'yt-guardian-keypad';
     el(root, { fontSize: 2.6, fontWeight: 'bold' }, title);
-    el(root, { fontSize: 1.6, marginTop: 0.8, marginLeft: 15, marginRight: 15, color: '#cccccc' }, hint);
+    el(root, { fontSize: 1.6, marginTop: 0.8, marginLeft: 15, marginRight: 15, color: BR.muted }, hint);
     var code = line(root, 2);
     if (view.text !== null) {
       // The word being typed, with a bar at the place the next letter goes.
@@ -626,11 +628,11 @@ var YTG = typeof YTG === 'object' && YTG.pure ? YTG : typeof require === 'functi
       var row = line(root, r === 0 || r === 4 ? 2 : 0.7);
       keys.forEach(function (k) {
         var node = box(row, k.label, k.label === 'Space' ? 16 : k.label.length > 1 ? 10 : 5, k.on, false);
-        if ((k.label === 'Add' || k.active) && !k.on) node.style.backgroundColor = k.active ? '#2e7d32' : '#1f5f99';
-        if (k.active) node.style.borderColor = '#7be07f';
+        if ((k.label === 'Add' || k.active) && !k.on) node.style.backgroundColor = k.active ? BR.accentStrong : BR.accent;
+        if (k.active) node.style.borderColor = BR.accentPale;
       });
     });
-    el(root, { fontSize: 1.4, marginTop: 1.8, color: '#aaaaaa' }, view.text !== null ? 'Press Back to close without adding.' : 'Press Back to close. What you have typed is kept. A code never has the letters I, L, O or U.');
+    el(root, { fontSize: 1.4, marginTop: 1.8, color: BR.muted }, view.text !== null ? 'Press Back to close without adding.' : 'Press Back to close. What you have typed is kept. A code never has the letters I, L, O or U.');
     return root;
   };
 })();

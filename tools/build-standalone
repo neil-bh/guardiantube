@@ -146,6 +146,12 @@ patch(path.join(work, 'index.html'), [
   if (!/--proxy=http:\/\/127\.\d+\.\d+\.\d+:/.test(config)) fail('config.xml no longer sends Cobalt to a 127.x proxy: the loopback guard would cut the app off');
   if (built.split('if (!ytgOwn(').length - 1 !== 2 || built.split(OWN).length - 1 !== 1) fail('the proxy must have the ytgOwn helper once and exactly two guards using it');
 }
+// The launcher icons are ours (tools/make-icon.py --all), not TizenTube's: same names and sizes as the ones in the package.
+for (const name of ['icon.png', 'icon_16b9.png']) {
+  const ours = path.join(root, 'clients', 'tizen', 'assets', name);
+  if (!fs.existsSync(path.join(work, name)) || !fs.existsSync(ours)) fail('icon ' + name + ' is missing from the package or from clients/tizen/assets');
+  fs.copyFileSync(ours, path.join(work, name));
+}
 fs.copyFileSync(path.join(dist, 'userScript.js'), path.join(work, 'service/dist/userScript.js'));
 execFileSync(process.execPath, ['--check', path.join(work, 'service/dist/index.js')], { stdio: 'inherit' });
 
