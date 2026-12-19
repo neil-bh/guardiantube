@@ -194,4 +194,21 @@ pages.push({ path: '/for-developers', title: 'For developers', desc: 'Build Guar
     '<h2>Contribute</h2><p>Read <code>CONTRIBUTING.md</code> and <code>CODE_OF_CONDUCT.md</code> in the repository, run <code>tools/check</code> before you send a change, and use the issue templates for bugs and ideas. To report a security problem privately, see <code>SECURITY.md</code> or write to <a href="mailto:' + C.CONTACT_EMAIL + '">' + C.CONTACT_EMAIL + '</a>.</p>' +
     '<h2>The shared list and its API</h2><p>The block list is a separate project, GuardianSupportBlock, with its own website, ' + ext(gsb('/api-docs'), 'API documentation') + ' and open data.</p>' });
 
+// The Sponsor page. A function of the config so a test can try a funding address; the button shows only for a non-empty https address.
+const sponsorBody = (cfg) => {
+  const funding = typeof cfg.FUNDING_URL === 'string' && /^https:\/\/[^\s"<>]+$/.test(cfg.FUNDING_URL) ? cfg.FUNDING_URL : '';
+  const x = (href, label) => '<a href="' + href + '" rel="noopener noreferrer">' + label + '</a>';
+  return '<p class="lead">GuardianTube is free: no charge, no adverts, no analytics, and no accounts for families. ' + cfg.AUTHOR + ' makes it.</p>' +
+    '<div class="panel tint"><h2>What it costs</h2><p>It costs very little to run today: this website is on Cloudflare\'s free tier. There is nothing to pay for today.</p></div>' +
+    '<h2>Ways to help</h2><div class="grid">' +
+    '<div class="card"><h3>Use it and tell other parents</h3><p>The best help is a family that finds it useful and mentions it to another.</p></div>' +
+    '<div class="card"><h3>Report bugs and ideas</h3><p>Tell us what broke or what could be better, on ' + x(cfg.GT_REPO_URL, 'GitHub') + '.</p></div>' +
+    '<div class="card"><h3>Review the shared list</h3><p>Become a reviewer for the shared block list. ' + x(cfg.GSB_SITE_URL + '/apply', 'How to apply') + ' is on the GuardianSupportBlock site.</p></div>' +
+    (funding ? '<div class="card"><h3>Sponsor the project</h3><p>If you want to give money, the funding page is the way.</p><p><a class="btn" href="' + funding + '" rel="noopener noreferrer">Sponsor GuardianTube</a></p></div>' : '') +
+    '</div>' +
+    (funding ? '<div class="panel"><h2>Please note</h2><p>Sponsoring does not buy features or priority. Nothing is tracked on this website. The funding page is a separate site with its own privacy policy.</p></div>' : '<div class="panel"><h2>Please note</h2><p>Nothing is tracked on this website.</p></div>');
+};
+pages.push({ path: '/sponsor', title: 'Sponsor', desc: 'GuardianTube is free. How to support it: tell other parents, report bugs, help review the shared list.', body: sponsorBody(C) });
+pages.sponsorBody = sponsorBody;
+
 module.exports = pages;

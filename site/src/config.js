@@ -11,5 +11,7 @@ module.exports = {
   GSB_SITE_URL: 'https://guardiantube-pool.webmaster-2a1.workers.dev',                   // placeholder until the service has its address
   APPS2SAMSUNG_URL: 'https://github.com/Apps2Samsung/Apps2Samsung',      // not verified: confirm
   UPSTREAM_URL: 'https://github.com/reisxd/TizenTube',
+  // The owner sets this to a funding page, for example a GitHub Sponsors page. Empty means the Sponsor page shows no button.
+  FUNDING_URL: '',
   LICENCE: 'GPL-3.0-only'
 };

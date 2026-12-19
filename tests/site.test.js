@@ -8,7 +8,7 @@ const root = path.join(__dirname, '..');
 const C = require(path.join(root, 'site', 'src', 'config.js'));
 cp.execFileSync('node', [path.join(root, 'tools', 'build-site')], { stdio: 'pipe' });
 const dist = path.join(root, 'site', 'dist');
-const PAGES = ['index.html', 'how-it-works/index.html', 'for-parents/index.html', 'set-up/index.html', 'guide/index.html', 'faq/index.html', 'privacy/index.html', 'for-developers/index.html', '404.html'];
+const PAGES = ['index.html', 'how-it-works/index.html', 'for-parents/index.html', 'set-up/index.html', 'guide/index.html', 'faq/index.html', 'privacy/index.html', 'for-developers/index.html', 'sponsor/index.html', '404.html'];
 const read = (p) => fs.readFileSync(path.join(dist, p), 'utf8');
 
 test('every page exists and carries the footer facts', () => {
@@ -82,4 +82,21 @@ test('the stylesheet carries the shared One Development base, marked, with only 
   for (const say of ['--container: 72rem', '--prose: none', 'font-size: 17px', 'min-height: 64px', 'max-width: 56.25rem', 'outline: 2px solid var(--accent)', 'border-radius: var(--radius-card)']) assert.ok(m[1].includes(say), say);
   assert.ok(!/#[0-9a-f]{6}/i.test(m[1]), 'the base holds no colour values: they live in the accent set');
   assert.ok(/--accent: #0f766e/.test(css) && !/--accent: #5b3fd1/i.test(css));
+});
+
+test('the Sponsor page is honest, has no button without a funding address and no external script', () => {
+  const h = read('sponsor/index.html');
+  assert.ok(h.includes('There is nothing to pay for today.'));
+  assert.ok(C.FUNDING_URL === '' && !/class="btn"/.test(h), 'no button while FUNDING_URL is empty');
+  assert.ok(!/<script/i.test(h));
+  assert.ok(h.includes('href="' + C.GSB_SITE_URL + '/apply"'));
+  assert.ok(read('index.html').includes('href="/sponsor"'), 'footer links Sponsor');
+});
+test('the Sponsor page shows a safe button only for an https funding address', () => {
+  const pages = require(path.join(root, 'site', 'src', 'pages.js'));
+  const withUrl = pages.sponsorBody(Object.assign({}, C, { FUNDING_URL: 'https://github.com/sponsors/example' }));
+  assert.ok(/<a class="btn" href="https:\/\/github.com\/sponsors\/example" rel="noopener noreferrer">/.test(withUrl));
+  assert.ok(/does not buy features or priority/.test(withUrl));
+  assert.ok(!/class="btn"/.test(pages.sponsorBody(Object.assign({}, C, { FUNDING_URL: 'http://example.com' }))));
+  assert.ok(!/class="btn"/.test(pages.sponsorBody(Object.assign({}, C, { FUNDING_URL: '' }))));
 });
