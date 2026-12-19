@@ -5,7 +5,7 @@
   <img src="docs/images/banner.svg" alt="GuardianTube: a teal shield with a tick, and the words Parental controls for YouTube" width="880">
 </picture>
 
-**Parental controls for YouTube on Samsung smart TVs: block the channels, videos and words you choose, with a profile for each child.**
+**Parental controls for YouTube: block the channels, videos and words you choose, with a profile for each child. Samsung smart TVs first, more devices planned.**
 
 [Set up](https://guardiantube-site.webmaster-2a1.workers.dev/set-up) &nbsp;|&nbsp;
 [User guide](https://guardiantube-site.webmaster-2a1.workers.dev/guide) &nbsp;|&nbsp;

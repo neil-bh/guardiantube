@@ -72,7 +72,7 @@ const presets = '<p>An age preset is a starting point, not an age rating. It doe
 
 const pages = [];
 pages.push({ path: '/', title: 'GuardianTube', head: 'Parental controls for YouTube', hero: true,
-  desc: 'GuardianTube is a free app that hides the YouTube channels, videos and words you block, available today on Samsung smart TVs.',
+  desc: 'GuardianTube is a free app that hides the YouTube channels, videos and words you block, starting on Samsung smart TVs, with other devices planned.',
   body: '<div class="hero"><div class="hero-text"><h1>Hide the YouTube channels and videos you do not want your child to see</h1>' +
     '<p class="lead">GuardianTube is a free app that shows YouTube with what you block left out: channels, single videos, words in titles and, if you choose, Shorts.</p>' +
     '<p><a class="btn" href="/set-up">Set up in three steps</a><a class="btn ghost" href="/how-it-works">How it works</a></p></div>' + heroArt + '</div>' +
