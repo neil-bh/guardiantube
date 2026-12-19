@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: GPL-3.0-only
 // Builds the GuardianTube website: site/src/*.js and style.css -> site/dist (plain HTML and CSS, no server code, no inline script).
-// Clean addresses: /guide is site/dist/guide/index.html. Then: publish site/dist with site/wrangler.toml (a separate, deliberate step).
+// Clean addresses: /guide is site/dist/guide/index.html. Then: publish site/dist with site/wrangler.toml.
 'use strict';
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), src = path.join(root, 'site', 'src'), dist = path.join(root, 'site', 'dist');

@@ -1,5 +1,5 @@
 # Static assets only: no server code. Build first with tools/build-site, then publish site/dist as its own Worker.
-# Deploying is a separate, deliberate step.
+# Published by Cloudflare Workers Builds on every push to main (docs/SITE-DEPLOY.md).
 name = "guardiantube-site"
 compatibility_date = "2026-12-01"
 
