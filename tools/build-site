@@ -27,7 +27,7 @@ function layout(p) {
     '<p>An independent project: not made by, endorsed by or affiliated with YouTube, Google or Samsung. YouTube is a trademark of Google LLC.</p><p>App version ' + esc(VERSION) + '.</p>';
   return '<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
     '<title>' + esc(full) + '</title><meta name="description" content="' + esc(p.desc || '') + '">' +
-    '<meta name="theme-color" content="#0f766e"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/style.css"></head><body>' +
+    '<meta name="theme-color" content="#0f766e"><meta name="generator" content="GuardianTube site"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/style.css"></head><body>' +
     '<a class="skip" href="#main">Skip to content</a><header class="top"><a class="brand" href="/">' + MARK + 'GuardianTube</a>' +
     '<input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="Menu"><label for="nav-toggle" class="nav-btn" aria-hidden="true"></label><nav aria-label="Main">' + nav + '</nav></header>' +
     '<main id="main">' + (p.body.indexOf('<h1>') < 0 ? '<h1>' + esc(p.title) + '</h1>' : '') + p.body + '</main><footer class="bottom">' + foot + '</footer></body></html>\n';
