@@ -14,7 +14,7 @@ const read = (p) => fs.readFileSync(path.join(dist, p), 'utf8');
 test('every page exists and carries the footer facts', () => {
   for (const p of PAGES) {
     const h = read(p);
-    assert.ok(h.includes('Made by ' + C.AUTHOR), p + ' names the author');
+    assert.ok(h.includes('&copy; ' + C.AUTHOR), p + ' names the author');
     assert.ok(h.includes('href="mailto:' + C.CONTACT_EMAIL + '"'), p + ' has the contact link');
     assert.ok(h.includes('href="' + C.GT_REPO_URL + '"'), p + ' links the source code');
     assert.ok(!/<script/i.test(h), p + ' has no script');
@@ -44,4 +44,20 @@ test('the TV pictures and the teal identity are shipped', () => {
   for (const f of ['tv-frame.png', 'tv-settings.webp', 'tv-sharing.webp', 'tv-words.webp']) assert.ok(fs.existsSync(path.join(dist, 'assets', f)), f);
   assert.ok(/#0f766e/i.test(read('favicon.svg')));
   assert.ok(/--accent: #0f766e/.test(read('assets/style.css')));
+});
+
+const footer = (p) => read(p).split('<footer')[1] || '';
+test('the footer is short, has no GuardianSupportBlock, and has GitHub and Contact', () => {
+  for (const p of PAGES) {
+    const f = footer(p);
+    assert.ok(f, p + ' has a footer');
+    assert.ok(!/GuardianSupportBlock/i.test(f), p + ' footer does not mention GuardianSupportBlock');
+    assert.ok(/<a [^>]*href="[^"]*"[^>]*aria-label="GuardianTube on GitHub"[^>]*><svg/.test(f) && f.includes(C.GT_REPO_URL), p + ' has a GitHub link with an icon');
+    assert.ok(f.includes('href="mailto:' + C.CONTACT_EMAIL + '">Contact</a>'), p + ' has the contact link');
+    assert.ok(/Not affiliated with YouTube, Google or Samsung/.test(f), p + ' has the short disclaimer');
+    for (const m of f.matchAll(/<a [^>]*>(.*?)<\/a>/g)) {
+      const label = m[1].replace(/<[^>]*>/g, '');
+      assert.ok(label.length <= 24, p + ' footer link label too long: ' + label);
+    }
+  }
 });
