@@ -79,7 +79,7 @@ test('the stylesheet carries the shared One Development base, marked, with only 
   const m = css.match(/\/\* ONE-DEV-BASE START \*\/\n([\s\S]*?)\/\* ONE-DEV-BASE END \*\//);
   assert.ok(m, 'the base block is marked');
   assert.ok(m[1].startsWith('/* Shared base: the same in both One Development sites. Only the accent variables and the mark differ. Keep the two copies identical. */'));
-  for (const say of ['--container: 72rem', '--prose: 44rem', 'font-size: 17px', 'min-height: 64px', 'max-width: 56.25rem', 'outline: 2px solid var(--accent)', 'border-radius: var(--radius-card)']) assert.ok(m[1].includes(say), say);
+  for (const say of ['--container: 72rem', '--prose: none', 'font-size: 17px', 'min-height: 64px', 'max-width: 56.25rem', 'outline: 2px solid var(--accent)', 'border-radius: var(--radius-card)']) assert.ok(m[1].includes(say), say);
   assert.ok(!/#[0-9a-f]{6}/i.test(m[1]), 'the base holds no colour values: they live in the accent set');
   assert.ok(/--accent: #0f766e/.test(css) && !/--accent: #5b3fd1/i.test(css));
 });
