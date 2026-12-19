@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Guardian community channel list (data/channels.json)",
+  "$comment": "Documentation only. tools/data-build is what enforces these rules, including those a schema cannot express (unique ids, handles and evidence videos, real calendar dates, category names from categories.json).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "channels"],
+  "properties": {
+    "schema": { "const": 1 },
+    "channels": { "type": "array", "items": { "$ref": "#/$defs/channel" } }
+  },
+  "$defs": {
+    "date": { "type": "string", "format": "date" },
+    "channel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "categories", "action", "confidence", "reason", "evidence", "status", "added"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^UC[A-Za-z0-9_-]{22}$" },
+        "name": { "type": "string", "minLength": 1 },
+        "handle": { "type": "string", "pattern": "^@[^\\s/?#@]{1,100}$" },
+        "categories": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "enum": ["adult_humour_language", "violence_horror", "adult_themes", "dangerous_behaviour", "low_quality_synthetic"] }
+        },
+        "action": { "enum": ["block", "warn"] },
+        "confidence": { "enum": ["low", "medium", "high"] },
+        "reason": { "type": "string", "minLength": 1, "description": "What the videos show, stated factually. No insults or guesses about motive." },
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["videoId", "note", "seen"],
+            "properties": {
+              "videoId": { "type": "string", "pattern": "^[A-Za-z0-9_-]{11}$" },
+              "note": { "type": "string", "minLength": 1 },
+              "seen": { "$ref": "#/$defs/date" }
+            }
+          }
+        },
+        "status": { "enum": ["proposed", "approved", "removed"] },
+        "added": { "$ref": "#/$defs/date" },
+        "reviewed": { "$ref": "#/$defs/date" }
+      },
+      "if": { "properties": { "status": { "const": "approved" }, "action": { "const": "block" } } },
+      "then": {
+        "required": ["reviewed"],
+        "properties": { "confidence": { "const": "high" }, "evidence": { "minItems": 2 } }
+      }
+    }
+  }
+}

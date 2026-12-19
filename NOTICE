@@ -1,0 +1,16 @@
+GuardianTube
+Copyright (C) GuardianTube contributors
+
+Licences by path
+  pool/, tools/pool-*,       GNU Affero General Public Licence v3.0 only (AGPL-3.0-only), see pool/LICENSE
+  tests/pool*.test.js        (except tests/pool-client.test.js, which is GPL-3.0-only)
+  everything else            GNU General Public Licence v3.0 only (GPL-3.0-only), see LICENSE
+  the published block list   Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0), served by the
+                             service at /list/export.json and /list/export.csv with its own licence and
+                             attribution fields, and data/ in this repository
+
+The TV app is built on TizenTube (https://github.com/reisxd/TizenTube, GPL-3.0), downloaded at build time at a
+pinned version and checksum, and kept unmodified inside the bundle. See clients/tizen/tizentube.pin.
+
+GuardianTube is not affiliated with, endorsed by or sponsored by YouTube, Google, Samsung or TizenTube.
+YouTube is a trademark of Google LLC. Samsung and Tizen are trademarks of their owners.

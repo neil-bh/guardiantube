@@ -1,0 +1,2105 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Guardian menus on the TV, drawn by YouTube's own side panel in TizenTube's style (icon on the left, '>' for a
+// submenu, a box for an on/off item). Ways in: Block/Unblock in a video's hold-OK menu, "GuardianTube
+// Settings" under Settings, the player button, or Up Up Down Down Left Right Left Right. A PIN (arrow and number
+// presses, no list to hunt through) opens them for a few minutes. ES5.
+var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
+
+(function () {
+  var HOUR = 60 * 60 * 1000;
+  var NOTICE = 'yt-guardian-notice';
+
+  // The reasons a channel can be blocked for; they match the community list's categories.
+  var without = function (list, x) { return (list || []).filter(function (y) { return y !== x; }); };
+  YTG.CATEGORIES = [
+    ['low_quality_synthetic', 'Low-quality AI videos'],
+    ['adult_themes', 'Sexual & adult themes'],
+    ['violence_horror', 'Violence & horror'],
+    ['adult_humour_language', 'Bad language & crude humour'],
+    ['dangerous_behaviour', 'Dangerous stunts']
+  ];
+  // Age presets: a starting point for which categories are blocked and whether Shorts show. Every band blocks
+  // violence, adult themes, dangerous stunts and low-quality AI videos: a teenager is not shown violence just for being older.
+  // A parent can still change any single category afterwards.
+  var ALL = YTG.CATEGORIES.map(function (c) { return c[0]; });
+  YTG.AGE_BANDS = [
+    { id: 'young', title: 'Under 9', note: 'All shared-list categories, no Shorts', categories: ALL, shorts: false },
+    { id: 'middle', title: '9 to 12', note: 'All shared-list categories, Shorts allowed', categories: ALL, shorts: true },
+    { id: 'teen', title: '13 and over', note: 'Shared list without crude humour, Shorts allowed',
+      categories: without(ALL, 'adult_humour_language'), shorts: true }
+  ];
+  YTG.ageBand = function (id) {
+    for (var i = 0; i < YTG.AGE_BANDS.length; i++) if (YTG.AGE_BANDS[i].id === id) return YTG.AGE_BANDS[i];
+    return null;
+  };
+  // The stored changes after choosing a band (the parent's own channel lists are never touched).
+  YTG.applyAgeBand = function (device, id) {
+    var band = YTG.ageBand(id), next = JSON.parse(JSON.stringify(device));
+    if (!band) return next;
+    next.ageBand = band.id;
+    next.categories = band.categories.slice();
+    return next;
+  };
+  YTG.categoryLabel = function (id) {
+    for (var i = 0; i < YTG.CATEGORIES.length; i++) if (YTG.CATEGORIES[i][0] === id) return YTG.CATEGORIES[i][1];
+    return '';
+  };
+  // The shape of any PIN, old or new.
+  YTG.validPin = function (pin) { return /^[0-9UDLR]{4,8}$/.test(String(pin)); };
+  // What is wrong with a NEW PIN ('' = nothing). A PIN chosen before this rule keeps working.
+  YTG.PIN_RULE = '4 to 8 presses, at least 3 different, not a run like 1234 or 2580';
+  YTG.pinProblem = function (pin) {
+    pin = String(pin);
+    if (!YTG.validPin(pin)) return 'Use 4 to 8 presses';
+    if (/^(.)\1+$/.test(pin)) return 'Not the same press every time';
+    // Two symbols only covers 1212, 1122, UUDD and UDUD.
+    var kinds = {};
+    pin.split('').forEach(function (c) { kinds[c] = 1; });
+    if (Object.keys(kinds).length < 3) return 'Use at least 3 different presses';
+    // The middle column of a number pad, down or up.
+    if ('25802580'.indexOf(pin) !== -1 || '08520852'.indexOf(pin) !== -1) return 'Not a run like 2580';
+    if (/^[0-9]+$/.test(pin)) {
+      var up = true, down = true;
+      for (var i = 1; i < pin.length; i++) {
+        var step = (Number(pin.charAt(i)) - Number(pin.charAt(i - 1)) + 10) % 10;
+        if (step !== 1) up = false;
+        if (step !== 9) down = false;
+      }
+      if (up || down) return 'Not a run like 1234';
+    }
+    return '';
+  };
+  // Wrong PINs: five tries, then a wait that grows each time (1, 5, 15, then 60 minutes) until the right PIN
+  // is given. state = { wrong, level } as stored -> { wrong, level, until (0 = not locked), left }.
+  YTG.NO_PIN_TEXT = 'Switch to a parent\'s YouTube profile (Who\'s watching), then open GuardianTube Settings to choose the PIN.';
+  // What the parent is told after the next right PIN ('' = nothing to tell).
+  YTG.wrongTriesText = function (n) {
+    n = Number(n) || 0;
+    return n > 0 ? n + (n === 1 ? ' wrong PIN try' : ' wrong PIN tries') + ' since you last unlocked' : '';
+  };
+  // The lengths a pause can have, in minutes.
+  YTG.WORDS_TOLD = 'Starter blocked words now apply to the Default profile. Review them under Blocked Words.';
+  YTG.PAUSES = [15, 30, 60, 120];
+  YTG.pauseText = function (m) { return m < 60 ? m + ' minutes' : m === 60 ? '1 hour' : (m / 60) + ' hours'; };
+  YTG.PIN_TRIES = 5;
+  YTG.PIN_LOCKS = [1, 5, 15, 60];
+  YTG.pinWrong = function (state, now) {
+    var wrong = (Number(state.wrong) || 0) + 1, level = Math.max(0, Number(state.level) || 0);
+    if (wrong < YTG.PIN_TRIES) return { wrong: wrong, level: level, until: 0, left: YTG.PIN_TRIES - wrong };
+    var minutes = YTG.PIN_LOCKS[Math.min(level, YTG.PIN_LOCKS.length - 1)];
+    return { wrong: 0, level: level + 1, until: now + minutes * 60 * 1000, left: 0, minutes: minutes };
+  };
+  // Local time as HH:MM, and a date as 17 Dec 2026.
+  var pad2 = function (n) { return (n < 10 ? '0' : '') + n; };
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  YTG.clock = function (at) { var d = new Date(at); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); };
+  YTG.dateText = function (at) { var d = new Date(at); return d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear(); };
+  // The line the app greets with: whose rules are in force, or that nothing is being blocked.
+  // who = { child: a child profile is in use, own: it has rules of its own, name, known: an account can be told }.
+  YTG.startText = function (who, pausedUntil, now) {
+    if (Number(pausedUntil) > now) return 'Blocks are paused until ' + YTG.clock(Number(pausedUntil));
+    if (who && who.fresh) return 'New install: strictest rules until a PIN is set';
+    if (!who || !who.known) return 'Strictest rules: no profile chosen';
+    if (who.child && who.own) return 'Rules for ' + (who.name || 'this child profile');
+    return 'Default rules' + (who.child && who.name ? ' for ' + who.name : '');
+  };
+
+
+  // What is kept about a list entry goes with it, once no list (the Default's or a profile's) holds it.
+  function forget(device, value) {
+    var held = [device].concat(Object.keys(device.profiles || {}).map(function (k) { return device.profiles[k]; }));
+    if (held.some(function (h) { return (h.block || []).indexOf(value) !== -1 || (h.blockNames || []).indexOf(value) !== -1; })) return;
+    ['tags', 'evidence', 'videoOnly', 'pairs'].forEach(function (key) { if (device[key]) delete device[key][value]; });
+  }
+
+  // The reports to send for a parent's choice. subject = { id, name, video }; device as stored before the choice
+  // is undone. Without a channel ID the report is about the video (videoOnly), so it can be withdrawn later.
+  YTG.reportsFor = function (device, subject, category, vote) {
+    var name = YTG.norm(subject.name);
+    var evidence = device.evidence || {};
+    var video = subject.video || (subject.id ? evidence[subject.id] : evidence[name]) || null;
+    var only = name && (device.videoOnly || {})[name];
+    var out = [];
+    if (vote === 1) {
+      if (subject.id) out.push({ channel: subject.id, video: video, category: category, vote: 1 });
+      else if (video) out.push({ channel: null, video: video, category: category, vote: 1 });
+      return out;
+    }
+    if (subject.id) out.push({ channel: subject.id, video: null, category: '', vote: 0 });
+    if (only) out.push({ channel: null, video: only, category: '', vote: 0 });
+    return out;
+  };
+
+  // The stored changes after a parent's choice. Pure, so it is tested off the TV.
+  // device = what the TV has stored; current = the settings in force (built-in plus device).
+  // channel = { id, name }; a signed-in tile may give only the name. category = why it is blocked (optional).
+  // key = a child profile, to block or unblock there only; without it the choice is for all profiles.
+  YTG.applyAction = function (device, action, channel, now, current, category, key) {
+    var next = JSON.parse(JSON.stringify(device));
+    current = current || next;
+    // 'approve' is no longer offered on the TV; it remains for exceptions already stored.
+    if (channel && (action === 'block' || action === 'unblock' || (action === 'approve' && channel.id))) {
+      var keys = [];
+      if (channel.id) keys.push([channel.id, '']);
+      if (channel.name) keys.push([YTG.norm(channel.name), 'Names']);
+      // A tile may give only one of the two: the other one the channel is stored under goes with it.
+      var other = keys.length === 1 && YTG.partner(device, channel.id || keys[0][0], null);
+      if (other) keys.push([other, channel.id ? 'Names' : '']);
+      var mine = null;
+      if (key) {
+        next.profiles = next.profiles || {};
+        mine = next.profiles[key] = next.profiles[key] || {};
+      }
+      // For all profiles: every profile's own entry and exception for this channel goes too.
+      var was = JSON.parse(JSON.stringify(mine || {}));
+      var profiles = mine ? [mine] : Object.keys(next.profiles || {}).map(function (k) { return next.profiles[k]; });
+      var clear = function (from, value) {
+        YTG.PROFILE_LISTS.forEach(function (name) { if (from[name]) from[name] = without(from[name], value); });
+      };
+      keys.forEach(function (k) {
+        profiles.forEach(function (p) { clear(p, k[0]); });
+        if (!mine) YTG.PROFILE_LISTS.forEach(function (name) { next[name] = without(next[name], k[0]); });
+        if (action === 'approve') {
+          next['allow' + k[1]] = (next['allow' + k[1]] || []).concat(k[0]);
+          return;
+        }
+        if (action === 'block') {
+          var to = mine || next;
+          to['block' + k[1]] = (to['block' + k[1]] || []).concat(k[0]);
+          if (category) (next.tags = next.tags || {})[k[0]] = category;
+          return;
+        }
+        // Unblocked here but still blocked for everyone, or blocked in the app as built: an exception beats it.
+        var everywhere = (current['block' + k[1]] || []).indexOf(k[0]) !== -1;
+        if (mine) {
+          var shared = (next['block' + k[1]] || []).indexOf(k[0]) !== -1;
+          var builtIn = everywhere && (was['block' + k[1]] || []).indexOf(k[0]) === -1;
+          if (builtIn || shared) mine['allow' + k[1]] = (mine['allow' + k[1]] || []).concat(k[0]);
+        } else if (everywhere && k[1] === '' && (device.block || []).indexOf(k[0]) === -1) {
+          next.allow = (next.allow || []).concat(k[0]);
+        }
+        forget(next, k[0]);
+      });
+      if (action === 'block' && channel.id && channel.name) (next.pairs = next.pairs || {})[channel.id] = YTG.norm(channel.name);
+      // The video it was blocked from, kept under the ID, or under the name while there is no ID.
+      if (action === 'block' && channel.video && keys[0]) (next.evidence = next.evidence || {})[keys[0][0]] = channel.video;
+    }
+    if (action === 'mode') next.mode = current.mode === 'approved' ? 'blocklist' : 'approved';
+    if (action === 'pause') next.pausedUntil = now + YTG.PAUSE_MS;
+    if (action === 'resume') delete next.pausedUntil;
+    if (action === 'timer') {
+      var minutes = Number(current.unlockMinutes) || 10;
+      next.unlockMinutes = minutes === 5 ? 10 : minutes === 10 ? 30 : 5;
+    }
+    return next;
+  };
+
+  // Every parent block to show, for all profiles and for one only. key = the child profile in use (null: an adult,
+  // who sees each child's own blocks). -> [{ value, label, category, removable, scope: 'all'|'this'|'one', profile }]
+  YTG.blockEntries = function (device, built, key, known) {
+    var base = built || {}, out = [];
+    var add = function (from, scope, profile) {
+      var settings = { tags: device.tags, block: from.block, blockNames: from.blockNames };
+      var mine = { block: from.mine.block || [], blockNames: from.mine.blockNames || [], pairs: device.pairs };
+      YTG.listEntries(settings, mine, 'block', known).forEach(function (e) {
+        e.scope = scope;
+        e.profile = profile;
+        out.push(e);
+      });
+    };
+    var both = function (list) { return (base[list] || []).concat(device[list] || []).filter(function (x, i, a) { return a.indexOf(x) === i; }); };
+    var lifted = function (list, allow) { return both(list).filter(function (x) { return (device[allow] || []).indexOf(x) === -1; }); };
+    add({ block: lifted('block', 'allow'), blockNames: lifted('blockNames', 'allowNames'), mine: device }, 'all', null);
+    Object.keys(device.profiles || {}).forEach(function (k) {
+      if (key && k !== key) return;
+      var p = device.profiles[k];
+      add({ block: p.block || [], blockNames: p.blockNames || [], mine: p }, key ? 'this' : 'one', k);
+    });
+    if (key) {
+      var allowed = YTG.profileOf(device, key) || {};
+      out = out.filter(function (e) {
+        return e.scope !== 'all' || ((allowed.allow || []).indexOf(e.value) === -1 && (allowed.allowNames || []).indexOf(e.value) === -1);
+      });
+    }
+    return out;
+  };
+
+  // Move a listed channel to another category (or none).
+  YTG.setCategory = function (device, value, category) {
+    var next = JSON.parse(JSON.stringify(device));
+    next.tags = next.tags || {};
+    if (category) next.tags[value] = category;
+    else delete next.tags[value];
+    return next;
+  };
+
+  // A community category switched on or off (all are on until a parent says otherwise).
+  YTG.toggleCategory = function (device, current, id) {
+    var next = JSON.parse(JSON.stringify(device));
+    var on = Array.isArray(current.categories) ? current.categories : YTG.CATEGORIES.map(function (c) { return c[0]; });
+    next.categories = on.indexOf(id) === -1 ? on.concat(id) : without(on, id);
+    return next;
+  };
+
+  // The other key a channel is stored under: the name kept for an ID, or the ID kept for a name. null if none.
+  YTG.partner = function (device, value, known) {
+    var nameOf = function (id) { return (device.pairs || {})[id] || YTG.norm((known || {})[id]) || null; };
+    if (/^UC/.test(value)) return nameOf(value);
+    var ids = (device.block || []).filter(function (id) { return nameOf(id) === value; });
+    return ids.length ? ids[0] : null;
+  };
+
+  // Removing one channel (an ID or a name) from a list the parent made on the TV: from profile `key` only, or,
+  // without it, from the Default and every profile.
+  YTG.applyRemove = function (device, kind, value, key) {
+    var next = JSON.parse(JSON.stringify(device));
+    var from = key ? [YTG.profileOf(next, key) || {}]
+      : [next].concat(Object.keys(next.profiles || {}).map(function (k) { return next.profiles[k]; }));
+    from.forEach(function (holder) {
+      // For all profiles, a profile's exceptions to the block go with it.
+      var names = !key && holder !== next ? YTG.PROFILE_LISTS : [kind, kind + 'Names'];
+      names.forEach(function (name) { if (holder[name]) holder[name] = without(holder[name], value); });
+    });
+    forget(next, value);
+    return next;
+  };
+
+  // Whether the channel is on the parent's block list now.
+  YTG.isBlocked = function (rules, id, name) {
+    var n = YTG.norm(name);
+    return (!!id && (rules.block || []).indexOf(id) !== -1 && (rules.allow || []).indexOf(id) === -1) ||
+      (!!n && (rules.blockNames || []).indexOf(n) !== -1);
+  };
+
+  // The channels in a list: [{ value, label, category, removable }]. device = what the parent added on this TV;
+  // known = names seen for IDs. Built-in entries (family.json) cannot be removed here.
+  YTG.listEntries = function (settings, device, kind, known) {
+    var mine = (device[kind] || []).concat(device[kind + 'Names'] || []);
+    var tags = settings.tags || {};
+    var out = [];
+    var blockedIds = settings[kind] || [];
+    var paired = blockedIds.map(function (id) { return YTG.partner(device, id, known); });
+    blockedIds.concat(settings[kind + 'Names'] || []).forEach(function (value) {
+      if (!/^UC/.test(value) && paired.indexOf(value) !== -1) return; // shown once, under its ID
+      if (out.some(function (e) { return e.value === value; })) return;
+      var label = /^UC/.test(value) ? (known && known[value]) || 'Channel ' + value.slice(0, 6) + '…' : value;
+      out.push({ value: value, label: label, category: tags[value] || '', removable: mine.indexOf(value) !== -1 });
+    });
+    return out;
+  };
+
+  // Whether the PIN is still in force: a few minutes, this profile only, until the app closes.
+  // Two kinds: the settings door opens the menus for 'Stay unlocked for' minutes; a PIN given only to confirm one
+  // thing (a block from a video's hold-OK menu) is a `task` grant: three minutes at most, good for finishing that
+  // one thing and never for the menus.
+  var UNLOCK = YTG.UNLOCK_KEY;
+  YTG.TASK_MINUTES = 3;
+  YTG.unlock = function (session, who, now, minutes, task) {
+    var grant = { who: who, until: now + (task ? YTG.TASK_MINUTES : Number(minutes) || 10) * 60 * 1000 };
+    if (task) grant.task = true;
+    session.setItem(UNLOCK, JSON.stringify(grant));
+  };
+  YTG.lock = function (session) { session.removeItem(UNLOCK); };
+  // The grant in force: { until, task } or null. Null on any doubt, and when it has longer left than any grant
+  // is ever given (the clock was changed).
+  function grantOf(session, who, now) {
+    try {
+      var text = session.getItem(UNLOCK);
+      if (!text) return null; // parsing nothing trips TizenTube's own JSON.parse filter
+      var grant = JSON.parse(text);
+      if (grant.who !== who || !(grant.until > now) || grant.until - now > 61 * 60 * 1000) return null;
+      return { until: Number(grant.until), task: grant.task === true };
+    } catch (e) {
+      return null;
+    }
+  }
+  // When the menus lock again (0 = they are locked). A task grant does not count.
+  YTG.unlockedUntil = function (session, who, now) {
+    var grant = grantOf(session, who, now);
+    return grant && !grant.task ? grant.until : 0;
+  };
+  // Minutes the menus stay open (0 when locked); 0 on any doubt.
+  YTG.unlockedFor = function (session, who, now) {
+    var until = YTG.unlockedUntil(session, who, now);
+    return until ? Math.ceil((until - now) / 60000) : 0;
+  };
+  // Whether the one thing a PIN was just given for may still be finished.
+  YTG.taskAllowed = function (session, who, now) { return !!grantOf(session, who, now); };
+
+  // When the shared list was last checked, for the menu. 0 = never.
+  YTG.checkedText = function (at) {
+    if (!at) return 'Not checked yet';
+    return 'Checked ' + YTG.dateText(at) + ' at ' + YTG.clock(at);
+  };
+  // The menus cannot grey a row out, so a row that cannot be used has its name struck through.
+  YTG.strike = strike;
+  function strike(text) { return String(text).split('').map(function (c) { return c === ' ' ? c : c + '\u0336'; }).join(''); }
+  var counted = function (n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); };
+  YTG.listText = function (info) {
+    return counted(info.channels || 0, 'channel') + ', ' + counted(info.videos || 0, 'video');
+  };
+
+  // The age preset's name, saying so when a category or Shorts has been changed since it was chosen. With none
+  // chosen: everything blocked and no Shorts is 'No age preset (most restrictive)', anything else 'Custom'.
+  YTG.ageText = function (s) {
+    var band = YTG.ageBand(s.ageBand);
+    if (!band) {
+      var blocked = Array.isArray(s.categories) ? s.categories : ALL;
+      return ALL.every(function (c) { return blocked.indexOf(c) !== -1; }) && s.shorts !== true ? 'No age preset (most restrictive)' : 'Custom';
+    }
+    var on = Array.isArray(s.categories) ? s.categories : ALL;
+    var same = ALL.every(function (c) { return (on.indexOf(c) === -1) === (band.categories.indexOf(c) === -1); }) &&
+      (s.shorts === true) === band.shorts;
+    return band.title + (same ? '' : ' (changed)');
+  };
+
+  // A child's profile with no rules of its own says so: it is following the Default profile.
+  var profileText = function (own) { return own.own ? YTG.ageText(own) : 'No age preset (same as Default)'; };
+
+  // The first page has room for one short line.
+  var viewingLine = function (s) {
+    var n = (s.own ? s.ownWords : s.defaultWords) || [], tail = n.length ? ', ' + counted(n.length, 'word') : '';
+    if (s.own) return 'This profile: ' + (s.own.own ? YTG.ageText(s.own) : 'same as Default') + tail;
+    var text = YTG.ageText(s.defaults || {});
+    return 'Default profile: ' + (/^No age preset/.test(text) ? 'most restrictive' : text) + tail;
+  };
+
+  YTG.TIMES = [1, 5, 10, 15, 30, 60];
+  var wordsText = function (mine, shared) {
+    var n = (mine || []).length, d = shared === undefined ? 0 : (shared || []).length;
+    return (n ? n + (n === 1 ? ' word' : ' words') : 'None') + (d ? ' (and ' + d + ' from Default)' : '');
+  };
+  var minutesText = function (n) { return n + (n === 1 ? ' minute' : ' minutes'); };
+  YTG.minutesText = minutesText;
+
+  // The shared-list entries in force under these rules, as keys.
+  function inForce(rules) {
+    var out = {};
+    [rules.channels || {}, rules.videos || {}].forEach(function (entries) {
+      Object.keys(entries).forEach(function (id) {
+        if ((entries[id].categories || []).some(function (c) { return (rules.categories || []).indexOf(c) !== -1; })) out[id] = true;
+      });
+    });
+    return out;
+  }
+  // Whether the app must restart for a change to take effect: only when something already on screen must now be
+  // hidden and cannot be matched in place, a pause starts or ends, or Shorts is switched either way (TizenTube
+  // reads that switch only when it starts). Other loosening waits for the next page load, and a
+  // parent's own new block is hidden where it stands. before/after = { rules, shorts }.
+  YTG.needsReload = function (before, after) {
+    if (!!before.rules.paused !== !!after.rules.paused) return true;
+    if (before.shorts !== after.shorts) return true;
+    // A word newly blocked hides what is already on screen.
+    var oldWords = before.rules.words || [];
+    if ((after.rules.words || []).some(function (w) { return oldWords.indexOf(w) === -1; })) return true;
+    var had = inForce(before.rules), has = inForce(after.rules);
+    return Object.keys(has).some(function (id) { return !had[id]; });
+  };
+
+  // Earlier builds could mark channels as approved and could show approved channels only. Neither is offered any
+  // more: what they left behind is removed, except the exceptions to blocks the app was built with.
+  // Returns the changed device settings, or null when there is nothing to remove.
+  YTG.dropApprovals = function (device, builtIn) {
+    var next = JSON.parse(JSON.stringify(device));
+    var keep = function (key, built) {
+      var kept = (next[key] || []).filter(function (v) { return ((builtIn && builtIn[built]) || []).indexOf(v) !== -1; });
+      if (kept.length === (next[key] || []).length) return false;
+      next[key] = kept;
+      return true;
+    };
+    var changed = [keep('allow', 'block'), keep('allowNames', 'blockNames')].indexOf(true) !== -1;
+    if (next.mode === 'approved') { delete next.mode; changed = true; }
+    return changed ? next : null;
+  };
+
+  // The settings menus, as rows: a short first page, the rest one step down. parent = the Parent/Guardian account
+  // (an adult profile): only it may set the PIN or its timer. A box is 'on' | 'off'; 'more' is a submenu.
+  // menu = 'main' | 'shared' | 'default' | 'own' | 'pin' | 'backup'. Content filters opens the rules of whoever is
+  // using the TV: 'own' on a child profile, otherwise 'default'.
+  // s.defaults and s.own = YTG.viewing() of the Default and of the child profile in use (s.own null for others).
+  // 'On: detail' (detail starts lowercase) or 'Off'.
+  var onText = function (on, detail) {
+    if (!on) return 'Off';
+    return detail ? 'On: ' + String(detail).charAt(0).toLowerCase() + String(detail).slice(1) : 'On';
+  };
+  YTG.onText = onText;
+  YTG.MENUS = { main: 'GuardianTube Settings', shared: 'GuardianSupportBlock',
+    default: 'Default profile', own: 'This profile', pin: 'PIN and startup', backup: 'Backup and restore' };
+  YTG.settingsRows = function (s, who, parent, now, menu) {
+    var box = function (on) { return on ? 'on' : 'off'; };
+    var more = function (id, title, icon, subtitle) { return { id: id, title: title, icon: icon, subtitle: subtitle, box: 'more' }; };
+    var rows = [];
+    var list = s.list || {};
+    var using = s.useShared !== false;
+    if (menu === 'shared') {
+      // One style for every status line: 'On: <detail>' or 'Off'.
+      rows.push({ id: 'useshared', title: 'Use the shared block list', icon: 'TAB_LIBRARY', box: box(using),
+        subtitle: using ? 'On: ' + YTG.listText(list) : 'Off' });
+      if (s.poolOn) rows.push({ id: 'share', title: 'Share my blocks', subtitle: onText(s.share === true, s.shareNote), icon: 'SHARE', box: box(s.share === true) });
+      if (s.poolOn) rows.push({ id: 'shareWords', title: 'Share word-hidden videos', icon: 'SHARE', box: box(s.shareWords === true),
+        subtitle: s.shareWords === true ? onText(true, s.wordLine || 'seen 0, sent 0, waiting 0') : 'Off. Only the video ID is sent, never your word' });
+      // s.listState = YTG.listState(): a much smaller list being held back, or one too big to store.
+      var odd = s.listState || {};
+      rows.push({ id: 'check', title: 'Check for GSB updates', icon: 'TIMER',
+        subtitle: odd.tooBig ? 'List too big for this TV. Next try ' + (YTG.dateText(odd.tooBig) !== YTG.dateText(now) ? YTG.dateText(odd.tooBig) + ', ' : '') + YTG.clock(odd.tooBig)
+          : odd.held ? 'Much smaller list held back until ' + YTG.dateText(odd.held) + ' at ' + YTG.clock(odd.held)
+          : YTG.checkedText(list.checked) });
+    } else if (menu === 'default' || menu === 'own') {
+      var v = (menu === 'own' ? s.own : s.defaults) || {};
+      rows.push(more('sub-age', 'Age preset', 'INFO', menu === 'own' ? profileText(v) : YTG.ageText(v)));
+      // A category only chooses which entries of the shared list apply: the row says so.
+      var onCats = Array.isArray(v.categories) ? v.categories.length : YTG.CATEGORIES.length;
+      rows.push(more('sub-cats', 'Categories to block', 'EYE_OFF',
+        using ? 'From the shared list: ' + onCats + ' of ' + YTG.CATEGORIES.length + ' on' : 'Shared list is off'));
+      rows.push(more('sub-words', 'Blocked words', 'EYE_OFF', menu === 'own' ? wordsText(s.ownWords, s.defaultWords) : wordsText(s.defaultWords)));
+      rows.push(more('sub-block', 'Blocked channels', 'EYE_OFF'));
+      // Family Link's own Shorts setting wins over this one: see shortsmenu.js.
+      if (menu === 'own' && s.shortsLocked) {
+        rows.push({ id: 'parentonly', title: strike('Enable Shorts'), icon: 'LOCK', subtitle: 'Automatically disabled by Family Link' });
+      } else {
+        rows.push({ id: 'shorts', title: 'Enable Shorts', icon: 'VIDEO_YOUTUBE', box: box(v.shorts === true),
+          subtitle: menu === 'own' ? 'Family Link can still turn Shorts off' : undefined });
+      }
+    } else if (menu === 'pin') {
+      if (parent) {
+        rows.push({ id: 'setpin', title: s.hasPin ? 'Change PIN' : 'Set PIN', icon: 'PRIVACY_UNLISTED' });
+        rows.push(more('sub-timer', 'Stay unlocked for', 'TIMER', minutesText(Number(s.unlockMinutes) || 10)));
+      } else {
+        rows.push({ id: 'parentonly', title: strike('PIN and unlock time'), icon: 'PRIVACY_UNLISTED',
+          subtitle: 'Only the Parent/Guardian profile can change these' });
+      }
+      if (parent) {
+        rows.push({ id: 'switchpin', title: 'PIN to switch to a looser profile', icon: 'LOCK', box: box(s.switchPin === true),
+          subtitle: s.switchPin !== true ? 'Off' : !s.hasPin ? 'Needs a PIN to be set' : 'On: the stricter rules stay until the PIN' });
+      }
+      rows.push({ id: 'startmsg', title: 'Show GT Welcome Message', icon: 'INFO', box: box(s.startMessage !== false) });
+    } else if (menu === 'backup') {
+      // s.backup = { supported, on, auto, note }. Off until a parent turns it on; nothing to do with sharing.
+      var b = s.backup || {};
+      if (!parent) {
+        rows.push({ id: 'parentonly', title: strike('Backup and restore'), icon: 'PRIVACY_UNLISTED',
+          subtitle: 'Only the Parent/Guardian profile can use this' });
+      } else if (!b.supported) {
+        rows.push({ id: 'parentonly', title: 'Not available on this TV', icon: 'INFO',
+          subtitle: 'This TV cannot lock a backup safely' });
+      } else if (!b.on && b.create === false) {
+        // No safe random numbers: a code and a lock cannot be made here, but a backup can still be opened.
+        rows.push({ id: 'bk-nocreate', title: 'This TV cannot create a backup', icon: 'INFO',
+          subtitle: 'It can still restore one made on another TV' });
+        rows.push(more('bk-restore', 'Restore from a backup code', 'TAB_LIBRARY'));
+      } else if (!b.on) {
+        rows.push({ id: 'bk-on', title: 'Turn on backup', icon: 'SHARE',
+          subtitle: b.wait || 'Keeps a locked copy of this TV\'s block list online' });
+        rows.push(more('bk-restore', 'Restore from a backup code', 'TAB_LIBRARY'));
+      } else {
+        rows.push(more('bk-code', 'Show my backup code', 'PRIVACY_UNLISTED'));
+        rows.push({ id: 'bk-auto', title: 'Back up after every change', icon: 'SHARE', box: box(b.auto !== false) });
+        rows.push({ id: 'bk-now', title: 'Back up now', icon: 'TIMER', subtitle: b.wait || b.note || undefined });
+        rows.push(more('bk-restore', 'Restore from a backup code', 'TAB_LIBRARY'));
+        rows.push(more('bk-delete', 'Delete backup', 'EYE_OFF'));
+      }
+    } else {
+      // A row that opens the submenu (a chevron), named like TizenTube's Enable SponsorBlock; its subtitle is the state.
+      // First: what a parent must not miss. A new or reset install, things the filter could not check, and that
+      // the menus are open (with the time they lock again).
+      if (s.guide) rows.push(more('guide', 'Finish setting up', 'INFO', 'New or reset install: a few short steps'));
+      if (s.faults && s.faults.n) {
+        rows.push({ id: 'faults', title: 'Filter errors: ' + s.faults.n + ' since ' + YTG.dateText(s.faults.since), icon: 'INFO',
+          subtitle: 'Could not be checked, so hidden. Select to clear' });
+      }
+      if (s.unlocked) {
+        rows.push({ id: 'lock', title: 'Lock now', icon: 'LOCK',
+          subtitle: s.unlockedUntil ? 'Unlocked until ' + YTG.clock(s.unlockedUntil) : undefined });
+      }
+      rows.push(more('menu-shared', 'Enable: GuardianSupportBlock', 'TAB_LIBRARY', using ? 'On: ' + YTG.listText(list) : 'Off'));
+      rows.push(more(s.own ? 'menu-own' : 'menu-default', 'Content filters', 'SUBSCRIPTIONS',
+        viewingLine(s)));
+      rows.push(more('menu-pin', 'PIN and startup', 'LOCK', s.hasPin ? 'On: PIN set' : 'Off'));
+      if (s.poolOn) rows.push(more('menu-backup', 'Backup and restore', 'SHARE', s.backup && s.backup.supported === false ? 'Not available on this TV' : s.backup && s.backup.on ? 'On' + (s.backup.auto ? ': after every change' : '') : 'Off'));
+      rows.push(more('menu-support', 'Support GuardianTube', 'MONEY_HEART', 'Links coming soon'));
+      rows.push(more('menu-social', 'Social Media Links', 'OPEN_IN_NEW', 'Links coming soon'));
+      // Pausing asks for the PIN again and to confirm; while it runs the row says until when, and a row ends it.
+      var paused = Number(s.pausedUntil) > now && Number(s.pausedUntil) - now <= YTG.PAUSE_MS + 5 * 60 * 1000;
+      rows.push({ id: 'pause', title: 'Pause all blocks', icon: 'SLOW_MOTION_VIDEO', box: box(paused),
+        subtitle: paused ? 'Paused until ' + YTG.clock(Number(s.pausedUntil)) : 'Off' });
+      if (paused) rows.push({ id: 'resume', title: 'End the pause now', icon: 'EYE_OFF', subtitle: 'Blocks everything again at once' });
+    }
+    return rows;
+  };
+
+  // YouTube's own side panel: it draws and handles the remote itself, on every TV it runs on.
+  // rows: { title, subtitle?, icon?, secondary? ('CHEVRON_RIGHT' | 'CHECK_BOX' | 'CHECK_BOX_OUTLINE_BLANK'), command }.
+  YTG.popup = function (title, subtitle, rows, selected, update, id) {
+    var items = rows.map(function (row) {
+      var link = { title: { simpleText: row.title },
+        serviceEndpoint: { commandExecutorCommand: { commands: [{ guardianCommand: row.command }] } } };
+      if (row.subtitle) link.subtitle = { simpleText: row.subtitle };
+      if (row.icon) link.icon = { iconType: row.icon };
+      if (row.secondary) link.secondaryIcon = { iconType: row.secondary };
+      return { compactLinkRenderer: link };
+    });
+    var head = { title: { simpleText: title } };
+    if (subtitle) head.subtitle = { simpleText: subtitle };
+    var action = { popupType: 'MODAL', uniqueId: id || 'yt-guardian', popup: { overlaySectionRenderer: {
+      dismissalCommand: { signalAction: { signal: 'POPUP_BACK' } },
+      overlay: { overlayTwoPanelRenderer: {
+        actionPanel: { overlayPanelRenderer: {
+          header: { overlayPanelHeaderRenderer: head },
+          content: { overlayPanelItemListRenderer: { items: items, selectedIndex: selected || 0 } } } },
+        backButton: { buttonRenderer: { command: { signalAction: { signal: 'POPUP_BACK' } } } } } } } } };
+    if (update) {
+      action.shouldMatchUniqueId = true;
+      action.updateAction = true;
+    }
+    return { openPopupAction: action };
+  };
+
+  YTG.toast = function (title, subtitle) {
+    return { openPopupAction: { popupType: 'TOAST', popup: { overlayToastRenderer: {
+      title: { simpleText: title }, subtitle: { simpleText: subtitle } } } } };
+  };
+
+
+  // ---- Support and social screens. There are no real links yet, so they say so: no made-up address. One sample
+  // QR picture per screen (YTG.fakeQr, not a real code) stands in until a real code replaces it. ----
+  YTG.fakeQr = function (seed) {
+    var N = 29, SC = 4, W = N * SC, grid = [], x, y, i, k;
+    for (y = 0; y < N; y++) { grid.push([]); for (x = 0; x < N; x++) grid[y].push(((x + y * 2 + (seed || 0)) % 5) < 2 ? 1 : 0); }
+    var finder = function (ox, oy) {
+      for (y = -1; y <= 7; y++) for (x = -1; x <= 7; x++) {
+        var gx = ox + x, gy = oy + y;
+        if (gx < 0 || gy < 0 || gx >= N || gy >= N) continue;
+        var edge = x === 0 || y === 0 || x === 6 || y === 6, core = x >= 2 && x <= 4 && y >= 2 && y <= 4;
+        grid[gy][gx] = x >= 0 && x <= 6 && y >= 0 && y <= 6 && (edge || core) ? 1 : 0;
+      }
+    };
+    finder(0, 0); finder(N - 7, 0); finder(0, N - 7);
+    for (i = 9; i < N - 9; i++) { grid[i][i] = 1; grid[i][N - 1 - i] = 1; }
+    var rows = [];
+    for (y = 0; y < W; y++) {
+      var row = [0], byte = 0, bits = 0;
+      for (x = 0; x < W; x++) {
+        byte = (byte << 1) | (grid[Math.floor(y / SC)][Math.floor(x / SC)] ? 0 : 1); // 1 = white
+        if (++bits === 8) { row.push(byte); byte = 0; bits = 0; }
+      }
+      if (bits) row.push(byte << (8 - bits) | ((1 << (8 - bits)) - 1));
+      rows.push(row);
+    }
+    var raw = [].concat.apply([], rows);
+    var crcTable = [];
+    for (i = 0; i < 256; i++) { var c = i; for (k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; crcTable[i] = c >>> 0; }
+    var crc = function (bytes) { var c2 = 0xFFFFFFFF; for (var j = 0; j < bytes.length; j++) c2 = crcTable[(c2 ^ bytes[j]) & 255] ^ (c2 >>> 8); return (c2 ^ 0xFFFFFFFF) >>> 0; };
+    var u32 = function (n) { return [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255]; };
+    var chunk = function (type, data) {
+      var t = [type.charCodeAt(0), type.charCodeAt(1), type.charCodeAt(2), type.charCodeAt(3)].concat(data);
+      return u32(data.length).concat(t, u32(crc(t)));
+    };
+    var a = 1, b = 0;
+    for (i = 0; i < raw.length; i++) { a = (a + raw[i]) % 65521; b = (b + a) % 65521; }
+    var len = raw.length;
+    var z = [0x78, 0x01, 1, len & 255, len >> 8, (~len) & 255, ((~len) >> 8) & 255].concat(raw, u32(((b << 16) | a) >>> 0));
+    var png = [137, 80, 78, 71, 13, 10, 26, 10].concat(chunk('IHDR', u32(W).concat(u32(W), [1, 0, 0, 0, 0])), chunk('IDAT', z), chunk('IEND', []));
+    var B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/', out = '';
+    for (i = 0; i < png.length; i += 3) {
+      var n = (png[i] << 16) | ((png[i + 1] || 0) << 8) | (png[i + 2] || 0);
+      out += B64.charAt(n >> 18) + B64.charAt((n >> 12) & 63) + (i + 1 < png.length ? B64.charAt((n >> 6) & 63) : '=') + (i + 2 < png.length ? B64.charAt(n & 63) : '=');
+    }
+    return 'data:image/png;base64,' + out;
+  };
+  // Text lines and QR pictures in a side panel (what TizenTube's support and social screens use).
+  YTG.infoPopup = function (title, subtitle, items, id) {
+    var list = items.map(function (it) {
+      return it.qr ? { qrCodeRenderer: { qrCodeImage: { thumbnails: [{ url: it.qr }] }, style: 'QR_CODE_RENDERER_STYLE_ATA_SIDESHEET', trackingParams: null } }
+        : { overlayMessageRenderer: { title: { simpleText: it.text } } };
+    });
+    return { openPopupAction: { popupType: 'MODAL', uniqueId: id || 'yt-guardian-info', popup: { overlaySectionRenderer: {
+      dismissalCommand: { signalAction: { signal: 'POPUP_BACK' } },
+      overlay: { overlayTwoPanelRenderer: {
+        actionPanel: { overlayPanelRenderer: {
+          header: { overlayPanelHeaderRenderer: { title: { simpleText: title }, subtitle: { simpleText: subtitle } } },
+          content: { overlayPanelItemListRenderer: { items: list, selectedIndex: 0 } } } },
+        backButton: { buttonRenderer: { command: { signalAction: { signal: 'POPUP_BACK' } } } } } } } } } };
+  };
+  YTG.SUPPORT_LINKS = [];
+  YTG.SOCIAL_LINKS = [];
+  YTG.supportItems = function () {
+    return [{ text: 'Links coming soon' }, { text: 'Until then: tell other parents about it.' }, { qr: YTG.fakeQr(1) }];
+  };
+  YTG.socialItems = function () {
+    return [{ text: 'Links coming soon' }, { text: 'Sample code only: nothing to scan yet' }, { qr: YTG.fakeQr(2) }];
+  };
+
+  if (typeof window !== 'object' || !window.document || !window.ytGuardian) return;
+
+  var SECRET = [38, 38, 40, 40, 37, 39, 37, 39];
+  var family = typeof YTG_FAMILY === 'object' ? YTG_FAMILY : null;
+  var BOX = { on: 'CHECK_BOX', off: 'CHECK_BOX_OUTLINE_BLANK', more: 'CHEVRON_RIGHT' };
+  var recent = [], channel = null;
+  // The PIN pad: kind 'enter' | 'choose' | 'confirm'; then = what to do once it is right.
+  var pad = null, padUntil = 0;
+  // Choices apply at once. base = the rules when the menus were opened: when the last panel closes the app restarts
+  // only if the change cannot take effect without it (YTG.needsReload).
+  var level = 0, base = null;
+  var LOCK = YTG.LOCK_KEY, WRONG = 'yt-guardian-wrong-pins', PINLEVEL = 'yt-guardian-pin-level', PINFAILS = 'yt-guardian-pin-fails';
+  // The PIN just lifted a profile hold: what is on screen was drawn under the stricter rules, and Shorts may
+  // differ, so the app restarts when the menus close.
+  var lifted = false;
+  var SYMBOLS = { 37: 'L', 38: 'U', 39: 'R', 40: 'D' };
+
+  function settings() { return YTG.loadSettings(window.localStorage, family); }
+  function identity() { return YTG.identity(window.localStorage.getItem(YTG.identityKey)); }
+  function unfiltered() { return YTG.isUnfiltered(identity(), window.sessionStorage, Date.now()); }
+  function parent() { return identity().type === 'CORE_ID'; }
+  // The PIN is kept as a salted hash where this TV can make one (purecrypto.js); an older build's plain one is
+  // replaced by its hash the first time it is entered correctly. A TV with no typed arrays keeps the plain form.
+  function hasPin() { return settings().hasPin === true; }
+  function pinRight(entry) {
+    var s = settings();
+    if (s.pinHash) return !!YTG.pinCheck && YTG.pinCheck(s.pinHash, entry);
+    return YTG.validPin(String(s.pin || '')) && entry === String(s.pin);
+  }
+  function storePin(next, entry) {
+    var record = null;
+    try {
+      if (YTG.pinRecord && YTG.randomBytes) record = YTG.pinRecord(entry, YTG.hex(YTG.randomBytes(bkCrypto(), 16, whoKey()).bytes));
+    } catch (e) {
+      record = null;
+    }
+    if (record) { next.pinHash = record; delete next.pin; } else { next.pin = entry; delete next.pinHash; }
+    return next;
+  }
+  function whoKey() { var w = identity(); return w.type + ':' + (w.key || ''); }
+  function minutesLeft() { return YTG.unlockedFor(window.sessionStorage, whoKey(), Date.now()); }
+  // A PIN given only to confirm one thing (see YTG.unlock): good for finishing it, never for the menus.
+  function taskOk() { return YTG.taskAllowed(window.sessionStorage, whoKey(), Date.now()); }
+  function endTask() { if (!minutesLeft() && taskOk()) YTG.lock(window.sessionStorage); }
+  function locked() { return Date.now() < Number(window.localStorage.getItem(LOCK)); }
+  function lockText() { return 'Too many wrong PINs. Try again at ' + YTG.clock(Number(window.localStorage.getItem(LOCK))) + '.'; }
+  function ttConfig() {
+    try { return JSON.parse(window.localStorage.getItem('ytaf-configuration')) || {}; } catch (e) { return {}; }
+  }
+  function device() { return YTG.loadDevice(window.localStorage); }
+  function save(next) {
+    YTG.saveDevice(window.localStorage, next);
+    window.ytGuardian.rules = YTG.loadRules(window.localStorage, family);
+  }
+  function snapshot() { return { rules: window.ytGuardian.rules, shorts: ttConfig().enableShorts !== false }; }
+  function mustReload() { return !!base && YTG.needsReload(base, snapshot()); }
+
+  // Tell the community pool, but only if a parent switched sharing on and the block has a category.
+  // subject = { id, name, video }. Call before the choice is removed from storage, so a withdrawal finds it.
+  function share(subject, category, vote) {
+    if (typeof YTG_POOL !== 'string' || settings().share !== true) return;
+    if (vote === 1 && !category) return YTG.poolStatus(window.localStorage, 'Not shared: no category chosen');
+    var reports = YTG.reportsFor(device(), subject, category, vote);
+    if (vote === 1 && !reports.length) return YTG.poolStatus(window.localStorage, 'Not shared: channel has no ID');
+    var queued = false;
+    reports.forEach(function (r) {
+      if (!YTG.poolQueue(window.localStorage, r.channel, r.category, r.vote, r.video)) return;
+      queued = true;
+      if (r.vote === 1 && !r.channel && subject.name) {
+        var d = device();
+        (d.videoOnly = d.videoOnly || {})[YTG.norm(subject.name)] = r.video;
+        YTG.saveDevice(window.localStorage, d);
+      }
+    });
+    if (queued) (YTG.poolFlushPaced || function () { return YTG.poolFlush({ store: window.localStorage, switches: YTG.poolSwitches(window.localStorage), fetch: window.fetch.bind(window), url: YTG_POOL }); })();
+  }
+
+  // A list entry (an ID or a name) as a report's subject.
+  function listed(value) {
+    return /^UC[0-9A-Za-z_-]{22}$/.test(value) ? { id: value, name: window.ytGuardian.names[value] || null }
+      : { id: null, name: value };
+  }
+
+  // The video on the watch page: from the address, else the last player response seen there.
+  function playingVideo() {
+    var hit = /[?&]v=([0-9A-Za-z_-]{11})(&|$)/.exec(String(window.location.hash));
+    return hit ? hit[1] : window.ytGuardian.playing || null;
+  }
+
+  // A blocked channel's tiles already on screen are hidden in place, with no restart: YouTube keeps pages it has
+  // drawn, so this also covers going back to one. Matches the channel name on a line of the tile.
+  var TILES = 'ytlr-tile-renderer, ytlr-grid-video-renderer, ytlr-rich-item-renderer, ytlr-compact-video-renderer, ytlr-video-renderer';
+  // Returns how many tiles are hidden on screen (of just channel `only` when given; 0 means nothing matched).
+  // A tile is matched by a small element inside it whose whole text is the channel name (on the real TV the lines of
+  // a tile are not separate lines of its text, so reading the tile's text as lines does not work). Hidden with
+  // opacity, not display: a tile taken out of the layout lost the remote's highlight and froze the screen.
+  function tileHasName(tile, names, want) {
+    var parts = tile.querySelectorAll('*');
+    for (var j = 0; j < parts.length; j++) {
+      if (parts[j].children.length) continue;
+      var line = YTG.norm(parts[j].textContent);
+      if (line && names.indexOf(line) !== -1) return want && line !== want ? 'other' : 'yes';
+    }
+    return '';
+  }
+  // A blocked tile keeps its place (taking it out froze the remote): its contents are made see-through and a
+  // quiet label is drawn where they were.
+  function placeholderStyle() {
+    var doc = window.document;
+    if (doc.getElementById('yt-guardian-style')) return;
+    var style = doc.createElement('style');
+    style.id = 'yt-guardian-style';
+    style.textContent = '[data-ytg-hidden="1"] > * { opacity: 0 !important; }' +
+      '[data-ytg-hidden="1"]::after { content: "Blocked by GuardianTube"; position: absolute; left: 0; top: 0;' +
+      ' width: 100%; text-align: center; padding-top: 4em; color: rgba(255,255,255,0.45); font-size: 1.2rem; }';
+    (doc.head || doc.documentElement).appendChild(style);
+  }
+  function hideBlocked(only) {
+    var names = window.ytGuardian.rules.blockNames || [];
+    if (unfiltered()) return 0;
+    var tiles = window.document.querySelectorAll(TILES), hidden = 0, want = only ? YTG.norm(only) : '';
+    for (var i = 0; i < tiles.length; i++) {
+      var found = tileHasName(tiles[i], names, want);
+      if (!found) {
+        // YouTube reuses tiles as the rows scroll: one that now shows another channel must come back.
+        if (!want && tiles[i].getAttribute('data-ytg-hidden') === '1') {
+          tiles[i].removeAttribute('data-ytg-hidden');
+          tiles[i].style.pointerEvents = '';
+        }
+        continue;
+      }
+      placeholderStyle();
+      tiles[i].setAttribute('data-ytg-hidden', '1');
+      tiles[i].style.pointerEvents = 'none';
+      if (found === 'yes') hidden++;
+    }
+    return hidden;
+  }
+
+  // The highlight can be left on the tile that was just hidden: nudge it on to the next one, as a press of Right.
+  var KEYS = { 37: 'ArrowLeft', 38: 'ArrowUp', 39: 'ArrowRight', 40: 'ArrowDown' };
+  function nudgeFocus(code) {
+    var target = window.document.activeElement || window.document.body, event;
+    code = code || 39;
+    try {
+      ['keydown', 'keyup'].forEach(function (type) {
+        event = new window.KeyboardEvent(type, { key: KEYS[code], bubbles: true, cancelable: true });
+        Object.defineProperty(event, 'keyCode', { get: function () { return code; } });
+        Object.defineProperty(event, 'which', { get: function () { return code; } });
+        target.dispatchEvent(event);
+      });
+    } catch (e) { /* no synthetic keys here: the next real press moves on */ }
+  }
+
+  // Blocking while its video is playing: silence and stop every video at once, then restart the app on the home
+  // page. (Going Back did not stop playback on the TV, and restarting on the watch address replayed the video.)
+  // `sure` = the block was made from the player's own button, so a video is playing whatever the address says.
+  function leaveWatch(sure, said) {
+    if (!sure && String(window.location.hash).indexOf('/watch') === -1) return false;
+    var videos = window.document.querySelectorAll('video');
+    for (var i = 0; i < videos.length; i++) {
+      try { videos[i].muted = true; videos[i].pause(); } catch (e) { /* the restart stops it anyway */ }
+    }
+    window.setTimeout(function () {
+      window.location.hash = '#/';
+      reload(said);
+    }, 600);
+    return true;
+  }
+
+  // A hidden tile can still be reached by the remote and played: move the highlight on past it, and refuse OK on it.
+  var lastArrow = 39, skips = 0;
+  function inHidden() {
+    var el = window.document.activeElement;
+    while (el && el !== window.document.body) {
+      if (el.getAttribute && el.getAttribute('data-ytg-hidden') === '1') return true;
+      el = el.parentElement;
+    }
+    return false;
+  }
+  window.document.addEventListener('keydown', function (e) {
+    var code = e.keyCode || e.which;
+    if (KEYS[code]) { lastArrow = code; skips = 0; return; }
+    if (code === 13 && inHidden()) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+    }
+  }, true);
+  window.document.addEventListener('keyup', function (e) {
+    if (!KEYS[e.keyCode || e.which]) return;
+    window.setTimeout(function () {
+      if (!inHidden() || skips >= 4) return;
+      skips++;
+      // Past it in the direction being moved; at the end of a row, back the other way.
+      nudgeFocus(skips > 2 ? ({ 37: 39, 39: 37, 38: 40, 40: 38 })[lastArrow] : lastArrow);
+    }, 150);
+  }, true);
+
+  // ---- Diagnostic: when no tile of a just-blocked channel can be matched, record what the page looks like, try the
+  // outermost small tile-like parent of the channel name, and keep the notes for Settings, Block diagnostic. ----
+  var DIAG = 'yt-guardian-diag';
+  function short(text, n) { text = String(text).replace(/\s+/g, ' '); return text.length > n ? text.slice(0, n - 1) + '…' : text; }
+  function describe(el) {
+    var cls = String(el.className && el.className.baseVal !== undefined ? el.className.baseVal : el.className || '')
+      .split(/\s+/).filter(Boolean).slice(0, 2).join('.');
+    return el.tagName.toLowerCase() + (cls ? '.' + cls : '') + ' · ' + String(el.textContent || '').length + ' chars';
+  }
+  function diagnose(name) {
+    var notes = ['Channel: ' + short(name, 40)], want = YTG.norm(name), doc = window.document;
+    var all = doc.body ? doc.body.getElementsByTagName('*') : [], leaf = null, tags = {};
+    for (var i = 0; i < all.length; i++) {
+      var tag = all[i].tagName.toLowerCase();
+      if (tag.indexOf('ytlr-') === 0) tags[tag] = (tags[tag] || 0) + 1;
+      if (!leaf && all[i].children.length === 0 && YTG.norm(all[i].textContent) === want) leaf = all[i];
+    }
+    var counts = Object.keys(tags).sort(function (a, b) { return tags[b] - tags[a]; }).slice(0, 8);
+    var viaSelector = doc.querySelectorAll(TILES).length;
+    notes.push('Tiles by selector: ' + viaSelector);
+    notes.push('Name element: ' + (leaf ? 'found' : 'NOT found'));
+    var hit = null;
+    for (var up = leaf, depth = 0; up && depth < 9 && up !== doc.body; up = up.parentElement, depth++) {
+      notes.push(depth + ' ' + short(describe(up), 56));
+      var t = up.tagName.toLowerCase();
+      if (depth > 0 && t.indexOf('ytlr-') === 0 && /renderer$/.test(t) && String(up.textContent || '').length < 300) hit = up;
+    }
+    counts.forEach(function (t) { notes.push(t + ' x' + tags[t]); });
+    // Hiding the parent we found left the remote with nothing to move on (the screen froze on the TV), so this
+    // only records it; the caller restarts.
+    var active = doc.activeElement;
+    notes.push('Focus: ' + (active && active.tagName ? short(describe(active), 52) : 'none'));
+    notes.push('Candidate: ' + (hit ? hit.tagName.toLowerCase() + ' (not hidden)' : 'none'));
+    try { window.localStorage.setItem(DIAG, JSON.stringify(notes.slice(0, 30))); } catch (e) { /* storage full */ }
+    return false;
+  }
+
+  function run(command) {
+    for (var key in window._yttv || {}) {
+      var instance = window._yttv[key] && window._yttv[key].instance;
+      if (instance && instance.resolveCommand) return instance.resolveCommand(command);
+    }
+  }
+  // The last panel has closed: restart only if the change needs it.
+  function closed() {
+    if (lifted) {
+      lifted = false;
+      try { syncShorts(); } catch (e) { /* set on the restart */ }
+      window.setTimeout(function () { reload('Now using this profile\'s rules.'); }, 350);
+    } else if (mustReload()) window.setTimeout(function () { reload(); }, 350);
+    base = null;
+    endTask();
+  }
+  function back() {
+    if (level > 0 && --level === 0) closed();
+    run({ signalAction: { signal: 'POPUP_BACK' } });
+  }
+  function toast(text) { run(YTG.toast('GuardianTube', text)); }
+  function later(fn) { window.setTimeout(fn, 400); }
+  function reload(text) {
+    if (text) window.localStorage.setItem(NOTICE, text);
+    // The PIN given, or a pause set, in this sitting goes on after the page restarts.
+    YTG.markRestart(window.localStorage, window.sessionStorage, Date.now());
+    window.location.reload();
+  }
+
+  // ---- The PIN pad: press arrows or number buttons on the remote, OK to finish. No list to move through.
+  // Always eight places and always OK to finish, so the pad never shows how long the PIN is. ----
+  function drawPad(note, update) {
+    var dots = [];
+    for (var i = 0; i < 8; i++) dots.push(i < pad.entry.length ? '●' : '○');
+    if (note) pad.lastNote = note;
+    var hint = note || pad.hint || (pad.kind === 'enter' ? 'Enter your GuardianTube PIN with the arrows or number buttons, then press OK'
+      : pad.kind === 'choose' ? (pad.first_run ? 'First step. ' : '') + 'Choose a PIN: ' + YTG.PIN_RULE + '. Arrows and numbers both count. Then press OK'
+      : 'Enter the same PIN again, then press OK');
+    padUntil = Date.now() + 60 * 1000;
+    // The dots are the one row, in the large row font, well spaced.
+    run(YTG.popup('GuardianTube PIN', hint, [{ title: '\u2007' + dots.join('\u2007\u2007'), command: {} }], 0, update, 'yt-guardian-pin'));
+  }
+
+  // grant = what a right PIN opens: 'door' (the menus, for "Stay unlocked for"), 'task' (one thing only) or
+  // 'none' (a second check inside the menus: pausing, changing the PIN, showing the backup code).
+  function ask(kind, then, grant, hint) {
+    if (locked()) return toast(lockText());
+    pad = { kind: kind, entry: '', first: '', then: then, grant: grant || 'door', hint: hint || '',
+      first_run: kind === 'choose' && settings().fresh === true };
+    level++;
+    drawPad(null, false);
+  }
+
+  // Runs `then` once the Parent/Guardian PIN has been given (or the menus are still open). door = this is the
+  // way in to the settings: only that starts "Stay unlocked for". Anything else (a block from a video's hold-OK
+  // menu) gets a PIN that is good for that one thing.
+  function guarded(then, door) {
+    if (!hasPin()) {
+      // Only an adult's YouTube profile can choose the PIN: say how to get there.
+      if (!parent()) return run(YTG.toast('No PIN yet', YTG.NO_PIN_TEXT));
+      return ask('choose', then, 'door');
+    }
+    if (minutesLeft()) return then();
+    if (door) return ask('enter', then, 'door');
+    ask('enter', function () {
+      then();
+      if (level === 0) endTask(); // it opened nothing: the one thing is done
+    }, 'task');
+  }
+
+  function finishPad() {
+    var done = pad.then, grant = pad.grant, didLift = pad.lifted === true;
+    pad = null;
+    padUntil = 0;
+    back();
+    // Only now: the pad closing is not the menus closing.
+    if (didLift) lifted = true;
+    // After back(): closing the last panel ends a task grant.
+    if (grant === 'door') YTG.unlock(window.sessionStorage, whoKey(), Date.now(), settings().unlockMinutes);
+    else if (grant === 'task' && !minutesLeft()) YTG.unlock(window.sessionStorage, whoKey(), Date.now(), 0, true);
+    if (done) later(done);
+  }
+
+  function wrongPin() {
+    var store = window.localStorage;
+    var state = YTG.pinWrong({ wrong: store.getItem(WRONG), level: store.getItem(PINLEVEL) }, Date.now());
+    store.setItem(WRONG, String(state.wrong));
+    store.setItem(PINLEVEL, String(state.level));
+    store.setItem(PINFAILS, String(Math.min((Number(store.getItem(PINFAILS)) || 0) + 1, 9999)));
+    if (!state.until) return drawPad('Wrong PIN. ' + state.left + (state.left === 1 ? ' try left' : ' tries left'), true);
+    store.setItem(LOCK, String(state.until));
+    pad = null;
+    back();
+    later(function () { toast(lockText()); });
+  }
+
+  function submitPad() {
+    if (!pad) return;
+    var entry = pad.entry;
+    pad.entry = '';
+    if (pad.kind === 'enter') {
+      if (locked()) { pad = null; back(); return later(function () { toast(lockText()); }); }
+      if (!entry) return drawPad(pad.lastNote || null, true);
+      if (settings().pinHash && !YTG.pinCheck) return drawPad('This TV cannot check the PIN', true);
+      if (!pinRight(entry)) return wrongPin();
+      window.localStorage.removeItem(WRONG);
+      window.localStorage.removeItem(PINLEVEL);
+      // Tell the parent, once, that PINs were tried while they were away.
+      var tried = YTG.wrongTriesText(window.localStorage.getItem(PINFAILS));
+      window.localStorage.removeItem(PINFAILS);
+      if (tried) window.setTimeout(function () { toast(tried); }, 1500);
+      // The PIN at the settings door: a profile held on the rules of the one before now gets its own.
+      if (pad.grant === 'door') {
+        try { if (YTG.switchLift(window.localStorage, family, window.sessionStorage)) pad.lifted = true; } catch (e) { /* the stricter rules stay */ }
+        if (pad.lifted) { window.ytGuardian.rules = YTG.loadRules(window.localStorage, family); heldNotice(); }
+      }
+      var had = device();
+      // An older build's plain PIN becomes its hash; a new or reset install gets its set-up guide.
+      var change = false;
+      if (YTG.validPin(String(had.pin || '')) && !had.pinHash && YTG.pinRecord) { storePin(had, entry); change = true; }
+      if (pad.grant === 'door' && settings().fresh === true) { had.guide = true; had.wordsTold = true; change = true; }
+      if (change) { try { YTG.saveDevice(window.localStorage, had); } catch (e) { /* stays plain, tried again next time */ } }
+      return finishPad();
+    }
+    if (pad.kind === 'choose') {
+      var problem = YTG.pinProblem(entry);
+      if (problem) return drawPad(problem + '. ' + YTG.PIN_RULE + '.', true);
+      pad.first = entry;
+      pad.kind = 'confirm';
+      return drawPad(null, true);
+    }
+    if (entry !== pad.first) {
+      pad.kind = 'choose';
+      return drawPad('They did not match. Start again', true);
+    }
+    var next = device();
+    if (settings().fresh === true) { next.guide = true; next.wordsTold = true; }
+    YTG.saveDevice(window.localStorage, storePin(next, entry));
+    pad.grant = 'door';
+    finishPad();
+  }
+
+  function press(symbol) {
+    if (pad.entry.length >= 8) return;
+    pad.entry += symbol;
+    drawPad(null, true);
+  }
+
+  // ---- Block / Unblock from a video's hold-OK menu ----
+  function target(ours) {
+    var names = window.ytGuardian.names, last = window.ytGuardian.last;
+    var picked = ours && (ours.id || ours.name) ? ours : last;
+    channel = picked ? { id: picked.id || null,
+      name: names[picked.id] || (picked.name !== picked.id ? picked.name : null) || null } : null;
+    if (channel) channel.video = ours && ours.player ? playingVideo() : (ours && ours.video) || null;
+  }
+
+  var fromPlayer = false;
+  var wordsFromMenu = false;
+  function blockOrUnblock(ours) {
+    if (ours.word) {
+      // "Block a word" in a video's hold-OK menu: for this profile (a parent on the Default: for everyone).
+      return guarded(function () {
+        wordScope.key = child();
+        wordsFromMenu = true;
+        openWordKeys();
+      });
+    }
+    fromPlayer = !!ours.player;
+    target(ours);
+    if (!channel) return toast('No channel here. Hold OK on a video.');
+    guarded(function () {
+      if (YTG.isBlocked(window.ytGuardian.rules, channel.id, channel.name)) {
+        if (!child() && !parent() && Object.keys(device().profiles || {}).length) return toast('Choose a profile first');
+        if (!child()) return unblock(null);
+        if (!YTG.blockedForAll(device(), family, channel)) return unblock(child());
+        level = 1;
+        return run(YTG.popup('Unblock ' + (channel.name || 'this channel'), 'It is blocked for all profiles', [
+          { title: 'For this profile only', command: { unblock: 'this' } },
+          { title: 'For all profiles', command: { unblock: 'all' } }], 0, false, 'yt-guardian-unblock'));
+      }
+      level = 1;
+      var rows = YTG.CATEGORIES.map(function (c) { return { title: c[1], command: { cat: c[0] } }; });
+      rows.push({ title: 'No category', command: { cat: '' } });
+      run(YTG.popup('Block ' + (channel.name || 'this channel'), 'Why? Pick a category', rows, 0, false, 'yt-guardian-cat'));
+    });
+  }
+
+  function unblock(key) {
+    // Only a block for all profiles was ever shared.
+    if (!key && YTG.blockedForAll(device(), family, channel)) share(channel, '', 0);
+    save(YTG.applyAction(device(), 'unblock', channel, Date.now(), settings(), '', key));
+    hideBlocked(); // takes the label off its tiles
+    toast('Unblocked ' + (channel.name || 'the channel') + '. Its other videos come back as pages load');
+  }
+  // Block the picked channel, on profile `key` only or (null) for all. Only a block for all is shared.
+  function block(category, key) {
+    save(YTG.applyAction(device(), 'block', channel, Date.now(), settings(), category, key));
+    if (!key) share(channel, category, 1);
+    back();
+    var said = 'Blocked ' + (channel.name || 'the channel') + (key ? ' for this profile' : '');
+    if (leaveWatch(fromPlayer, said)) return;
+    // On a page of videos: hide the channel's tiles in place. If none could be matched on screen, the blocked
+    // video would still show and play, so restart the app instead, which always removes it.
+    if (!channel.name || !hideBlocked(channel.name) && !diagnose(channel.name || '')) return later(function () { reload(said); });
+    window.setTimeout(nudgeFocus, 700);
+    return later(function () { toast(said); });
+  }
+
+  // ---- Settings ----
+  var menu = 'main';
+  function drawMenu(name, id, update) {
+    var s = settings();
+    s.defaults = YTG.viewing(device(), family, null);
+    s.own = child() ? YTG.viewing(device(), family, child()) : null;
+    s.defaultWords = YTG.wordsOf(device(), null, family);
+    s.ownWords = child() ? YTG.wordsOf(device(), child(), family) : null;
+    s.hasPin = hasPin();
+    s.unlocked = minutesLeft() > 0;
+    s.unlockedUntil = YTG.unlockedUntil(window.sessionStorage, whoKey(), Date.now());
+    s.guide = device().guide === true;
+    s.faults = YTG.faults(window.localStorage);
+    s.listState = YTG.listState(window.localStorage, Date.now());
+    s.poolOn = typeof YTG_POOL === 'string';
+    s.wordLine = s.poolOn && s.shareWords === true && YTG.poolWordLine ? YTG.poolWordLine(window.localStorage) : '';
+    s.shareNote = s.poolOn && s.share === true ? YTG.poolBlockNote(window.localStorage) : '';
+    s.list = YTG.listInfo(window.localStorage);
+    var kept = bkState();
+    s.backup = { supported: bkSupported(), create: bkCan() === 'all', wait: bkWait, on: !!kept.code, auto: kept.auto !== false, note: kept.note || '' };
+    if (YTG.shortsMenu) {
+      s.shortsLocked = !!child() && YTG.shortsMenu.locked(window.localStorage, child());
+    }
+    var rows = YTG.settingsRows(s, identity(), parent(), Date.now(), name);
+    var at = 0;
+    rows.forEach(function (r, i) { if (r.id === id) at = i; });
+    // The main menu opens on 'Enable: GuardianSupportBlock', not 'Lock now', so a repeated OK cannot re-lock at once.
+    if (!id && name === 'main') rows.forEach(function (r, i) { if (r.id === 'menu-shared') at = i; });
+    var drawn = rows.map(function (r) {
+      return { title: r.title, subtitle: r.subtitle, icon: r.icon, secondary: r.box ? BOX[r.box] : null,
+        command: { act: r.id, from: name } };
+    });
+    menu = name;
+    level = name === 'main' ? 1 : 2;
+    var note = name === 'shared' ? 'Blocks shared between users. Only a reviewer\'s approval publishes.'
+      : name === 'default' ? 'For adults, guests and any child without their own age preset.'
+      : name === 'own' ? 'Changes here are for this child\'s profile only.'
+      : name === 'backup' ? 'A code only you have locks the copy. The PIN is never included.' : '';
+    run(YTG.popup(YTG.MENUS[name], note, drawn, at, update, 'yt-guardian-menu-' + name));
+  }
+  var lastSub = null;
+  function showSettings() {
+    base = snapshot();
+    drawMenu('main', null, false);
+  }
+  function refresh(id) { drawMenu(menu, id, true); }
+
+  function setShorts(on) {
+    var config = ttConfig();
+    if ((config.enableShorts !== false) === on) return;
+    config.enableShorts = on;
+    window.localStorage.setItem('ytaf-configuration', JSON.stringify(config));
+  }
+  // The child profile in use, or null (an adult, or nobody who can be told apart).
+  function child() { return YTG.childKey(identity()); }
+  // What the open menu edits: this profile's rules, or (null) the Default's.
+  function editing() { return menu === 'own' ? child() : null; }
+  function viewingNow() { return YTG.viewing(device(), family, editing()); }
+  // Shorts follows whatever the profile in use now has.
+  function syncShorts() { setShorts(settings().shorts === true); }
+  function saveViewing(changes) {
+    if (menu === 'own' && !child()) {
+      toast('Choose a child profile first');
+      return false;
+    }
+    save(YTG.saveViewing(device(), family, editing(), changes));
+    syncShorts();
+    return true;
+  }
+  function forWhom() { return menu === 'own' ? 'For this profile only.' : 'For the Default profile.'; }
+  var WHOSE = { all: 'All profiles', this: 'This profile only', one: 'One child profile only' };
+  function showList(kind, focusValue, update) {
+    var all = YTG.blockEntries(device(), family, child(), window.ytGuardian.names).slice(0, 300);
+    if (focusValue) all.forEach(function (e, i) { if (e.value === focusValue) pageOf.block = Math.floor(i / 5); });
+    var p = paged(all, 'block', 5), entries = p.items, at = 0;
+    entries.forEach(function (e, i) { if (focusValue && e.value === focusValue) at = i + p.rows.length; });
+    var rows = entries.map(function (e) {
+      var why = YTG.categoryLabel(e.category);
+      return { title: e.label, subtitle: WHOSE[e.scope] + (why ? ' · ' + why : ''),
+        command: e.removable ? { item: kind, value: e.value, label: e.label, profile: e.profile } : {},
+        secondary: e.removable ? 'CHEVRON_RIGHT' : undefined };
+    });
+    if (!rows.length) rows.push({ title: 'Nothing here yet', command: {} });
+    rows = p.rows.concat(rows);
+    rows = pageEnd({ rows: rows, page: p.page, pages: p.pages, name: 'block', size: p.size });
+    level = 3;
+    run(YTG.popup('Blocked channels', '', rows, at, !!update, 'yt-guardian-list'));
+  }
+
+  // profile = whose own entry this is, null for one that is for all profiles.
+  function showItem(kind, value, label, update, profile) {
+    var tags = settings().tags || {};
+    var rows = [];
+    if (kind === 'block') {
+      YTG.CATEGORIES.forEach(function (c) {
+        rows.push({ title: c[1], secondary: tags[value] === c[0] ? 'CHECK_BOX' : 'CHECK_BOX_OUTLINE_BLANK',
+          command: { tag: c[0], value: value, label: label, profile: profile } });
+      });
+    }
+    if (!profile && child()) {
+      rows.push({ title: 'Unblock for this profile only', icon: 'EYE_OFF', command: { allowHere: value } });
+      rows.push({ title: 'Unblock for all profiles', icon: 'EYE_OFF', command: { remove: kind, value: value } });
+    } else rows.push({ title: 'Unblock', icon: 'EYE_OFF', command: { remove: kind, value: value, profile: profile } });
+    level = 4;
+    var at = rows.length - 1;
+    if (update) YTG.CATEGORIES.forEach(function (c, i) { if (c[0] === update) at = i; });
+    run(YTG.popup(label, '', rows, update ? at : 0, !!update, 'yt-guardian-item'));
+  }
+
+  function showCategories(at) {
+    var on = viewingNow().categories, counts = YTG.listCounts(window.localStorage);
+    var rows = YTG.CATEGORIES.map(function (c) {
+      var enabled = !Array.isArray(on) || on.indexOf(c[0]) !== -1;
+      var n = counts.byCategory[c[0]] || 0;
+      return { title: c[1], subtitle: n + ' on the shared list', secondary: enabled ? 'CHECK_BOX' : 'CHECK_BOX_OUTLINE_BLANK', command: { cat2: c[0] } };
+    });
+    level = 3;
+    run(YTG.popup('Categories to block', forWhom() + ' Hides channels and videos the shared list has under a category. Not a rating of every video.',
+      rows, at || 0, at !== undefined, 'yt-guardian-categories'));
+  }
+
+  // ---- Blocked words: for the Default, or for this profile only (the same menu as the viewing rules). ----
+  var wordScope = { key: null };
+  function wordsKey() { return wordScope.key; }
+  // Long lists come a few at a time: the remote would otherwise scroll through them for ages.
+  var pageOf = { words: 0, block: 0 };
+  // Every page has the same shape (Previous row first, then the items, then Next), so the highlight, which YouTube
+  // keeps at the same place when a list is replaced, stays on Next each time it is pressed.
+  function paged(all, name, size) {
+    var pages = Math.max(1, Math.ceil(all.length / size));
+    pageOf[name] = Math.max(0, Math.min(pageOf[name], pages - 1));
+    var from = pageOf[name] * size, rows = [];
+    rows.push(pageOf[name] > 0
+      ? { title: 'Previous page', icon: 'CHEVRON_LEFT', subtitle: 'Showing page ' + (pageOf[name] + 1) + ' of ' + pages, command: { pg: name, to: pageOf[name] - 1, dir: 'prev' } }
+      // The first page keeps the row (the list keeps its shape, so the highlight does not jump) but not the dead name.
+      : { title: 'Page 1 of ' + pages, command: {} });
+    return { rows: rows, items: all.slice(from, from + size), pages: pages, page: pageOf[name], name: name, size: size };
+  }
+  function pageEnd(p) {
+    if (p.page < p.pages - 1) p.rows.push({ title: 'Next page', subtitle: 'Showing page ' + (p.page + 1) + ' of ' + p.pages, icon: 'CHEVRON_RIGHT',
+      command: { pg: p.name, to: p.page + 1, dir: 'next' } });
+    else if (p.pages > 1) {
+      // The last page keeps the shape of the others, so the highlight lands on its last row, not nowhere.
+      while (p.rows.length < p.size + 1) p.rows.push({ title: '\u00a0', command: {} });
+      p.rows.push({ title: 'Last page', subtitle: 'Showing page ' + (p.page + 1) + ' of ' + p.pages, icon: 'CHEVRON_RIGHT', command: {} });
+    }
+    return p.rows;
+  }
+  // A parent can manage the words of the Default or of any child profile that is saved on this TV. YouTube's
+  // account names are not known here, so the profiles are numbered.
+  function profileKeys() { return Object.keys(device().profiles || {}).sort(); }
+  // What the last look at the Who's watching list found, so a name that did not appear can be understood.
+  function probeText() {
+    try {
+      var p = JSON.parse(window.localStorage.getItem('yt-guardian-name-probe'));
+      return p ? p.listed + ' listed, ' + p.matched + ' matched' : 'Open Who\'s watching once to read names';
+    } catch (e) {
+      return '';
+    }
+  }
+  // A parent can name a profile; until then it is numbered, with its age preset to help tell them apart.
+  function scopeLabel(key) {
+    if (!key) return 'Default profile';
+    var name = (device().names || {})[key] || (device().autoNames || {})[key];
+    if (name) return name;
+    var band = YTG.ageBand(YTG.viewing(device(), family, key).ageBand);
+    return 'Child profile ' + (profileKeys().indexOf(key) + 1) + (band ? ' (' + band.title + ')' : '') + (key === child() ? ' (this one)' : '');
+  }
+  function showWords(at, update) {
+    var words = YTG.wordsOf(device(), wordsKey(), family);
+    var rows = [];
+    if (child()) {
+      // A child's own profile: how many words are blocked, and a way to add one. Never the words themselves.
+      var total = YTG.cleanWords(YTG.wordsOf(device(), null, family).concat(words)).length;
+      rows.push({ title: 'Add a word or phrase', icon: 'ADD', command: { word: 'add' } });
+      // The menus are open (the PIN was given), so the parent may see and remove this profile's words.
+      rows.push({ title: 'Review and remove words', icon: 'EYE_OFF', subtitle: 'Blocking ' + total + (total === 1 ? ' word' : ' words'),
+        command: { word: 'review' }, secondary: 'CHEVRON_RIGHT' });
+    } else {
+      if (profileKeys().length) rows.push({ title: 'Words for: ' + scopeLabel(wordsKey()), icon: 'SUBSCRIPTIONS',
+        subtitle: 'Select to choose another profile', command: { word: 'scope' } });
+      rows.push({ title: 'Add a word or phrase', icon: 'ADD', command: { word: 'add' } });
+      rows.push({ title: 'Review and remove words', icon: 'EYE_OFF', subtitle: words.length + (words.length === 1 ? ' word' : ' words'),
+        command: { word: 'review' }, secondary: 'CHEVRON_RIGHT' });
+      var typed = wordsKey() && (device().names || {})[wordsKey()], auto = wordsKey() && (device().autoNames || {})[wordsKey()];
+      if (wordsKey()) rows.push({ title: 'Name this profile', icon: 'EDIT',
+        subtitle: typed || (auto ? auto + ' (from Who\'s watching)' : 'Not named yet'), command: { word: 'name' } });
+      if (typed) rows.push({ title: 'Use the automatic name', icon: 'REFRESH',
+        subtitle: auto ? 'Back to ' + auto : 'Open Who\'s watching to pick up the name', command: { word: 'unname' } });
+      // The counts of the last look at Who's watching, only while there is no automatic name to show for it.
+      if (wordsKey() && !auto) rows.push({ title: 'Who\'s watching check', icon: 'INFO', subtitle: probeText(), command: {} });
+      if (menu === 'own') {
+        var inherited = YTG.wordsOf(device(), null, family);
+        if (inherited.length) rows.push({ title: 'Also blocked by the Default profile', subtitle: inherited.join(', '), command: {} });
+      }
+    }
+    level = 3;
+    run(YTG.popup('Blocked words', 'For ' + (wordsKey() ? (child() ? 'this profile only' : scopeLabel(wordsKey())) : 'the Default profile') + '.' +
+      ' A video whose title or tags hold one of these whole words is hidden or refused. The words themselves are never shared.',
+      rows, at || 0, !!update, 'yt-guardian-words'));
+  }
+  // The words themselves, a few at a time, each one to remove.
+  function showWordList(update) {
+    var p = paged(YTG.wordsOf(device(), wordsKey(), family), 'words', 4);
+    p.items.forEach(function (w) {
+      p.rows.push({ title: w, subtitle: 'Select to remove', command: { word: 'ask', value: w }, secondary: 'CHEVRON_RIGHT' });
+    });
+    var rows = pageEnd(p);
+    if (rows.length === 1) rows.push({ title: 'No words yet', command: {} });
+    level = 4;
+    run(YTG.popup('Blocked words', 'Select a word to remove it.', rows, 0, !!update, 'yt-guardian-wordlist'));
+  }
+  // -> how many of the list are now blocked that were not before.
+  function addWords(list) {
+    var now = YTG.wordsOf(device(), wordsKey(), family);
+    var next = YTG.cleanWords(now.concat(list));
+    save(YTG.setWords(device(), wordsKey(), next));
+    return next.length - now.length;
+  }
+
+  function showTimes() {
+    var now = Number(settings().unlockMinutes) || 10;
+    var rows = YTG.TIMES.map(function (n) {
+      return { title: YTG.minutesText(n), secondary: n === now ? 'CHECK_BOX' : 'CHECK_BOX_OUTLINE_BLANK', command: { minutes: n } };
+    });
+    level = 3;
+    run(YTG.popup('Stay unlocked for', 'How long the menus stay open after the PIN.', rows, Math.max(0, YTG.TIMES.indexOf(now)),
+      false, 'yt-guardian-times'));
+  }
+
+  function showAges() {
+    var v = viewingNow(), child = menu === 'own';
+    var unset = child ? !v.own : YTG.ageText(v) === YTG.ageText({});
+    var row = function (title, note, on, id) {
+      return { title: title, subtitle: note, secondary: on ? 'CHECK_BOX' : 'CHECK_BOX_OUTLINE_BLANK', command: { age: id } };
+    };
+    var rows = [row('No age preset', child ? 'Same as the Default profile' : 'Most restrictive: all categories, no Shorts', unset, 'none')]
+      .concat(YTG.AGE_BANDS.map(function (b) {
+        var words = ', ' + (YTG.STARTER_WORDS[b.id] || []).length + ' starter words';
+        return row(b.title, b.note + words, !unset && b.id === v.ageBand, b.id);
+      }));
+    level = 3;
+    run(YTG.popup('Age preset', forWhom() + ' Sets shared-list categories, Shorts and starter words. Not a rating of every video.',
+      rows, 0, false, 'yt-guardian-age'));
+  }
+
+  // The shared list, checked while the parent watches; a change takes effect when the menus close.
+  function checkNow(quiet) {
+    var check = window.ytGuardian.checkList;
+    if (!check) return quiet || toast('No shared list in this build.');
+    check(!quiet, function (outcome) {
+      if (!quiet) toast(outcome === 'failed' ? 'Could not reach GuardianSupportBlock.'
+        : outcome === 'held' ? 'The new shared list is much smaller. The current one is kept for 24 hours, then the new one is used.'
+        : outcome === 'too-big' ? 'The shared list is too big for this TV\'s storage. The stored one stays in use.'
+        : 'Shared list: ' + YTG.listText(YTG.listInfo(window.localStorage)));
+      if (menu === 'shared' && level === 2 && (!quiet || outcome === 'updated' || outcome === 'held' || outcome === 'too-big')) refresh(quiet ? null : 'check');
+    });
+  }
+
+  function act(id) {
+    if (id.indexOf('bk-') === 0) return backupAct(id);
+    if (id === 'menu-support' || id === 'menu-social') return later(function () {
+      level = 2;
+      run(id === 'menu-support' ? YTG.infoPopup('Support GuardianTube', 'Help it grow', YTG.supportItems(), 'yt-guardian-support')
+        : YTG.infoPopup('Social Media Links', 'Coming soon', YTG.socialItems(), 'yt-guardian-social'));
+    });
+    if (id.indexOf('menu-') === 0) return later(function () {
+      drawMenu(id.slice(5), null, false);
+      if (id === 'menu-shared') checkNow(true);
+    });
+    if (id === 'sub-block') return later(function () { pageOf.block = 0; showList('block'); });
+    if (id === 'sub-timer') return later(function () { showTimes(); });
+    if (id === 'sub-cats') return later(function () { showCategories(); });
+    if (id === 'sub-age') return later(function () { showAges(); });
+    if (id === 'sub-words') return later(function () { lastSub = id; pageOf.words = 0; wordScope.key = editing(); showWords(); });
+    if (id === 'check') return checkNow(false);
+    if (id === 'lock') {
+      YTG.lock(window.sessionStorage);
+      back();
+      return later(function () { toast('Locked'); });
+    }
+    // Changing the PIN asks for the old one first, even while the menus are open.
+    if (id === 'setpin') {
+      var choose = function () { ask('choose', function () { toast('PIN saved'); refresh('setpin'); }, 'none'); };
+      if (!hasPin()) return choose();
+      return ask('enter', choose, 'none', 'Enter your current PIN, then press OK');
+    }
+    if (id === 'guide') return later(showGuide);
+    if (id === 'faults') {
+      YTG.faultsClear(window.localStorage);
+      return refresh(null);
+    }
+    var s = settings();
+    var pausedNow = !!YTG.loadRules(window.localStorage, family).paused;
+    if (id === 'resume' || (id === 'pause' && pausedNow)) {
+      save(YTG.applyAction(device(), 'resume', null, Date.now(), s));
+      toast('Pause ended. Blocks are on again.');
+      return refresh('pause');
+    }
+    // Pausing lifts every block: the PIN again, even while the menus are open, then a question with the end time.
+    if (id === 'pause') {
+      return ask('enter', function () {
+        pauseOk = Date.now() + 2 * 60 * 1000;
+        pauseFor = 0;
+        level = 2;
+        run(YTG.popup('Pause all blocks for', 'Nothing is blocked for anyone on this TV while it lasts. Switching profile, restarting the app or turning the TV off for more than 5 minutes ends it.',
+          YTG.PAUSES.map(function (m) { return { title: YTG.pauseText(m), command: { pauselen: m } }; }), 0, false, 'yt-guardian-pause-len'));
+      }, 'none', 'Enter your PIN to pause all blocks, then press OK');
+    }
+    if (id === 'useshared') {
+      var us = device();
+      us.useShared = s.useShared === false;
+      save(us);
+    } else if (id === 'share') {
+      var turning = s.share !== true;
+      var d = device();
+      d.share = turning;
+      save(d);
+      if (turning) toast('Sends the channel or video ID, its category and this install\'s random code. Nothing about you or your child.');
+    } else if (id === 'shareWords') {
+      var sw = device();
+      sw.shareWords = s.shareWords !== true;
+      save(sw);
+      if (sw.shareWords) toast('Sends only the ID of a video a blocked word hid, so a reviewer can review it. No word, name or profile.');
+    } else if (id === 'switchpin') {
+      var sp = device();
+      sp.switchPin = s.switchPin !== true;
+      save(sp);
+      toast(sp.switchPin ? 'On: a child who picks a looser profile keeps the stricter rules until the PIN.' : 'Off');
+    } else if (id === 'startmsg') {
+      var sm = device();
+      sm.startMessage = s.startMessage === false;
+      save(sm);
+    } else if (id === 'shorts') {
+      var shortsOn = !viewingNow().shorts;
+      saveViewing({ shorts: shortsOn });
+      if (shortsOn && menu === 'default') toast('This also applies when a child picks an adult profile.');
+    } else if (id === 'parentonly') {
+      return;
+    }
+    refresh(id);
+  }
+
+  // ---- After a new or reset install: three short steps, until the parent says they are done. ----
+  var pauseOk = 0, pauseFor = 0;
+  YTG.guideRows = function () {
+    return [
+      { title: '1. Set a PIN', subtitle: 'Done', secondary: 'CHECK_BOX', command: {} },
+      { title: '2. Restore your backup', subtitle: 'If you kept a backup code', secondary: 'CHEVRON_RIGHT', command: { guide: 'backup' } },
+      { title: '3. Choose who watches', subtitle: 'Age preset, categories and words', secondary: 'CHEVRON_RIGHT', command: { guide: 'default' } },
+      { title: '4. Turn on backup', subtitle: 'Write down the code it shows', secondary: 'CHEVRON_RIGHT', command: { guide: 'backup' } },
+      { title: '5. Use Lock now when you finish', subtitle: 'The Lock now row of GuardianTube Settings', command: {} },
+      { title: '6. Lock the TV\'s own YouTube app', subtitle: 'And its browser: see the set-up guide on the website', command: {} },
+      { title: '7. Turn on PIN to switch to a looser profile', secondary: 'CHEVRON_RIGHT',
+        subtitle: 'A child who picks your profile keeps their own rules until the PIN', command: { guide: 'pin' } },
+      { title: 'Finished: hide this guide', command: { guide: 'done' } }];
+  };
+  function showGuide() {
+    level = 2;
+    run(YTG.popup('Finish setting up', 'New or reset install. A few short steps.', YTG.guideRows(), 1, false, 'yt-guardian-guide'));
+  }
+  // ---- "PIN to switch to a looser profile": while the rules of the profile used before are still in force, a
+  // label stays on screen saying so (drawn by us: a toast would be gone in seconds). ----
+  var heldNode = null, heldShown = '';
+  YTG.heldText = function (name) {
+    return 'Still using ' + (name ? name + '\'s' : 'the last profile\'s') + ' rules. Enter the PIN in GuardianTube Settings to use this profile\'s.';
+  };
+  function heldNotice() {
+    var text = '';
+    try {
+      var now = settings(), held = now.heldAs, dev = device(), until = Number(now.pausedUntil), at = Date.now();
+      // A pause in force comes first: nothing is being blocked at all.
+      if (until > at && until - at <= YTG.PAUSE_MS + 5 * 60 * 1000) text = 'Blocks paused until ' + YTG.clock(until);
+      else if (held) text = YTG.heldText(held.key ? (dev.names || {})[held.key] || (dev.autoNames || {})[held.key] || '' : '');
+    } catch (e) {
+      text = '';
+    }
+    // Never over the player: its controls sit where the label would be.
+    try { if (String(window.location.hash || '').indexOf('/watch') !== -1) text = ''; } catch (e3) { /* drawn */ }
+    var drawn = !!(heldNode && heldNode.parentNode);
+    if (text === heldShown && (drawn || !text)) return;
+    try {
+      if (drawn) heldNode.parentNode.removeChild(heldNode);
+      heldNode = null;
+      heldShown = '';
+      if (!text || !window.document.body || !window.document.createElement) return;
+      heldNode = window.document.createElement('div');
+      heldNode.id = 'yt-guardian-held';
+      heldNode.textContent = text;
+      heldNode.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:2147483000;padding:0.6em 2em;text-align:center;' +
+        'background:rgba(0,0,0,0.85);color:#fff;font-size:1.4rem;pointer-events:none;';
+      window.document.body.appendChild(heldNode);
+      heldShown = text;
+    } catch (e2) { /* no label on this TV: the start toast still says it */ }
+  }
+
+  // ---- Backup and restore (clients/tizen/backup.js has the code, lock and merge rules) ----
+  // Kept on the TV: { code, auto, saved, hash, tried, retry, note }. The code stays here so it can be shown again
+  // and the backup re-saved after a change; it is never part of what is backed up.
+  var BACKUP = 'yt-guardian-backup', ENTRY = 'yt-guardian-restore-entry';
+  var bkBusy = false, bkText = null, bkWait = '';
+  // The restore keypad while it is open, and until when the remote's presses are ours.
+  var keys = null, keysUntil = 0, keysBusy = false, keysFor = 'restore';
+  function bkState() {
+    try { return JSON.parse(window.localStorage.getItem(BACKUP) || '{}') || {}; } catch (e) { return {}; }
+  }
+  function bkStore(state) {
+    if (state) window.localStorage.setItem(BACKUP, JSON.stringify(state));
+    else window.localStorage.removeItem(BACKUP);
+  }
+  // 'all', 'restore' (this TV has no safe random numbers: it can open a backup, not make one) or 'none'.
+  function bkCrypto() { return window.crypto || window.msCrypto || null; }
+  function bkCan() {
+    try {
+      return typeof YTG_POOL === 'string' && YTG.backupCan && YTG.backupFetch(window) ? YTG.backupCan(bkCrypto()) : 'none';
+    } catch (e) {
+      return 'none';
+    }
+  }
+  function bkSupported() { return bkCan() !== 'none'; }
+  function bkEnv() { return { fetch: YTG.backupFetch(window), url: YTG_POOL, crypto: bkCrypto() }; }
+  function bkPayload() {
+    var d = device();
+    // The Default's Shorts, not those of whichever profile is in use.
+    return JSON.stringify(YTG.backupPayload(d, YTG.viewing(d, family, null).shorts));
+  }
+  function onBackupMenu() { return level === 2 && menu === 'backup'; }
+
+  // Saves the list under `code` and records how it went. done(outcome).
+  function backupRun(code, done) {
+    var text = bkPayload(), hash = YTG.sha256(text);
+    bkBusy = true;
+    YTG.backupSave(bkEnv(), code, JSON.parse(text)).then(function (outcome) {
+      var state = bkState(), now = Date.now();
+      bkBusy = false;
+      if (outcome === 'saved') {
+        state.code = code;
+        state.saved = now;
+        state.hash = hash;
+        state.note = YTG.checkedText(now).replace('Checked', 'Saved');
+        delete state.tried;
+        delete state.retry;
+        bkText = text;
+        bkStore(state);
+      } else if (state.code === code) {
+        state.tried = hash;
+        state.retry = now + YTG.backupWait(outcome);
+        state.note = YTG.backupMessage(outcome, 'save');
+        bkStore(state);
+      }
+      if (done) done(outcome);
+    });
+  }
+
+  // Every so often: if backup is on and the list is not what was last saved, save it.
+  var bkRefreshTry = 0;
+  function backupTick() {
+    var state = bkState();
+    if (!state.code || state.auto === false || bkBusy || bkCan() !== 'all') return;
+    // Unchanged for a month: saved again so the service keeps it (once a start and a day at most).
+    if (YTG.backupRefreshDue(state, Date.now(), bkRefreshTry)) {
+      bkRefreshTry = Date.now();
+      return backupRun(state.code, null);
+    }
+    var text = bkPayload();
+    if (text === bkText) return;
+    var hash = YTG.sha256(text);
+    if (hash === state.hash) { bkText = text; return; }
+    if (YTG.backupDue(state, hash, Date.now())) backupRun(state.code, null);
+  }
+
+  // The code, large, with what to do about it. first = backup has just been turned on.
+  function showCode(first) {
+    var code = bkState().code;
+    if (!code) return;
+    level = 3;
+    // One group to a row, spaced out: the largest, clearest writing this list has.
+    var rows = [0, 4, 8].map(function (at) {
+      return { title: code.slice(at, at + 4).split('').join('\u2007\u2007'), command: { bk: 'stay' } };
+    });
+    rows.push({ title: first ? 'I have kept the code' : 'Done', command: { bk: 'done' } });
+    run(YTG.popup(first ? 'Backup is on. Keep this code' : 'Your backup code',
+      'Write down all three groups in order, or take a photo. Only this code gets the block list back, and anyone who has it can. ', rows, 3, false, 'yt-guardian-bk-code'));
+  }
+
+  var keypadNode = null;
+  function removeKeypad() {
+    if (keypadNode && keypadNode.parentNode) keypadNode.parentNode.removeChild(keypadNode);
+    keypadNode = null;
+  }
+  // Typing is over, or the screen has gone: what was typed stays stored.
+  function closeKeys() {
+    wordsFromMenu = false;
+    keys = null;
+    removeKeypad();
+  }
+  var BAD_CODE = 'That code is not correct. Select the wrong character in the code and choose the right one, or use Delete.';
+  function drawKeys(note) {
+    var left = 12 - keys.entry.length;
+    keysUntil = Date.now() + 3 * 60 * 1000;
+    if (keysFor === 'words' || keysFor === 'name') {
+      removeKeypad();
+      keypadNode = YTG.keypadDraw(window.document, YTG.keypadView(keys), keysFor === 'name' ? 'Name this profile' : 'Add a blocked word or phrase',
+        note || (keysFor === 'name' ? 'Type the name with the arrows and OK. Choose Add when done.'
+          : 'Type with the arrows and OK, or with the number buttons. Choose Add when done. Whole words only.'), window.innerWidth / 100);
+      window.document.body.appendChild(keypadNode);
+      return;
+    }
+    var hint = note || (left === 12 ? 'Move with the arrows and press OK to enter each character.'
+      : left ? left + ' more to go. To change a character, select it in the code above.'
+      : keys.row === 0 ? 'Select a character with Left and Right, then choose its replacement below.'
+      : YTG.backupValid(keys.entry) ? 'Press OK to check the code.' : BAD_CODE);
+    removeKeypad();
+    keypadNode = YTG.keypadDraw(window.document, YTG.keypadView(keys), 'Enter your backup code', hint, window.innerWidth / 100);
+    window.document.body.appendChild(keypadNode);
+  }
+  function openWordKeys() {
+    keysFor = 'words';
+    keys = YTG.keypadNew('', 'text');
+    keysBusy = false;
+    level = 4;
+    // From the hold-OK menu there is no list underneath: closing this is closing the menus.
+    if (wordsFromMenu) level = 1;
+    run(YTG.popup('Add a blocked word', '', [{ title: 'Type the word', command: { bk: 'keys' } }], 0, false, 'yt-guardian-words-keys'));
+    drawKeys(null);
+  }
+  function openNameKeys() {
+    keysFor = 'name';
+    keys = YTG.keypadNew('', 'text');
+    keysBusy = false;
+    level = 4;
+    run(YTG.popup('Name this profile', '', [{ title: 'Type the name', command: { bk: 'keys' } }], 0, false, 'yt-guardian-name-keys'));
+    drawKeys(null);
+  }
+  function openKeys() {
+    keysFor = 'restore';
+    keys = YTG.keypadNew(window.localStorage.getItem(ENTRY));
+    keysBusy = false;
+    level = 3;
+    // A panel of our own underneath, so Back closes this step like any other menu.
+    run(YTG.popup('Enter your backup code', '', [{ title: 'Enter the code', command: { bk: 'keys' } }], 0, false, 'yt-guardian-bk-keys'));
+    drawKeys(null);
+  }
+  function keyPress(key) {
+    // The menus have locked again: the keypad goes with them.
+    if (!minutesLeft() && !(taskOk() && keysFor === 'words' && wordsFromMenu)) return closeKeys();
+    var result = YTG.keypadKey(keys, key);
+    keys = result.state;
+    if (keysFor === 'name') {
+      if (!result.submit) return drawKeys(null);
+      var typed = keys.entry.replace(/ +/g, ' ').replace(/^ +| +$/g, '').slice(0, 16);
+      closeKeys();
+      back();
+      if (typed) {
+        typed = typed.charAt(0).toUpperCase() + typed.slice(1);
+        var named = JSON.parse(JSON.stringify(device()));
+        named.names = named.names || {};
+        named.names[wordsKey()] = typed;
+        save(named);
+      }
+      return later(function () { toast(typed ? 'Named: ' + typed : 'No name given'); showWords(0, true); });
+    }
+    if (keysFor === 'words') {
+      if (!result.submit) return drawKeys(null);
+      var typed = keys.entry, fromMenu = wordsFromMenu;
+      closeKeys();
+      var added = addWords([typed]);
+      var said = added ? 'Blocked: ' + YTG.wordNorm(typed) : YTG.wordsOf(device(), wordsKey(), family).length >= 60 ? 'List full (60 words)' : 'Already blocked';
+      if (fromMenu) {
+        level = 0;
+        endTask();
+        back();
+        later(function () { toast(said); });
+        // Nothing on screen may keep a video that now has a blocked word in its title.
+        if (added) window.setTimeout(function () { reload(said); }, 1500);
+        return;
+      }
+      back();
+      return later(function () { toast(said); showWords(0, true); });
+    }
+    window.localStorage.setItem(ENTRY, keys.entry);
+    if (result.submit) return submitKeys();
+    drawKeys(null);
+  }
+  function submitKeys() {
+    var code = keys.entry;
+    // The last symbol checks the others: a slip is caught here, with no call to the service.
+    if (!YTG.backupValid(code)) return drawKeys(BAD_CODE);
+    keysBusy = true;
+    drawKeys('Checking the code. Please wait…');
+    YTG.backupLoad(bkEnv(), code).then(function (found) {
+      keysBusy = false;
+      if (!keys || keys.entry !== code) return; // closed while it was checking: nothing is changed
+      if (!parent() || !minutesLeft()) return closeKeys();
+      var merged = found.outcome === 'ok' ? YTG.backupMerge(device(), found.payload) : null;
+      if (!merged) return drawKeys(YTG.backupMessage(found.outcome === 'ok' ? 'damaged' : found.outcome, 'restore'));
+      save(merged.device);
+      window.localStorage.removeItem(ENTRY);
+      closeKeys();
+      base = null;
+      var said = 'Backup restored: ' + merged.added + (merged.added === 1 ? ' blocked channel' : ' blocked channels') + ' added.';
+      pendingRestore = { code: code, said: said };
+      // A TV with a backup of its own keeps it. Otherwise ask: two TVs saving under one code would overwrite each other.
+      if (bkState().code || bkCan() !== 'all') return finishRestore(false);
+      level = 3;
+      run(YTG.popup('Restored. Keep using this code?', 'Say yes only if the TV that made this backup is no longer in use. ' +
+        'Two TVs on one code overwrite each other.', [
+        { title: 'Yes, this TV replaces it', command: { bk: 'adopt' } },
+        { title: 'No, the other TV is still in use', command: { bk: 'keep-off' } }
+      ], 1, false, 'yt-guardian-bk-adopt'));
+    });
+  }
+  var pendingRestore = null;
+  function finishRestore(adopt) {
+    var done = pendingRestore;
+    if (!done) return;
+    pendingRestore = null;
+    if (adopt) bkStore({ code: done.code, auto: true });
+    var said = done.said + (adopt ? ' This TV now backs up to the same code.' : '');
+    level = 0;
+    back();
+    later(function () { toast('Backup restored. Restarting…'); });
+    // A restart is the one sure way that nothing already on screen keeps the old rules.
+    window.setTimeout(function () { reload(said); }, 2500);
+  }
+
+  function backupAct(id) {
+    if (!parent() || !bkSupported()) return;
+    var state = bkState();
+    if (id === 'bk-restore') return later(openKeys);
+    if (id === 'bk-nocreate') return;
+    if (id === 'bk-on') {
+      if (state.code || bkBusy || bkCan() !== 'all') return;
+      // The wait shows on the row itself (making the key can take a few seconds on a slow TV).
+      bkWait = 'Turning on. Please wait…';
+      refresh(id);
+      return backupRun(YTG.backupNewCode(bkCrypto()), function (outcome) {
+        bkWait = '';
+        if (outcome !== 'saved') {
+          if (onBackupMenu()) refresh(id);
+          return toast(YTG.backupMessage(outcome, 'save').replace('Not backed up.', 'Backup is still off.'));
+        }
+        if (!onBackupMenu()) return toast('Backup is on. Your code is under Backup and restore.');
+        refresh('bk-code');
+        later(function () { showCode(true); });
+      });
+    }
+    if (!state.code) return;
+    // The code opens the backup, so showing it again asks for the PIN, even while the menus are open.
+    if (id === 'bk-code') return ask('enter', function () { showCode(false); }, 'none', 'Enter your PIN to show the backup code, then press OK');
+    if (id === 'bk-auto') {
+      state.auto = state.auto === false;
+      bkStore(state);
+      return refresh(id);
+    }
+    if (id === 'bk-now') {
+      if (bkBusy) return;
+      bkWait = 'Backing up. Please wait…';
+      refresh(id);
+      return backupRun(state.code, function (outcome) {
+        bkWait = '';
+        // The row then says "Saved" and when; only a failure needs more room than that.
+        if (outcome !== 'saved') toast(YTG.backupMessage(outcome, 'save'));
+        if (onBackupMenu()) refresh(id);
+      });
+    }
+    if (id === 'bk-delete') {
+      return later(function () {
+        level = 3;
+        run(YTG.popup('Delete the backup?', 'The online copy is removed and the code stops working. The block list on this TV stays.',
+          [{ title: 'No, keep it', command: { bk: 'done' } }, { title: 'Yes, delete it', icon: 'EYE_OFF', command: { bk: 'delete' } }],
+          0, false, 'yt-guardian-bk-delete'));
+      });
+    }
+  }
+
+  // Rows of the backup screens.
+  function backupCommand(what) {
+    if (what === 'done') return back();
+    if (what === 'stay') return;
+    if (what === 'adopt' || what === 'keep-off') return finishRestore(what === 'adopt');
+    if (what === 'keys') {
+      // OK reached the list itself: the keypad had been left alone for a while. Take the remote back.
+      if (!keys) keys = keysFor !== 'restore' ? YTG.keypadNew('', 'text') : YTG.keypadNew(window.localStorage.getItem(ENTRY));
+      return drawKeys(null);
+    }
+    if (what === 'delete') {
+      var state = bkState();
+      if (!parent() || !state.code) return back();
+      if (bkBusy) return toast('Busy backing up. Try again in a moment.');
+      bkBusy = true;
+      YTG.backupRemove(bkEnv(), state.code).then(function (outcome) {
+        bkBusy = false;
+        if (outcome === 'deleted') bkStore(null);
+        back();
+        later(function () {
+          toast(YTG.backupMessage(outcome, 'delete'));
+          if (onBackupMenu()) refresh(null);
+        });
+      });
+    }
+  }
+
+  // Everything our menus send. Before the PIN is given, only the PIN pad's own (empty) row exists.
+  function command(ours) {
+    if (ours.menu || ours.player) return blockOrUnblock(ours);
+    if (ours.settings) return guarded(function () { showSettings(); }, true);
+    if (!minutesLeft()) {
+      // A PIN given for one block from a video's menu lets that block be finished, and nothing else.
+      var task = taskOk() && (ours.cat !== undefined || !!ours.block || !!ours.unblock ||
+        (ours.bk === 'keys' && keysFor === 'words' && wordsFromMenu));
+      if (!task) return pendingRestore ? finishRestore(false) : back();
+    }
+    if (ours.pauselen) {
+      if (YTG.PAUSES.indexOf(ours.pauselen) === -1 || Date.now() >= pauseOk) return back();
+      pauseFor = ours.pauselen;
+      var until = YTG.clock(Date.now() + pauseFor * 60 * 1000);
+      back();
+      return later(function () {
+        level = 2;
+        run(YTG.popup('Pause until ' + until + '?', 'Nothing is blocked for anyone on this TV until then. It can be ended sooner from this menu.', [
+          { title: 'No, keep blocking', command: { pause: 'no' } },
+          { title: 'Yes, pause until ' + until, icon: 'SLOW_MOTION_VIDEO', command: { pause: 'yes' } }], 0, false, 'yt-guardian-pause'));
+      });
+    }
+    if (ours.pause) {
+      var go = ours.pause === 'yes' && Date.now() < pauseOk && YTG.PAUSES.indexOf(pauseFor) !== -1;
+      pauseOk = 0;
+      if (go) {
+        var pd = device();
+        pd.pausedUntil = Date.now() + pauseFor * 60 * 1000;
+        // This sitting: the app starting afresh ends the pause.
+        try { window.sessionStorage.setItem(YTG.PAUSE_RUN, '1'); } catch (e) { /* the one-shot mark carries it */ }
+        YTG.pauseKept = true;
+        save(pd);
+      }
+      pauseFor = 0;
+      back();
+      return later(function () {
+        if (go) toast('Blocks are paused until ' + YTG.clock(Number(settings().pausedUntil)));
+        drawMenu('main', 'pause', true);
+      });
+    }
+    if (ours.guide) {
+      if (ours.guide === 'done') {
+        var gd = device();
+        delete gd.guide;
+        save(gd);
+        back();
+        return later(function () { drawMenu('main', null, true); });
+      }
+      back();
+      return later(function () { drawMenu(ours.guide, null, false); });
+    }
+    if (ours.act) {
+      // Back may have left a different page showing than the last one drawn: the row says which it is on.
+      if (ours.from) menu = ours.from;
+      return act(ours.act);
+    }
+    if (ours.bk) return backupCommand(ours.bk);
+    if (ours.pg) {
+      pageOf[ours.pg] = ours.to;
+            return later(function () { if (ours.pg === 'words') showWordList(true); else showList('block', null, true); });
+    }
+    if (ours.word === 'scope') {
+      level = 4;
+      return later(function () {
+        var rows = [{ title: scopeLabel(null), command: { word: 'scopeset', key: '' } }];
+        profileKeys().forEach(function (k) {
+          var n = YTG.wordsOf(device(), k, family).length;
+          rows.push({ title: scopeLabel(k), subtitle: n + (n === 1 ? ' word' : ' words'), command: { word: 'scopeset', key: k } });
+        });
+        run(YTG.popup('Words for', 'Whose blocked words to show and change.', rows, 0, false, 'yt-guardian-wordscope'));
+      });
+    }
+    if (ours.word === 'scopeset') {
+      wordScope.key = ours.key || null;
+      pageOf.words = 0;
+      back();
+      return later(function () { showWords(0, true); });
+    }
+    if (ours.word === 'review') return later(function () { pageOf.words = 0; showWordList(false); });
+    if (ours.word === 'add') return later(function () { openWordKeys(); });
+    if (ours.word === 'name') return later(function () { openNameKeys(); });
+    if (ours.word === 'unname') {
+      var plain = JSON.parse(JSON.stringify(device()));
+      if (plain.names) delete plain.names[wordsKey()];
+      save(plain);
+      return later(function () { toast('Typed name removed'); showWords(0, true); });
+    }
+    if (ours.word === 'ask') {
+      level = 5;
+      return later(function () {
+        run(YTG.popup('Remove \u201c' + ours.value + '\u201d?', 'It will no longer be blocked.', [
+          { title: 'Remove', icon: 'EYE_OFF', command: { word: 'remove', value: ours.value } },
+          { title: 'Keep', command: { word: 'keep' } }], 1, false, 'yt-guardian-word'));
+      });
+    }
+    if (ours.word === 'keep') {
+      back();
+      return later(function () { showWordList(true); });
+    }
+    if (ours.word === 'remove') {
+      save(YTG.setWords(device(), wordsKey(), YTG.wordsOf(device(), wordsKey(), family).filter(function (w) { return w !== ours.value; })));
+      back();
+      return later(function () { showWordList(true); });
+    }
+    if (ours.cat !== undefined) {
+      if (!child()) return block(ours.cat, null);
+      var picked = ours.cat;
+      level = 2; // one more panel follows: the PIN given for this block must last until it
+      back();
+      return later(function () {
+        level = 1;
+        run(YTG.popup('Block ' + (channel.name || 'this channel'), 'For whom?', [
+          { title: 'All profiles', command: { block: 'all', why: picked } },
+          { title: 'This profile only', command: { block: 'this', why: picked } }], 0, false, 'yt-guardian-who'));
+      });
+    }
+    if (ours.block) return block(ours.why, ours.block === 'this' ? child() : null);
+    if (ours.unblock) {
+      back();
+      return unblock(ours.unblock === 'this' ? child() : null);
+    }
+    if (ours.age === 'none') {
+      // A child goes back to following the Default (its own blocks stay); the Default goes back to the strictest.
+      if (menu === 'own' && child()) {
+        save(YTG.dropViewing(device(), child()));
+        syncShorts();
+      } else saveViewing({ ageBand: '', categories: YTG.ageBand('young').categories.slice(), shorts: false });
+      back();
+      return later(function () { refresh('sub-age'); });
+    }
+    if (ours.age) {
+      var chosen = YTG.ageBand(ours.age);
+      var saved = saveViewing({ ageBand: chosen.id, categories: chosen.categories.slice(), shorts: chosen.shorts });
+      back();
+      return later(function () {
+        if (saved) toast('Age preset: ' + chosen.title + (menu === 'default' && chosen.id !== 'young' ? '. This also applies when a child picks an adult profile.' : ''));
+        refresh('sub-age');
+      });
+    }
+    if (ours.cat2) {
+      saveViewing({ categories: YTG.toggleCategory(device(), viewingNow(), ours.cat2).categories });
+      var at = 0;
+      YTG.CATEGORIES.forEach(function (c, i) { if (c[0] === ours.cat2) at = i; });
+      return showCategories(at);
+    }
+    if (ours.minutes) {
+      var t = device();
+      t.unlockMinutes = ours.minutes;
+      save(t);
+      back();
+      return later(function () { refresh('sub-timer'); });
+    }
+    if (ours.item) return later(function () { showItem(ours.item, ours.value, ours.label, undefined, ours.profile); });
+    if (ours.allowHere) {
+      var here = listed(ours.allowHere);
+      var pair = YTG.partner(device(), ours.allowHere, window.ytGuardian.names);
+      if (pair) here[/^UC/.test(pair) ? 'id' : 'name'] = pair;
+      save(YTG.applyAction(device(), 'unblock', here, Date.now(), settings(), '', child()));
+      back();
+      return later(function () { showList('block', null, true); });
+    }
+    if (ours.tag !== undefined) {
+      // A tick that is already set clears it, so a channel can go back to "no category".
+      var was = (settings().tags || {})[ours.value];
+      save(YTG.setCategory(device(), ours.value, was === ours.tag ? '' : ours.tag));
+      // A name kept beside its channel's ID has no video of its own: the ID's entry is the one that reports.
+      var about = listed(ours.value);
+      if (!ours.profile && was !== ours.tag && (about.id || (device().evidence || {})[ours.value])) share(about, ours.tag, 1);
+      // Nothing to press to confirm: go back to the list, which now shows the new category.
+      back();
+      return later(function () { showList('block', ours.value, true); });
+    }
+    if (ours.remove) {
+      // Back to the list from a single profile's entry changes nothing that was shared.
+      if (!ours.profile) share(listed(ours.value), '', 0);
+      var other = YTG.partner(device(), ours.value, window.ytGuardian.names);
+      var left = YTG.applyRemove(device(), ours.remove, ours.value, ours.profile);
+      if (other) left = YTG.applyRemove(left, ours.remove, other, ours.profile);
+      // Unblocking for all also lifts a block the app was built with.
+      if (!ours.profile && family && (family.block || []).indexOf(ours.value) !== -1) left.allow = (left.allow || []).concat(ours.value);
+      save(left);
+      back();
+      // Back to the list, redrawn without it: no restart, so several can be removed one after another.
+      return later(function () { showList('block', null, true); });
+    }
+  }
+  var cleaned = YTG.dropApprovals(device(), family);
+  if (cleaned) save(cleaned);
+  window.ytGuardian.open = blockOrUnblock;
+  // What a row's command does, for the tests (the app itself reads them from YouTube's command queue).
+  window.ytGuardian.testCommand = command;
+  window.ytGuardian.settings = function () { guarded(function () { showSettings(); }, true); };
+
+  var BACK = { 27: 1, 461: 1, 10009: 1, 8: 1 };
+  window.addEventListener('keydown', function (e) {
+    // YouTube re-sends some arrows as scripted events; only real remote presses count.
+    if (e.isTrusted === false) return;
+    if (pad && Date.now() < padUntil) {
+      var symbol = SYMBOLS[e.keyCode] || (e.keyCode >= 48 && e.keyCode <= 57 ? String(e.keyCode - 48) :
+        e.keyCode >= 96 && e.keyCode <= 105 ? String(e.keyCode - 96) : null);
+      if (symbol || e.keyCode === 13) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (e.keyCode === 13) submitPad();
+        else press(symbol);
+        return;
+      }
+    }
+    if (keys && Date.now() < keysUntil) {
+      var code = e.keyCode;
+      var key = { 38: 'UP', 40: 'DOWN', 37: 'LEFT', 39: 'RIGHT' }[code] || (code === 13 ? 'OK' : code >= 48 && code <= 57 ? String(code - 48)
+        : code >= 96 && code <= 105 ? String(code - 96)
+        : code >= 65 && code <= 90 && (keysFor !== 'restore' || YTG.BACKUP_ALPHABET.indexOf(String.fromCharCode(code)) !== -1) ? String.fromCharCode(code)
+        : code === 32 && keysFor !== 'restore' ? ' ' : null);
+      if (key) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (!keysBusy) keyPress(key);
+        return;
+      }
+    }
+    if (BACK[e.keyCode]) {
+      if (pad) pad = null;
+      // What was typed is kept for next time.
+      closeKeys();
+      // Back on the question after a restore means no; the restart still happens.
+      if (pendingRestore) finishRestore(false);
+      // The last Guardian panel closed after a change: restart so nothing on screen keeps the old rules.
+      if (level > 0 && --level === 0) closed();
+      // Back on the first page: redraw it, so its summary lines show what was just changed.
+      else if (level === 2 && lastSub === 'sub-words' && (menu === 'default' || menu === 'own')) {
+        lastSub = null;
+        later(function () { drawMenu(menu, 'sub-words', true); });
+      } else if (level === 1 && menu !== 'main') later(function () { drawMenu('main', 'menu-' + menu, true); });
+    }
+    recent.push(e.keyCode);
+    if (recent.length > SECRET.length) recent.shift();
+    if (recent.join() === SECRET.join()) {
+      recent = [];
+      window.ytGuardian.settings();
+    }
+  }, true);
+  // While the code keypad is up, the rest of a number or letter press is ours too: YouTube acts on some of
+  // them when the key comes up (a number jumps through a video). Arrows and OK stay as the PIN pad has them.
+  function typedKey(e) {
+    if (e.isTrusted === false || !(keys && Date.now() < keysUntil || pad && Date.now() < padUntil)) return;
+    var code = e.keyCode || e.which;
+    if ((code >= 48 && code <= 57) || (code >= 96 && code <= 105) || (code >= 65 && code <= 90) || (code >= 97 && code <= 122) || code === 32) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+  }
+  window.addEventListener('keyup', typedKey, true);
+  window.addEventListener('keypress', typedKey, true);
+
+  // Coming back to the app (the power button usually only suspends it) locks the menus again.
+  window.document.addEventListener('visibilitychange', function () {
+    if (window.document.visibilityState !== 'visible') return;
+    YTG.lock(window.sessionStorage);
+    closeKeys();
+  });
+
+  window.setInterval(function () { YTG.handleCommands(window._yttv, command); }, 500);
+  window.setInterval(hideBlocked, 1500);
+  window.setInterval(heldNotice, 3000);
+  window.setTimeout(heldNotice, 4000);
+  // Left alone too long, or the menus have locked: the keypad must not stay over the app.
+  window.setInterval(function () { if (keys && (Date.now() >= keysUntil || !(minutesLeft() || taskOk()))) closeKeys(); }, 2000);
+  window.setTimeout(backupTick, 15 * 1000);
+  window.setInterval(backupTick, 20 * 1000);
+
+  var notice = window.localStorage.getItem(NOTICE);
+  var HINTS = 'yt-guardian-hints', seen = Number(window.localStorage.getItem(HINTS)) || 0;
+  var seenFaults = YTG.faults(window.localStorage);
+  if (!notice && settings().fresh === true) {
+    // Nothing stored: a new install, or the TV cleared the app's data and the family's rules with it.
+    // Only a parent's profile can choose the PIN: anyone else is told how to get there.
+    notice = parent() || hasPin() ? 'New or reset install: set a PIN and restore your backup. Settings, GuardianTube Settings.'
+      : 'New or reset install. ' + YTG.NO_PIN_TEXT;
+  } else if (!notice && parent() && hasPin() && device().wordsTold !== true && !Array.isArray(device().words)) {
+    // An update gave the Default the starter words (it had none before): the parent is told, once.
+    notice = YTG.WORDS_TOLD;
+    // Settings that are stored but did not load must not be written over with only this flag.
+    var toldText = window.localStorage.getItem('yt-guardian-settings'), told = device();
+    if (!(toldText && Object.keys(told).length === 0 && String(toldText).replace(/\s/g, '') !== '{}')) {
+      told.wordsTold = true;
+      save(told);
+    }
+  } else if (!notice && parent() && seenFaults.n && !seenFaults.told) {
+    notice = 'GuardianTube hid ' + seenFaults.n + (seenFaults.n === 1 ? ' thing' : ' things') + ' it could not check. See GuardianTube Settings.';
+    YTG.faultsTold(window.localStorage);
+  } else if (!notice && settings().mode === 'approved') {
+    // Nothing unapproved shows, so there may be no video to hold OK on: say how to get back in.
+    notice = 'Approved-only mode is on. Settings, GuardianTube Settings changes it.';
+  } else if (!notice && seen < 3) {
+    window.localStorage.setItem(HINTS, String(seen + 1));
+    notice = 'To block a channel: hold OK on one of its videos.';
+  }
+  // TizenTube's own welcome toast stays off (it takes effect from the next start); ours says GuardianTube and the
+  // version, and can be switched off in Settings.
+  var tt = ttConfig();
+  if (tt.showWelcomeToast !== false) {
+    tt.showWelcomeToast = false;
+    window.localStorage.setItem('ytaf-configuration', JSON.stringify(tt));
+  }
+  // The greeting says whose rules are in force. A pause is always announced, greeting on or off.
+  var pausedTo = window.ytGuardian.rules.paused ? Number(window.ytGuardian.rules.pausedUntil) : 0;
+  if (settings().startMessage !== false || pausedTo) {
+    var version = typeof YTG_VERSION === 'string' ? YTG_VERSION : '';
+    var me = identity(), kid = child(), dev = device();
+    var greeting = YTG.startText({ known: !!me.key, child: !!kid, own: !!kid && !!YTG.viewing(dev, family, kid).own,
+      name: kid ? (dev.names || {})[kid] || (dev.autoNames || {})[kid] || '' : '', fresh: settings().fresh === true }, pausedTo, Date.now());
+    // Held on an earlier profile's rules: say that, not "Default rules".
+    try {
+      var heldNow = settings().heldAs;
+      if (heldNow && !pausedTo) greeting = YTG.heldText(heldNow.key ? (dev.names || {})[heldNow.key] || (dev.autoNames || {})[heldNow.key] || '' : '');
+    } catch (e) { /* the usual greeting */ }
+    window.setTimeout(function () { run(YTG.toast('GuardianTube' + (version ? ' ' + version : ''), greeting)); }, 2300);
+  }
+  if (notice) {
+    window.localStorage.removeItem(NOTICE);
+    window.setTimeout(function () { run(YTG.toast('GuardianTube', notice)); }, 7000);
+  }
+})();
+
+if (typeof module === 'object') module.exports = YTG;

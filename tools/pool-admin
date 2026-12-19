@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-only
+# pool-admin — moderate GuardianSupportBlock (the /moderate page does the same). Usage:
+#   pool-admin pending | labels | disputes | log
+#   pool-admin approve <channel or video ID> <category> [evidence video ID ...]   (evidence videos are optional)
+#   pool-admin reject <ID> <reason code> | clear <ID> [reason code]   (needed to take a listed entry off)
+#   pool-admin dispute <number> upheld|dismissed <reason code>
+#   approve, reject, clear and dispute also take: --reason CODE  --note "TEXT"   (anywhere after the command)
+#     Reason codes. Not listing or taking off, dispute upheld: not_unsuitable wrong_category cannot_view duplicate mistake other.
+#     Dispute dismissed: meets_category channel_pattern not_an_appeal other. Approving a LISTED entry into another category needs one of
+#     wrong_category mistake other (wrong_category is sent when --reason is not given).
+#   pool-admin revert --actor NAME --since ISO-TIME [--dry-run]   (puts back everything that reviewer decided since then)
+# Environment: GSB_URL (service address, default: the contents of pool.url), GSB_ADMIN_TOKEN_FILE (default ~/.config/yt-guardian/pool-admin.token).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+usage() { sed -n '3,13p' "$0" >&2; exit 2; }
+# GSB_URL and GSB_ADMIN_TOKEN_FILE override pool.url and ~/.config/yt-guardian/pool-admin.token (for tools/pool-dev).
+TOKEN_FILE="${GSB_ADMIN_TOKEN_FILE:-$HOME/.config/yt-guardian/pool-admin.token}"
+# The token goes to curl through a file descriptor, so it never shows in the process list.
+call() { curl -sS --fail-with-body -H @<(printf 'Authorization: Bearer %s' "$(cat "$TOKEN_FILE")") "$@"; echo; }
+subject() {
+  if [[ "${1:-}" =~ ^UC[0-9A-Za-z_-]{22}$ ]]; then echo "\"type\":\"channel\",\"id\":\"$1\""
+  elif [[ "${1:-}" =~ ^[0-9A-Za-z_-]{11}$ ]]; then echo "\"type\":\"video\",\"id\":\"$1\""
+  else echo "pool-admin: not a channel or video ID" >&2; return 2; fi
+}
+cmd="${1:-}"; [ -n "$cmd" ] || usage
+shift
+[ -n "${GSB_URL:-}" ] || [ -f pool.url ] || { echo "pool-admin: set GSB_URL or create pool.url (the service address)" >&2; exit 2; }
+URL="${GSB_URL:-$(cat pool.url)}"
+# The token is only ever sent over https (or to a local development server).
+[[ "$URL" =~ ^https://[^[:space:]]+$ || "$URL" =~ ^http://(localhost|127\.0\.0\.1)(:[0-9]+)?$ ]] || { echo "pool-admin: pool.url must be an https address" >&2; exit 2; }
+post() { call -H 'content-type: application/json' -d "$2" "$URL$1"; }
+# --reason CODE and --note TEXT may stand anywhere after the command; what is left are the positional arguments.
+opt_reason=""; opt_note=""; rest=()
+while [ $# -gt 0 ]; do case "$1" in
+  --reason) [ "$cmd" != revert ] && [[ "${2:-}" =~ ^[a-z_]+$ ]] || usage; opt_reason="$2"; shift 2 ;;
+  --note) [ "$cmd" != revert ] && [ $# -ge 2 ] || usage; opt_note="$2"; shift 2 ;;
+  *) rest+=("$1"); shift ;;
+esac; done
+set -- ${rest[@]+"${rest[@]}"}
+# The note as a JSON string (node does the quoting; it is passed in the environment, never built into the command).
+note_json() { [ -z "$opt_note" ] || printf ',"note":%s' "$(NOTE="$opt_note" node -e 'process.stdout.write(JSON.stringify(process.env.NOTE.slice(0, 300)))')"; }
+case "$cmd" in
+  pending|labels|disputes|log) call "$URL/admin/$cmd" ;;
+  approve)
+    [ $# -ge 2 ] || usage
+    s="$(subject "$1")"; [[ "$2" =~ ^[a-z_]+$ ]] || usage; category="$2"; shift 2
+    ev=""
+    for v in "$@"; do [[ "$v" =~ ^[0-9A-Za-z_-]{11}$ ]] || usage; ev="$ev${ev:+,}\"$v\""; done
+    body="{$s,\"decision\":\"approve\",\"category\":\"$category\",\"evidence\":[$ev]$(note_json)"
+    if [ -n "$opt_reason" ]; then post /admin/decide "$body,\"reason\":\"$opt_reason\"}"
+    else
+      # No reason given: fine for a new listing. A listed entry moving to another category needs one, so say the usual one.
+      out="$(post /admin/decide "$body}" 2>/dev/null)"
+      if [[ "$out" == *'"bad_reason"'* ]]; then post /admin/decide "$body,\"reason\":\"wrong_category\"}"; else echo "$out"; fi
+    fi ;;
+  reject|clear)
+    s="$(subject "${1:-}")"; reason="${2:-$opt_reason}"
+    [ "$cmd" = clear ] || [ -n "$reason" ] || usage
+    [[ -z "$reason" || "$reason" =~ ^[a-z_]+$ ]] || usage
+    post /admin/decide "{$s,\"decision\":\"$cmd\"${reason:+,\"reason\":\"$reason\"}$(note_json)}" ;;
+  dispute) reason="${3:-$opt_reason}"
+    [[ "${1:-}" =~ ^[0-9]+$ && "${2:-}" =~ ^(upheld|dismissed)$ && "$reason" =~ ^[a-z_]+$ ]] || usage
+    post /admin/dispute "{\"n\":$1,\"outcome\":\"$2\",\"reason\":\"$reason\"$(note_json)}" ;;
+  revert)
+    actor=""; since=""; dry=false
+    while [ $# -gt 0 ]; do case "$1" in
+      --actor) actor="${2:-}"; shift 2 ;; --since) since="${2:-}"; shift 2 ;; --dry-run) dry=true; shift ;; *) usage ;;
+    esac; done
+    [[ "$actor" =~ ^[a-z0-9_-]{3,20}$|^owner$ && "$since" =~ ^[0-9T:.Z+-]{10,35}$ ]] || usage
+    # The service puts back 40 entries a request; ask again until it says there are no more (at most 200 rounds).
+    for _ in $(seq 200); do
+      out="$(post /admin/revert "{\"actor\":\"$actor\",\"since\":\"$since\",\"dryRun\":$dry}")"; echo "$out"
+      [[ "$out" == *'"more":true'* ]] || break
+    done ;;
+  *) usage ;;
+esac

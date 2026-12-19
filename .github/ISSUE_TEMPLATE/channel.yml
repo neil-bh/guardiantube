@@ -1,0 +1,36 @@
+name: Question or appeal about a listed channel
+description: Ask why a channel is on the shared list, or ask for an entry to be re-checked or removed. Not for suggesting new channels.
+title: "[listing] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Do not include anything about a child or a family.
+
+        **To suggest a channel for the list**, do not open an issue: a parent's app can share blocks, and approved
+        reviewers decide (see CONTRIBUTING.md). **To contest an entry**, the service's /appeal page is the
+        primary route; use this form if that page is not available. Nothing here changes the list by itself:
+        a reviewer re-checks the entry and the decision is recorded.
+  - type: input
+    id: channel
+    attributes:
+      label: Channel URL, @handle or ID
+    validations:
+      required: true
+  - type: dropdown
+    id: request
+    attributes:
+      label: What you are asking
+      options:
+        - Why is this listed?
+        - Please re-check this entry
+        - Please remove this entry
+    validations:
+      required: true
+  - type: textarea
+    id: reason
+    attributes:
+      label: Why
+      description: Facts only. What the videos show, or why the entry is wrong. No insults.
+    validations:
+      required: true

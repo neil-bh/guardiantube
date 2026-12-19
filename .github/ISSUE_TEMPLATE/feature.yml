@@ -1,0 +1,27 @@
+name: Feature or integration idea
+description: Propose a change, or describe a client or integration you want to build.
+title: "[idea] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please read docs/ROADMAP.md first. To propose a channel for the shared block list, do not open an issue here:
+        use the app's sharing, or apply to moderate (see CONTRIBUTING.md).
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem, from a parent's or integrator's point of view
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What you would like to see
+    validations:
+      required: true
+  - type: textarea
+    id: api
+    attributes:
+      label: Does it touch the API or the list format?
+      description: v1 is additive only (see docs/API.md). Say which routes or fields.

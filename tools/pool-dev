@@ -1,0 +1,94 @@
+#!/usr/bin/env node
+// SPDX-License-Identifier: AGPL-3.0-only
+// pool-dev: run the GuardianSupportBlock service (pool/worker.mjs) on your own machine, with no Cloudflare account.
+//   tools/pool-dev [--port 8787] [--disputes]
+//   --disputes opens the appeal form and the routes behind it (PUBLIC_DISPUTES=1); they answer 404 otherwise.
+// The D1 databases are stood in for by in-memory node:sqlite databases, the same adapter the tests use, so every
+// restart starts empty. Needs Node >= 22.13. For local development only: the admin token is written to a mode-600
+// file under the system temp folder (its path is printed, never the token) and deleted at exit, and nothing here is a deployment.
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const http = require('node:http');
+const crypto = require('node:crypto');
+
+const pool = path.join(__dirname, '..', 'pool');
+let port = 8787, disputes = false;
+const args = process.argv.slice(2);
+for (let i = 0; i < args.length; i++) {
+  if (args[i] === '--port' && args[i + 1]) port = Number(args[++i]);
+  else if (args[i] === '--disputes') disputes = true;
+  else { console.error('usage: tools/pool-dev [--port 8787] [--disputes]'); process.exit(2); }
+}
+if (!Number.isInteger(port) || port < 1 || port > 65535) { console.error('pool-dev: bad port'); process.exit(2); }
+
+let DatabaseSync;
+try { ({ DatabaseSync } = require('node:sqlite')); } catch (e) {
+  console.error('pool-dev: needs Node 22.13 or newer (node:sqlite). You have ' + process.version); process.exit(1);
+}
+
+// A minimal D1 look-alike over node:sqlite: prepare/bind/run/all/first, and batch in one transaction.
+function d1(db) {
+  const ops = (q, a) => ({
+    run: async () => { const r = db.prepare(q).run(...a); return { success: true, meta: { changes: Number(r.changes) } }; },
+    all: async () => ({ results: db.prepare(q).all(...a).map((r) => ({ ...r })) }),
+    first: async () => { const r = db.prepare(q).get(...a); return r ? { ...r } : null; } });
+  return { raw: db, prepare: (q) => ({ ...ops(q, []), bind: (...a) => ops(q, a) }),
+    batch: async (list) => { db.exec('BEGIN'); try { for (const s of list) await s.run(); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; } } };
+}
+function fresh(schema) {
+  const db = new DatabaseSync(':memory:');
+  db.exec(fs.readFileSync(path.join(pool, schema), 'utf8'));
+  // The main database also takes the migrations, in numbered order, 0003 included.
+  // (tools/pool-deploy applies 0003 last, from migrations/after/, after the Worker goes out; on a fresh database that makes no difference.)
+  if (schema === 'schema.sql') {
+    for (const m of ['migrations/0002_subjects.sql', 'migrations/after/0003_drop_v1.sql', 'migrations/0004_review.sql', 'migrations/0005_round2.sql', 'migrations/0006_round3.sql']) {
+      db.exec(fs.readFileSync(path.join(pool, m), 'utf8'));
+    }
+  }
+  return d1(db);
+}
+
+const token = 'local-' + crypto.randomBytes(12).toString('hex');
+const env = {
+  DB: fresh('schema.sql'), BACKUPS: fresh('backups-schema.sql'),
+  ADMIN_TOKEN: token, SALT: crypto.randomBytes(16).toString('hex'),
+  AUTO_PUBLISH: '0', PUBLIC_BROWSE: '0', PUBLIC_DISPUTES: disputes ? '1' : '0'
+};
+const os = require('node:os');
+const tokenFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'pool-dev-')), 'admin.token');
+fs.writeFileSync(tokenFile, token + '\n', { mode: 0o600 });
+const cleanup = () => { try { fs.rmSync(path.dirname(tokenFile), { recursive: true, force: true }); } catch (e) { /* gone already */ } };
+process.on('exit', cleanup);
+for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => process.exit(0));
+
+(async () => {
+  const worker = (await import(path.join(pool, 'worker.mjs'))).default;
+  const server = http.createServer((req, res) => {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', async () => {
+      try {
+        const body = chunks.length ? Buffer.concat(chunks) : undefined;
+        const headers = new Headers();
+        for (const [k, v] of Object.entries(req.headers)) if (v !== undefined) headers.set(k, Array.isArray(v) ? v.join(', ') : v);
+        headers.set('cf-connecting-ip', req.socket.remoteAddress || '127.0.0.1');
+        const hasBody = body && req.method !== 'GET' && req.method !== 'HEAD';
+        const r = await worker.fetch(new Request('http://' + (req.headers.host || '127.0.0.1:' + port) + req.url,
+          { method: req.method, headers, body: hasBody ? body : undefined }), env, { waitUntil: (p) => Promise.resolve(p).catch(() => {}) });
+        const out = {};
+        r.headers.forEach((v, k) => { out[k] = v; });
+        if (r.headers.getSetCookie) { const c = r.headers.getSetCookie(); if (c.length) out['set-cookie'] = c; }
+        res.writeHead(r.status, out);
+        res.end(Buffer.from(await r.arrayBuffer()));
+      } catch (e) { console.error(e); res.writeHead(500); res.end('pool-dev error'); }
+    });
+  });
+  server.listen(port, '127.0.0.1', () => {
+    console.log('GuardianSupportBlock (local, in-memory) on http://127.0.0.1:' + port);
+    console.log('Admin token for this run only: in ' + tokenFile + ' (mode 600, deleted at exit). To moderate this copy:');
+    console.log('  GSB_URL=http://127.0.0.1:' + port + ' GSB_ADMIN_TOKEN_FILE=' + tokenFile + ' tools/pool-admin pending');
+    if (disputes) console.log('Disputes are open (--disputes).');
+    console.log('Try: curl http://127.0.0.1:' + port + '/api/v1/status      Ctrl-C to stop; the data is lost.');
+  });
+})();
