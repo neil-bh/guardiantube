@@ -7,6 +7,8 @@
 
 **Parental controls for YouTube: block the channels, videos and words you choose, with a profile for each child.**
 
+**[Visit the GuardianTube website](https://guardiantube-site.webmaster-2a1.workers.dev/)**
+
 [Set up](https://guardiantube-site.webmaster-2a1.workers.dev/set-up) &nbsp;|&nbsp;
 [User guide](https://guardiantube-site.webmaster-2a1.workers.dev/guide) &nbsp;|&nbsp;
 [FAQ](https://guardiantube-site.webmaster-2a1.workers.dev/faq) &nbsp;|&nbsp;
