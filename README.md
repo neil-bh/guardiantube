@@ -5,7 +5,7 @@
   <img src="docs/images/banner.svg" alt="GuardianTube: a teal shield with a tick, and the words Parental controls for YouTube" width="880">
 </picture>
 
-**A free app that shows YouTube with the channels, videos and words you block left out, on Samsung smart TVs.**
+**Parental controls for YouTube on Samsung smart TVs: block the channels, videos and words you choose, with a profile for each child.**
 
 [Set up](https://guardiantube-site.webmaster-2a1.workers.dev/set-up) &nbsp;|&nbsp;
 [User guide](https://guardiantube-site.webmaster-2a1.workers.dev/guide) &nbsp;|&nbsp;
