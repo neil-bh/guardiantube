@@ -1,86 +1,79 @@
-# GuardianTube
+<div align="center">
 
-A parental filter for YouTube, available today on Samsung Tizen TVs. It can use the shared, community-reviewed block list from GuardianSupportBlock, a separate project.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.svg">
+  <img src="docs/images/banner.svg" alt="GuardianTube: a teal shield with a tick, and the words Parental controls for YouTube" width="880">
+</picture>
 
-GuardianTube hides channels and videos a parent has blocked, hides videos whose title holds a word the parent chose, hides Shorts, and
-refuses to play a blocked video, on the ordinary YouTube TV app. It is built on
-[TizenTube](https://github.com/reisxd/TizenTube) and is controlled from a PIN-protected panel on the TV itself.
-**GuardianSupportBlock** is a separate project with its own repository and website. It is a
-community-driven web service that lets parents share what they block and publishes a list that reviewers check before
-anything on it reaches another device. Other apps can use it too.
+**A free app that shows YouTube with the channels, videos and words you block left out, on Samsung smart TVs.**
 
-## Who it is for
+[Set up](https://guardiantube-site.webmaster-2a1.workers.dev/set-up) &nbsp;|&nbsp;
+[User guide](https://guardiantube-site.webmaster-2a1.workers.dev/guide) &nbsp;|&nbsp;
+[FAQ](https://guardiantube-site.webmaster-2a1.workers.dev/faq) &nbsp;|&nbsp;
+[Sponsor](https://guardiantube-site.webmaster-2a1.workers.dev/sponsor)
 
-- **Parents and guardians** who want more than YouTube Kids offers for an older child on a supervised account,
-  and who are comfortable installing an app on their own TV. It is a strong speed bump, not a lock: read
-  [what it does not stop](docs/SECURITY.md) and keep Google's supervised account and Family Link on.
-- **Community members** who want to help keep the shared list fair and accurate, as reviewers.
-- **Developers** who want to build a client for another platform, or improve the app. (Running your own list service, or integrating the list, is in the GuardianSupportBlock repository.)
+</div>
 
-## Honest status
+## What it does for your family
 
-- The app (see the `VERSION` file) has been run on **one** TV: a 2025 Samsung, Tizen 9. Other models and Tizen versions
-  are untested. It can be installed today with the Apps2Samsung project (the way the owner installs it); that project holds the detailed
-  steps. There is no app store listing and none is planned.
-- It relies on a pinned copy of TizenTube and on how YouTube's TV pages are built today. YouTube can change that
-  without warning.
-- The shared list service (GuardianSupportBlock) is small. Its API is `v1`; see that project's docs/API.md.
-- Nothing here is a child-safety guarantee.
-
-## Repository layout
-
-This repository is **GuardianTube, the app**, with its website. GuardianSupportBlock, the service, is a separate project with its own repository.
-
-| | What | Where | Licence |
-|---|---|---|---|
-| **Filter engine** | Shared, platform-neutral rules (ES5) | `core/` | GPL-3.0-only |
-| **Samsung TV client** (works today) | Parent panel, PIN, profiles, word filter, encrypted backup; runs inside TizenTube | `clients/tizen/` | GPL-3.0-only |
-| **Other clients** (planned, not started) | Android phone/tablet/TV, Fire TV, Roku and similar | `clients/android/`, `clients/firetv/`, `clients/roku/` | GPL-3.0-only |
-| **Offline list format** | Schema, categories, examples | `data/` | CC BY-SA 4.0 |
-| **Website** | Static site for GuardianTube | `site/` | GPL-3.0-only |
-| Tests, tools, docs | | `tests/`, `tools/`, `docs/` | GPL-3.0-only |
-| **Service** (GuardianSupportBlock) | Cloudflare Worker + D1; the shared list, reviewers, backups, its own website | **its own repository, `guardiansupportblock`** | AGPL-3.0-only |
-
-## Quick start (build and test)
-
-Needs Node 22.13 or newer, Python 3, `curl`, `sha256sum` and `zip`. Details: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
-
-    tools/check          # the gate: syntax, invariants, all tests
-    tools/build          # writes dist/userScript.js (downloads the pinned TizenTube once)
-    node --test tests/*.test.js
-
-Installing on a TV: use the Apps2Samsung project, which holds the detailed steps; the package this repository builds is described in [clients/tizen/standalone.md](clients/tizen/standalone.md). Running your own list service: see the GuardianSupportBlock repository.
-
-## Documentation
-
-| Read | For |
+| | |
 |---|---|
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | how the parts fit, what is stored where, a map of every file |
-| [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | prerequisites, build, run one test, the service address |
-| [docs/TESTING.md](docs/TESTING.md) | what is tested and how, and what only a real TV can show |
-| GuardianSupportBlock repository: `docs/API.md`, `docs/SELF-HOSTING.md`, `docs/OPERATIONS.md` | the service API, running your own copy, deploy and incidents |
-| [docs/SECURITY.md](docs/SECURITY.md), [SECURITY.md](SECURITY.md) | what the filter does not stop; how to report a vulnerability |
-| [docs/ROADMAP.md](docs/ROADMAP.md) | where this is going |
-| [CONTRIBUTING.md](CONTRIBUTING.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | how to help |
-| [CHANGELOG.md](CHANGELOG.md) | what each release contains |
-| [data/README.md](data/README.md) | the offline list format |
+| **Age settings** | Pick Under 9, 9 to 12 or 13 and over as a starting point. Each sets the shared-list categories and whether Shorts show. |
+| **A profile for each child** | Every child gets their own blocks and rules. |
+| **Your own blocks** | Hold OK on a video to block its channel, or add a word to hide every title that contains it. |
+| **A PIN you choose** | Only you can change the settings. The PIN is kept as a salted hash on the TV. |
+| **Shorts, your choice** | Show them or hide them, per profile. |
+| **An optional shared list** | Channels and videos that volunteers have reviewed. On by default, and you can switch it off, whole or by category. |
 
-## Website
+**Privacy.** No account and no names. A blocked word is never sent in readable form: for a word hit, the TV sends only the 11-character video ID. A backup is encrypted on the TV.
 
-The GuardianTube website is a static site in `site/` (plain HTML and CSS, no server code). `tools/build-site` writes it to `site/dist`;
-`tools/build-shots` redraws the TV pictures. `site/wrangler.toml` is its publishing config. Maker: One Development,
-onedevelopment.uk+guardiantube@gmail.com.
+**An honest limit.** It is a strong speed bump, not a lock, and it works inside GuardianTube only. Keep a supervised Google account on, and see the lock-down checklist in the [user guide](https://guardiantube-site.webmaster-2a1.workers.dev/guide).
 
-## Names
+## How it works
 
-**GuardianTube** is the app (this repository). **GuardianSupportBlock** (GSB) is a separate project with its own repository and
-website: the community-driven service and shared block list that GuardianTube and other apps can use. `yt-guardian` is the
-folder name and storage-key prefix of this project.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/how-it-works-dark.svg">
+  <img src="docs/images/how-it-works.svg" alt="Three steps: YouTube on your TV, then the GuardianTube filter on the TV with your rules, profiles and PIN, then an optional shared list from GuardianSupportBlock, reviewed by volunteers" width="880">
+</picture>
 
-## Licences
+GuardianTube runs on the TV, on top of a pinned copy of [TizenTube](https://github.com/reisxd/TizenTube). The filter decides on the TV, so nothing about what your family watches is sent anywhere. The shared list comes from [GuardianSupportBlock](https://github.com/neil-bh/guardiansupportblock), a separate project.
 
-This repository is GPL-3.0-only ([LICENSE](LICENSE)); the offline list format in `data/` is
-[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The service (GuardianSupportBlock) is AGPL-3.0-only in its own repository.
-Copyright (C) GuardianTube contributors; see [NOTICE](NOTICE).
+## On the TV
 
-GuardianTube is not affiliated with, endorsed by or sponsored by YouTube, Google, Samsung or TizenTube. Those names belong to their owners.
+<p align="center">
+  <img src="docs/images/tv-settings.webp" alt="The GuardianTube settings menu on a TV" width="32%">
+  <img src="docs/images/tv-words.webp" alt="The blocked words screen with the on-screen keyboard" width="32%">
+  <img src="docs/images/tv-sharing.webp" alt="The shared block list settings" width="32%">
+</p>
+
+## Get it
+
+Installing is a technical sideload on Samsung Tizen TVs. Installation steps are on the [Set up page](https://guardiantube-site.webmaster-2a1.workers.dev/set-up). It has been tested on one 2025 Samsung TV running Tizen 9; other models are untested.
+
+## For developers and contributors
+
+| Folder | What is in it |
+|---|---|
+| `core/` | The filter engine: shared, platform-neutral rules (ES5) |
+| `clients/tizen/` | The TV hook: parent panel, PIN, profiles, word filter, backup |
+| `site/` | The website (plain HTML and CSS, built by `tools/build-site`) |
+| `data/` | The offline list format |
+| `tools/` `tests/` `docs/` | Build scripts, tests and documentation |
+
+```sh
+tools/check                   # the gate: syntax, invariants, all tests
+node --test tests/*.test.js   # the tests alone
+tools/build                   # writes dist/userScript.js
+tools/build-standalone        # packages the .wgt for a TV
+```
+
+Needs Node 22.13 or newer, Python 3, `curl`, `sha256sum` and `zip`. Read next:
+[CONTRIBUTING.md](CONTRIBUTING.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md), [SECURITY.md](SECURITY.md) (reporting a vulnerability) and the [GuardianSupportBlock repository](https://github.com/neil-bh/guardiansupportblock) for the list service.
+
+Good first contributions: improving wording and translations, testing on other Tizen TVs, and helping to review entries for the shared list.
+
+## Licence
+
+GPL-3.0-only, see [LICENSE](LICENSE). The offline list format in `data/` is [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+&copy; One Development. GuardianTube is not affiliated with, endorsed by or sponsored by YouTube, Google, Samsung or TizenTube; those names belong to their owners.
+If it helps your family, you can [sponsor the project](https://guardiantube-site.webmaster-2a1.workers.dev/sponsor).
