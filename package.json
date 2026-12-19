@@ -2,7 +2,7 @@
   "name": "guardiantube",
   "version": "0.22.7",
   "private": true,
-  "description": "GuardianTube: a parental filter for YouTube, starting with Samsung Tizen TVs (more devices planned).",
+  "description": "GuardianTube: a parental filter for YouTube.",
   "license": "GPL-3.0-only",
   "engines": { "node": ">=22.13" },
   "scripts": {
