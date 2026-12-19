@@ -254,7 +254,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./purecrypto.js');
         if (st.batch) {
           return post({ user: user, kind: 'word', vote: 1, category: '', client: 'guardiantube', version: version,
             reports: st.items.map(function (r) { return { video: r.video }; }) }).then(function (res) {
-            if (res.status === 400) { // an older service does not know batches: one per request instead
+            if (res.status === 400) { // a service without batches: one per request instead
               steps.splice.apply(steps, [i, 1].concat(st.items.map(function (r) { return { items: [r] }; })));
               return next(i);
             }

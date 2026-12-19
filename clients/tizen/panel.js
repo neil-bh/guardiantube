@@ -44,9 +44,9 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
     for (var i = 0; i < YTG.CATEGORIES.length; i++) if (YTG.CATEGORIES[i][0] === id) return YTG.CATEGORIES[i][1];
     return '';
   };
-  // The shape of any PIN, old or new.
+  // The shape of any PIN.
   YTG.validPin = function (pin) { return /^[0-9UDLR]{4,8}$/.test(String(pin)); };
-  // What is wrong with a NEW PIN ('' = nothing). A PIN chosen before this rule keeps working.
+  // What is wrong with a NEW PIN ('' = nothing).
   YTG.PIN_RULE = '4 to 8 presses, at least 3 different, not a run like 1234 or 2580';
   YTG.pinProblem = function (pin) {
     pin = String(pin);
@@ -78,7 +78,6 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
     return n > 0 ? n + (n === 1 ? ' wrong PIN try' : ' wrong PIN tries') + ' since you last unlocked' : '';
   };
   // The lengths a pause can have, in minutes.
-  YTG.WORDS_TOLD = 'Starter blocked words now apply to the Default profile. Review them under Blocked Words.';
   YTG.PAUSES = [15, 30, 60, 120];
   YTG.pauseText = function (m) { return m < 60 ? m + ' minutes' : m === 60 ? '1 hour' : (m / 60) + ' hours'; };
   YTG.PIN_TRIES = 5;
@@ -137,8 +136,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
   YTG.applyAction = function (device, action, channel, now, current, category, key) {
     var next = JSON.parse(JSON.stringify(device));
     current = current || next;
-    // 'approve' is not offered on the TV; it applies only to exceptions already stored.
-    if (channel && (action === 'block' || action === 'unblock' || (action === 'approve' && channel.id))) {
+    if (channel && (action === 'block' || action === 'unblock')) {
       var keys = [];
       if (channel.id) keys.push([channel.id, '']);
       if (channel.name) keys.push([YTG.norm(channel.name), 'Names']);
@@ -159,10 +157,6 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
       keys.forEach(function (k) {
         profiles.forEach(function (p) { clear(p, k[0]); });
         if (!mine) YTG.PROFILE_LISTS.forEach(function (name) { next[name] = without(next[name], k[0]); });
-        if (action === 'approve') {
-          next['allow' + k[1]] = (next['allow' + k[1]] || []).concat(k[0]);
-          return;
-        }
         if (action === 'block') {
           var to = mine || next;
           to['block' + k[1]] = (to['block' + k[1]] || []).concat(k[0]);
@@ -396,22 +390,6 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
     return Object.keys(has).some(function (id) { return !had[id]; });
   };
 
-  // The TV does not offer approving channels or showing approved channels only: any such stored setting is removed,
-  // except the exceptions to blocks the app was built with.
-  // Returns the changed device settings, or null when there is nothing to remove.
-  YTG.dropApprovals = function (device, builtIn) {
-    var next = JSON.parse(JSON.stringify(device));
-    var keep = function (key, built) {
-      var kept = (next[key] || []).filter(function (v) { return ((builtIn && builtIn[built]) || []).indexOf(v) !== -1; });
-      if (kept.length === (next[key] || []).length) return false;
-      next[key] = kept;
-      return true;
-    };
-    var changed = [keep('allow', 'block'), keep('allowNames', 'blockNames')].indexOf(true) !== -1;
-    if (next.mode === 'approved') { delete next.mode; changed = true; }
-    return changed ? next : null;
-  };
-
   // The settings menus, as rows: a short first page, the rest one step down. parent = the Parent/Guardian account
   // (an adult profile): only it may set the PIN or its timer. A box is 'on' | 'off'; 'more' is a submenu.
   // menu = 'main' | 'shared' | 'default' | 'own' | 'pin' | 'backup'. Content filters opens the rules of whoever is
@@ -440,7 +418,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
         subtitle: s.shareWords === true ? onText(true, s.wordLine || 'seen 0, sent 0, waiting 0') : 'Off. Only the video ID is sent, never your word' });
       // s.listState = YTG.listState(): a much smaller list being held back, or one too big to store.
       var odd = s.listState || {};
-      rows.push({ id: 'check', title: 'Check for GSB updates', icon: 'TIMER',
+      rows.push({ id: 'check', title: 'Check for block list updates', icon: 'TIMER',
         subtitle: odd.tooBig ? 'List too big for this TV. Next try ' + (YTG.dateText(odd.tooBig) !== YTG.dateText(now) ? YTG.dateText(odd.tooBig) + ', ' : '') + YTG.clock(odd.tooBig)
           : odd.held ? 'Much smaller list held back until ' + YTG.dateText(odd.held) + ' at ' + YTG.clock(odd.held)
           : YTG.checkedText(list.checked) });
@@ -650,7 +628,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
   function identity() { return YTG.identity(window.localStorage.getItem(YTG.identityKey)); }
   function unfiltered() { return YTG.isUnfiltered(identity(), window.sessionStorage, Date.now()); }
   function parent() { return identity().type === 'CORE_ID'; }
-  // The PIN is kept as a salted hash where this TV can make one (purecrypto.js); an older build's plain one is
+  // The PIN is kept as a salted hash where this TV can make one (purecrypto.js); a plain one is
   // replaced by its hash the first time it is entered correctly. A TV with no typed arrays keeps the plain form.
   function hasPin() { return settings().hasPin === true; }
   function pinRight(entry) {
@@ -982,10 +960,10 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
         if (pad.lifted) { window.ytGuardian.rules = YTG.loadRules(window.localStorage, family); heldNotice(); }
       }
       var had = device();
-      // An older build's plain PIN becomes its hash; a new or reset install gets its set-up guide.
+      // A plain PIN becomes its hash; a new or reset install gets its set-up guide.
       var change = false;
       if (YTG.validPin(String(had.pin || '')) && !had.pinHash && YTG.pinRecord) { storePin(had, entry); change = true; }
-      if (pad.grant === 'door' && settings().fresh === true) { had.guide = true; had.wordsTold = true; change = true; }
+      if (pad.grant === 'door' && settings().fresh === true) { had.guide = true; change = true; }
       if (change) { try { YTG.saveDevice(window.localStorage, had); } catch (e) { /* stays plain, tried again next time */ } }
       return finishPad();
     }
@@ -1001,7 +979,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
       return drawPad('They did not match. Start again', true);
     }
     var next = device();
-    if (settings().fresh === true) { next.guide = true; next.wordsTold = true; }
+    if (settings().fresh === true) { next.guide = true; }
     YTG.saveDevice(window.localStorage, storePin(next, entry));
     pad.grant = 'door';
     finishPad();
@@ -1963,8 +1941,6 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
       return later(function () { showList('block', null, true); });
     }
   }
-  var cleaned = YTG.dropApprovals(device(), family);
-  if (cleaned) save(cleaned);
   window.ytGuardian.open = blockOrUnblock;
   // What a row's command does, for the tests (the app itself reads them from YouTube's command queue).
   window.ytGuardian.testCommand = command;
@@ -2056,15 +2032,6 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
     // Only a parent's profile can choose the PIN: anyone else is told how to get there.
     notice = parent() || hasPin() ? 'New or reset install: set a PIN and restore your backup. Settings, GuardianTube Settings.'
       : 'New or reset install. ' + YTG.NO_PIN_TEXT;
-  } else if (!notice && parent() && hasPin() && device().wordsTold !== true && !Array.isArray(device().words)) {
-    // An update gave the Default the starter words (it had none before): the parent is told, once.
-    notice = YTG.WORDS_TOLD;
-    // Settings that are stored but did not load must not be written over with only this flag.
-    var toldText = window.localStorage.getItem('yt-guardian-settings'), told = device();
-    if (!(toldText && Object.keys(told).length === 0 && String(toldText).replace(/\s/g, '') !== '{}')) {
-      told.wordsTold = true;
-      save(told);
-    }
   } else if (!notice && parent() && seenFaults.n && !seenFaults.told) {
     notice = 'GuardianTube hid ' + seenFaults.n + (seenFaults.n === 1 ? ' thing' : ' things') + ' it could not check. See GuardianTube Settings.';
     YTG.faultsTold(window.localStorage);

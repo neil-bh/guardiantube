@@ -28,7 +28,7 @@ vulnerability reporting** ("Report a vulnerability" under this repository's Secu
 
 ## What to expect
 
-- An acknowledgement within a few days, and a first assessment soon after. This is a small, volunteer-run project:
+- An acknowledgement within 7 days, and a first assessment soon after. This is a small, volunteer-run project:
   these are intentions, not a contract.
 - Coordinated disclosure: please give us **90 days** from your report to fix it before publishing details. We will
   tell you when it is fixed, and sooner if we can. If it is being actively exploited, tell us and say so.

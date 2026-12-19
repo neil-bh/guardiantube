@@ -32,13 +32,13 @@ person decides, and every decision is written to an audit log that can be revert
 |---|---|---|
 | PIN, a parent's blocks and allows, profiles, word list, mode | the TV's browser storage (`yt-guardian-settings`, etc.), over the built-in `family.json` | never leaves the TV except in an encrypted backup the parent turns on |
 | The downloaded shared list | TV storage `yt-guardian-list`, with its manifest version | replaced only when its SHA-256 matches |
-| Random install ID | TV storage | the service stores only its salted hash |
+| Random install ID | TV storage | the service stores only a one-way SHA-256 hash |
 | Reports (channel or video ID, category, vote) | service DB `DB`, tables for concerns and word hits | channels and videos only; deleted after a year; no names, titles, words or profiles |
 | Decisions and the published list | service DB `DB`, labels and audit tables | the audit row stores the before-state so a decision can be reverted |
-| Reviewer accounts, sessions, applications | service DB `DB` | passwords only as PBKDF2 hashes; sessions only as SHA-256; applications deleted 90 days after a decision |
+| Reviewer accounts, sessions, applications | service DB `DB` | reviewers sign in with GitHub (no passwords); only the owner's break-glass password exists, as a PBKDF2 hash; sessions only as SHA-256; applications deleted 90 days after a decision |
 | Rate-limit counters | service DB `DB`, `rate` table | keyed by salted hashes; pruned daily |
 | Encrypted backups | service DB `BACKUPS` | ciphertext keyed by an id derived from the restore code; the service cannot read them |
-| Secrets | Worker secret store | `ADMIN_TOKEN`, `SALT`, `ADMIN_PASSWORD_HASH`, optional `YOUTUBE_API_KEY` |
+| Secrets | Worker secret store | `ADMIN_TOKEN`, `SALT`, `ADMIN_PASSWORD_HASH` (break-glass), `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, optional `YOUTUBE_API_KEY` |
 | Operator deployment settings | the service's `wrangler.toml` (git-ignored) and, here, `pool.url` (the service address the app is built with) | |
 
 ## Backups of the service itself
@@ -56,8 +56,8 @@ and counts it (fail closed: a tile that cannot be checked is not shown).
 
 **Modes.** *Approved* shows only listed channels; *blocklist* hides listed channels and categories.
 **Names as well as IDs.** Signed-in tiles often carry no channel ID, so a parent's choice stores the name as well;
-playback refusal is by ID once learned. **Profiles.** Every profile is filtered; a grown-up can pause filtering on
-their own profile for a limited time (15 minutes to 2 hours; changing profile ends it).
+playback refusal is by ID once learned. **Profiles.** Every profile is filtered; a grown-up can pause all blocks, for every
+profile on the TV, for a limited time (15 minutes to 2 hours; the PIN is asked first and the pause can be ended at once).
 
 ## Module map
 

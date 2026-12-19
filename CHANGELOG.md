@@ -2,29 +2,29 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow `VERSION`.
 
-## [0.22.6] - first release
+## [0.22.7] - first release
 
 GuardianTube is a parental filter for YouTube on Samsung Tizen TVs, with its own website.
 
 ### The app
 - Hides blocked channels, videos and Shorts on YouTube's TV pages, and refuses to play a blocked video. A tile the
   filter cannot judge is removed.
-- A PIN-protected parent panel on the TV: 4 to 8 presses, stored as a salted hash, with a growing lock-out (1, 5, 15,
-  60 minutes). "Lock now", "Unlocked until HH:MM", timed "Pause all blocks" (15 minutes to 2 hours), a "Filter errors"
+- A PIN-protected parent panel on the TV: 4 to 8 presses, stored as a salted hash, with a growing lock-out (after five wrong tries: 1, 5, 15, then 60
+  minutes). "Lock now", "Unlocked until HH:MM", timed "Pause all blocks" (15 minutes to 2 hours), a "Filter errors"
   count and a "Finish setting up" guide.
 - Profiles: a built-in Default profile, child profiles with their own blocks and rules, age presets (Under 9, 9 to
   12, 13 and over), and Family Link awareness for Shorts. An optional PIN guard on switching to a looser profile
   (off by default).
 - Blocked words per profile with an on-screen QWERTY keyboard; matching sees through accents, look-alike letters,
   digit swaps and split letters. Starter words for child profiles.
-- Opt-in sharing of blocks (channel or video ID and a category only) and an opt-in shared block list from
-  GuardianSupportBlock, checked by SHA-256, held for 24 hours if it shrinks sharply, with the last good list kept.
-- Encrypted backup and restore of the block list with a restore code that is never sent.
+- Opt-in sharing of blocks (channel or video ID and a category only) and a shared block list from
+  GuardianSupportBlock (on by default, and a parent can switch it off), checked by SHA-256, held for 24 hours if it shrinks sharply, with the last good list kept.
+- Encrypted backup and restore of the block list with a restore code that is never sent. The backup holds blocked channels and videos, blocked words, allowed items and filter settings; never the PIN or the install ID.
 - Built on a pinned, checksummed, unmodified TizenTube; packaged as a standalone `.wgt` with `tools/build-standalone`.
 
 ### The website
 - A static site in `site/` (home, how it works, for parents, a three-step set-up page, a user guide, FAQ, privacy,
-  for developers), built by `tools/build-site`. The TV pictures are built by `tools/build-shots`. Names, contact
+  sponsor, for developers, an optional Status link in the footer), built by `tools/build-site`. The TV pictures are built by `tools/build-shots`. Names, contact
   and links are in `site/src/config.js`.
 
 ### The repository

@@ -34,7 +34,7 @@ const LIMITS = [
     'Locking the TV\'s YouTube app covers this. On the child\'s own phone or tablet, use a supervised Google account.'],
   ['Other apps and inputs', 'Other video apps, games consoles and anything plugged in are outside GuardianTube altogether.', 'Use each one\'s own parental controls, or the TV\'s app lock.'],
   ['The PIN is a speed bump', 'Anyone who learns or guesses the PIN can change everything. The menus also stay unlocked for a while after the PIN is entered (you choose how long).',
-    'Pick a PIN your child does not know from elsewhere, choose a short time for Stay unlocked for (under PIN and startup), and choose Lock now, the top row of the GuardianTube menu, when you finish. Wrong PINs lock the menu for 1 minute, then 5, then 15, then 60.'],
+    'Pick a PIN your child does not know from elsewhere, choose a short time for Stay unlocked for (under PIN and startup), and choose Lock now, the top row of the GuardianTube menu, when you finish. After five wrong tries the menu locks for 1 minute, then 5, 15 and 60.'],
   ['Pause all blocks', 'This row switches every block off for a limited time, for every profile. It asks for the PIN first and shows a label on screen while it runs. It ends by itself at the time shown, when the profile changes, or when the app restarts.', 'While a pause runs the row reads "Paused until" and the time, and a row under it ends the pause at once. Check it before you hand the remote back.'],
   ['Deleting and reinstalling the app', 'A child who can delete and reinstall apps removes the PIN and every block.', 'Lock app deleting with the TV\'s own PIN if your TV offers it.']
 ];
@@ -47,7 +47,7 @@ const TVS = [['tv-settings.webp', 'The GuardianTube settings menu on a TV: Enabl
 const tour = () => {
   const steps = [['Open the parent menu', 'On the remote press Up, Up, Down, Down, Left, Right, Left, Right, then your PIN. The shared list sits among your own controls, such as Content filters.'],
     ['The shared list switches', 'Use the shared block list is on from first start and can be switched off. Share my blocks and Share word-hidden videos are off until you turn them on.'],
-    ['Keep your own rules', 'Blocked words and channels are yours and work without the shared list. A blocked word never leaves the TV.']];
+    ['Keep your own rules', 'Blocked words and channels are yours and work without the shared list. A blocked word is never sent: for a word hit the TV sends only a video ID, and only if you allow it.']];
   return '<div class="tour">' + steps.map((s, i) => '<input type="radio" name="tour" id="tour' + (i + 1) + '" class="sr"' + (i === 0 ? ' checked' : '') + ' aria-label="Show screen ' + (i + 1) + ': ' + s[0] + '">').join('') +
     '<ol class="tour-steps">' + steps.map((s, i) => '<li><label for="tour' + (i + 1) + '"><span class="num" aria-hidden="true">' + (i + 1) + '</span><span><strong>' + s[0] + '</strong><span class="why">' + s[1] + '</span></span></label></li>').join('') + '</ol>' +
     '<figure class="tvfig"><div class="tvscroll" tabindex="0" role="group" aria-label="TV screen pictures"><div class="tvbox">' +
@@ -91,7 +91,7 @@ pages.push({ path: '/how-it-works', title: 'How it works', desc: 'How GuardianTu
   body: '<p class="lead">From one parent\'s block to every app that uses the list, in four steps.</p>' + flow +
     '<h2>What it looks like on the TV</h2><p>The shared list is one row in the parent menu, next to your own controls.</p>' + tour() +
     '<div class="two"><div class="panel tint"><h2>Your privacy</h2><ul><li><strong>No accounts for families, no names.</strong> The app makes a random install code for itself.</li>' +
-    '<li><strong>Never a watch history.</strong> Only a block you choose to share is sent.</li><li><strong>Your words stay on your TV.</strong> A blocked word is never sent.</li></ul>' +
+    '<li><strong>Never a watch history.</strong> Only a block you choose to share is sent.</li><li><strong>Your words stay readable only to you.</strong> A blocked word is never sent in readable form: for a word hit the TV sends only the video ID, and a backup is encrypted on the TV with a key the service never holds.</li></ul>' +
     '<p class="note"><a href="/privacy">Read exactly what leaves the TV, and when</a></p></div>' +
     '<div class="panel"><h2>What it cannot do</h2><p>It is a speed bump, not a lock. A new channel will not be on the list yet, and the app does not judge videos by itself. Other YouTube apps and the TV\'s web browser are not filtered unless you lock them. Keep a supervised Google account (Family Link) on, and keep talking with your children about what they watch.</p>' +
     '<p>Think a listing is wrong? ' + ext(gsb('/appeal'), 'How to contest it') + ' on the GuardianSupportBlock site.</p>' +
@@ -128,7 +128,7 @@ pages.push({ path: '/guide', title: 'User guide', desc: 'Using GuardianTube day 
     '<h2 id="blocking">Blocking as you go</h2><p>Hold OK on any video to open a small menu with <strong>Block</strong> for its channel and <strong>Block a word</strong>. Both ask for the PIN. This is how most of your blocking will happen.</p>' +
     '<p>In the parent menu: <strong>Content filters</strong> holds the <strong>Age preset</strong>, <strong>Categories to block</strong>, <strong>Blocked words</strong>, <strong>Blocked channels</strong> and <strong>Enable Shorts</strong>. ' +
     '<strong>PIN and startup</strong> holds <strong>Stay unlocked for</strong>: the menus stay open that long after the PIN is entered, so choose a short time. ' +
-    '<strong>Enable: GuardianSupportBlock</strong> holds <strong>Use the shared block list</strong>, which is on from first start, and two optional switches that are off until you turn them on: <strong>Share my blocks</strong> and <strong>Share word-hidden videos</strong>. The words themselves never leave your TV.</p>' +
+    '<strong>Enable: GuardianSupportBlock</strong> holds <strong>Use the shared block list</strong>, which is on from first start, and two optional switches that are off until you turn them on: <strong>Share my blocks</strong> and <strong>Share word-hidden videos</strong>. The words themselves are never sent in readable form.</p>' +
     '<h2 id="profiles">Your child\'s profile</h2><p>Add your child\'s profile on the TV\'s Who\'s watching screen, with their supervised Google account if they have one, and give that profile its own age preset. When you finish, choose <strong>Lock now</strong>, the top row of the GuardianTube menu, before you hand the remote back.</p>' +
     '<h2 id="limits">The lock-down checklist: what it does not stop, and what to do about each</h2><p>GuardianTube only works inside its own app, and its PIN is a speed bump. Go through these once.</p>' + limitsList +
     '<h2 id="child">What your child sees</h2><ul><li>A blocked channel or video is hidden from lists, or its tile is covered with the words "Blocked by GuardianTube".</li>' +
@@ -136,7 +136,7 @@ pages.push({ path: '/guide', title: 'User guide', desc: 'Using GuardianTube day 
     '<li>Holding OK on a video shows the Block rows to anyone. Choosing one asks for the PIN.</li>' +
     '<li>Nothing on the TV says who reported a channel, why it was listed, or that a shared list exists, outside the PIN-locked parent menu.</li></ul>' +
     '<p>It is worth telling an older child plainly that some things are blocked and why. A filter they understand works better than one they are trying to beat.</p>' +
-    '<h2 id="pin">If you forget the PIN</h2><p>There is no reset question and nobody can look the PIN up: it never leaves the TV, and it is not in the backup. A PIN has at least 3 different presses and is not a run such as 1234 or 2580. Wrong PINs lock the menu for 1 minute, then 5, then 15, then 60.</p>' +
+    '<h2 id="pin">If you forget the PIN</h2><p>There is no reset question and nobody can look the PIN up: it never leaves the TV, and it is not in the backup. A PIN has at least 3 different presses and is not a run such as 1234 or 2580. After five wrong tries the menu locks for 1 minute, then 5, 15 and 60.</p>' +
     '<ol class="steps"><li>Delete GuardianTube from the TV and install it again. This clears the PIN and every block on that TV.</li>' +
     '<li>Sign in to YouTube with your own (parent) account, open the parent menu and choose a new PIN.</li>' +
     '<li>If backup was on: <strong>Backup and restore</strong>, then <strong>Restore from a backup code</strong>, and enter the code you wrote down.</li></ol>' +
@@ -145,7 +145,7 @@ pages.push({ path: '/guide', title: 'User guide', desc: 'Using GuardianTube day 
     '<li><strong>Back up after every change</strong> keeps the backup current; <strong>Back up now</strong> does it once.</li>' +
     '<li><strong>Restore from a backup code</strong> brings your blocked channels, videos and filter settings back, on this TV or another. The PIN is never in the backup.</li>' +
     '<li><strong>Delete backup</strong> removes it from the service.</li></ul>' +
-    '<p>The TV encrypts the backup before it is sent, and the code never leaves the TV, so nobody can read your backup or recover a lost code. A backup that is not used for 13 months is deleted.</p>' +
+    '<p>The TV encrypts the backup before it is sent, and the code never leaves the TV, so nobody else can read your backup or recover a lost code. A backup that is not used for 13 months is deleted.</p>' +
     next([['/set-up', 'Set up'], ['/for-parents', 'For parents'], ['/faq', 'FAQ'], ['/privacy', 'Privacy']]) });
 
 const QA = [
@@ -161,7 +161,7 @@ const QA = [
   ['A video is hidden, but I think it is fine. What do I do?', 'If it was your own block or blocked word, remove it under Content filters. If the shared list hides it, you can switch off that category, or the whole shared list. You can also ' + ext(gsb('/appeal'), 'contest the listing') + ' on the GuardianSupportBlock site.'],
   ['What gets sent when I share a block?', 'The channel or video ID, a category, the app name and version, and the app\'s random install code. Never a word you blocked, a title, a profile name or what your family watches. The <a href="/privacy">privacy page</a> has the full list.'],
   ['Does the app contact anyone when sharing is off?', 'Yes, for one thing: it checks for a newer shared list when it starts and about every 15 minutes while it is on. That request carries no install code, but like any web request it shows the service a network address and a time. Nothing else is sent unless you switch sharing or backup on.'],
-  ['Can you see what my children watch?', 'No. The app never sends a watch history. If you switch on <strong>Share word-hidden videos</strong>, it sends the ID of a video that one of your blocked words hid, which can include a video your child tried to open. The words themselves never leave your TV.'],
+  ['Can you see what my children watch?', 'No. The app never sends a watch history. If you switch on <strong>Share word-hidden videos</strong>, it sends the ID of a video that one of your blocked words hid, which can include a video your child tried to open. The words themselves are never sent in readable form.'],
   ['What happens if I forget the PIN?', 'Nobody can look it up or reset it: it never leaves the TV. Delete the app and install it again. That clears the PIN and your blocks, and you can bring the blocks back with your backup code if backup was on. <a href="/guide#pin">More in the user guide</a>.'],
   ['What does "Pause all blocks" do?', 'It switches every block off for a limited time, for every profile, for example while an adult watches. It asks for the PIN first, and a row under it ends the pause at once.'],
   ['Who runs this?', C.AUTHOR + ' makes GuardianTube. Contact: <a href="mailto:' + C.CONTACT_EMAIL + '">' + C.CONTACT_EMAIL + '</a>. The code is on ' + ext(C.GT_REPO_URL, 'GitHub') + '.'],
@@ -178,8 +178,8 @@ pages.push({ path: '/privacy', title: 'Privacy', desc: 'What the GuardianTube ap
     '<tr><th scope="row">List check</th><td>Always: when the app starts and about every 15 minutes while it is on, even with all sharing off</td><td>A request for the list file. No install code, nothing about your family.</td></tr>' +
     '<tr><th scope="row">A report</th><td>Only with <strong>Share my blocks</strong> on, when you block or unblock</td><td>The install code, a channel ID or video ID, a category, the app name and version</td></tr>' +
     '<tr><th scope="row">A word-hidden video</th><td>Only with <strong>Share word-hidden videos</strong> on</td><td>The install code and the 11-character video ID. Never the word.</td></tr>' +
-    '<tr><th scope="row">A backup</th><td>Only with backup on</td><td>Your blocks and filter settings, encrypted on the TV, and an identifier derived from your backup code</td></tr></tbody></table></div>' +
-    '<p>Never sent: a blocked word, a video title, a profile name, your PIN, watch history, a search, or free text. Families have no accounts.</p>' +
+    '<tr><th scope="row">A backup</th><td>Only with backup on</td><td>Your blocks and filter settings, including your blocked words and the allowed channels and videos on each profile, encrypted on the TV, and an identifier derived from your backup code. Never the PIN or the install code.</td></tr></tbody></table></div>' +
+    '<p>Never sent in readable form: a blocked word (a word hit sends only the video ID; a backup holds the words, encrypted on the TV with a key the service never has). Never sent at all: a video title, a profile name, your PIN, watch history, a search, or free text. Families have no accounts.</p>' +
     '<h2>What the service keeps</h2><p>The service that receives these requests is GuardianSupportBlock. How long it keeps each thing, and how reviewers and their accounts are handled, is in its own privacy notice: ' + ext(gsb('/privacy'), 'GuardianSupportBlock privacy') + '.</p>' +
     '<h2>Other services involved</h2><ul><li><strong>YouTube and Google.</strong> GuardianTube shows YouTube, so the TV talks to YouTube as the ordinary app does, under the account you sign in with and Google\'s own privacy policy. GuardianTube does not handle your Google password.</li>' +
     '<li><strong>TizenTube</strong>, the app GuardianTube is built on, has features of its own, some of which ask other servers about the video being played, and it checks for its own updates. They can be switched off in that app\'s settings on the TV.</li></ul>' +

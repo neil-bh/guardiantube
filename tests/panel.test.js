@@ -5,15 +5,6 @@ const YTG = require('../clients/tizen/panel.js');
 
 const ID = 'UC' + 'a'.repeat(22);
 
-test('approve and block move a channel between the two lists; input is not changed', () => {
-  const start = { mode: 'approved', allow: [], block: [ID] };
-  const approved = YTG.applyAction(start, 'approve', { id: ID }, 0);
-  assert.deepEqual([approved.allow, approved.block], [[ID], []]);
-  const blocked = YTG.applyAction(approved, 'block', { id: ID }, 0);
-  assert.deepEqual([blocked.allow, blocked.block], [[], [ID]]);
-  assert.deepEqual(start.block, [ID]);
-});
-
 test('pause lasts two hours, then filtering returns by itself', () => {
   const store = { data: {}, getItem(k) { return this.data[k] ?? null; }, setItem(k, v) { this.data[k] = v; } };
   YTG.saveDevice(store, YTG.applyAction({ mode: 'approved', block: [ID] }, 'pause', null, 1000));
@@ -24,9 +15,9 @@ test('pause lasts two hours, then filtering returns by itself', () => {
 test('TV changes sit on top of built-in settings, so a rebuilt app still adds blocks', () => {
   const store = { data: {}, getItem(k) { return this.data[k] ?? null; }, setItem(k, v) { this.data[k] = v; } };
   const OTHER = 'UC' + 'o'.repeat(22);
-  YTG.saveDevice(store, YTG.applyAction({}, 'approve', { id: ID }, 0));
-  const rules = YTG.loadRules(store, { block: [ID, OTHER], pin: '1111' }, 1);
-  assert.deepEqual([rules.allow, rules.block], [[ID], [OTHER]]);
+  YTG.saveDevice(store, YTG.applyAction({}, 'block', { id: ID }, 0));
+  const rules = YTG.loadRules(store, { block: [OTHER], pin: '1111' }, 1);
+  assert.deepEqual([rules.allow, rules.block.slice().sort()], [[], [ID, OTHER].sort()]);
   YTG.saveDevice(store, { pin: '2222' });
   assert.equal(YTG.loadSettings(store, { pin: '1111' }).pin, '2222');
   assert.equal(YTG.loadSettings(store, null).pin, '2222');
@@ -171,12 +162,6 @@ test('a restart only when something on screen must be hidden, or a pause starts 
   assert.equal(need(rules(), rules(), false, true), true, 'TizenTube reads Shorts only at start');
 });
 
-test('approvals left by earlier builds are removed, built-in exceptions kept', () => {
-  const next = YTG.dropApprovals({ allow: [ID, 'UC' + 'b'.repeat(22)], allowNames: ['x'], mode: 'approved', block: [ID] }, { block: [ID] });
-  assert.deepEqual([next.allow, next.allowNames, next.mode, next.block], [[ID], [], undefined, [ID]]);
-  assert.equal(YTG.dropApprovals({ block: [ID] }, null), null);
-});
-
 test('unblocking your own block leaves no approval behind; a channel known two ways is one row', () => {
   const blocked = YTG.applyAction({}, 'block', { id: ID, name: 'Bad One' }, 0, {});
   const gone = YTG.applyAction(blocked, 'unblock', { id: ID, name: 'Bad One' }, 0, { block: [ID] });
@@ -195,7 +180,7 @@ test('menu wording: one On/Off style, renamed rows, parent rows show child value
   assert.equal(by('share').subtitle, 'On: paused until 14:20 (service busy)');
   assert.equal(by('shareWords').title, 'Share word-hidden videos');
   assert.equal(by('shareWords').subtitle, 'On: seen 213, sent 0, waiting 50');
-  assert.equal(by('check').title, 'Check for GSB updates');
+  assert.equal(by('check').title, 'Check for block list updates');
   assert.equal(YTG.settingsRows({ list: {}, poolOn: true }, 'a', false, 0, 'shared').find((r) => r.id === 'share').subtitle, 'Off');
   assert.equal(YTG.settingsRows({}, 'a', true, 0, 'pin').find((r) => r.id === 'startmsg').title, 'Show GT Welcome Message');
   const main = YTG.settingsRows({ defaults: { ageBand: 'middle', shorts: true }, defaultWords: ['a', 'b'], hasPin: true, list: {} }, 'a', true, 0);
@@ -304,7 +289,7 @@ test('the greeting names whose rules apply, never a made-up name; a pause is ann
   assert.equal(YTG.dateText(new Date(2026, 0, 5).getTime()), '5 Jan 2026');
 });
 
-test('Check for GSB updates says when a smaller list is held back or the list does not fit; Categories says what it acts on', () => {
+test('Check for block list updates says when a smaller list is held back or the list does not fit; Categories says what it acts on', () => {
   const at = new Date(2026, 11, 18, 9, 30).getTime();
   const row = (s, id, menu) => YTG.settingsRows({ hasPin: true, list: { channels: 1, videos: 0, checked: 1 }, ...s }, { type: 'CORE_ID' }, true, 0, menu).find((r) => r.id === id);
   assert.equal(row({ listState: { held: at } }, 'check', 'shared').subtitle, 'Much smaller list held back until 18 Dec 2026 at 09:30');
@@ -640,24 +625,9 @@ test('a pause shows a lasting label, away from the player, and marks the sitting
   assert.equal(made.length, 0, 'gone when the pause is over');
 });
 
-test('an updated TV is told once that the Default now has starter words; the Default\'s age presets show their count', () => {
+test('the Default\'s age presets show their count', () => {
   const t = tv({ 'yt-guardian-settings': JSON.stringify({ pin: '2597' }) });
   t.flush();
-  assert.equal(t.toasts().filter((x) => x.includes('Starter blocked words now apply to the Default profile. Review them under Blocked Words.')).length, 1);
-  assert.equal(t.device().wordsTold, true);
-  const again = tv({ 'yt-guardian-settings': JSON.stringify(t.device()) });
-  again.flush();
-  assert.ok(!again.toasts().some((x) => /Starter blocked words/.test(x)), 'once only');
-  for (const [dev, who] of [[{ pin: '2597', words: ['zebra'] }, undefined], [{ pin: '2597' }, KID], [{}, undefined]]) {
-    const o = tv({ 'yt-guardian-settings': JSON.stringify(dev) }, undefined, who);
-    o.flush();
-    assert.ok(!o.toasts().some((x) => /Starter blocked words/.test(x)), JSON.stringify(dev));
-  }
-  // A new install that sets its PIN now is not told about an "update".
-  const n = tv({});
-  n.window.ytGuardian.settings();
-  n.type('2597'); n.type('2597');
-  assert.equal(n.device().wordsTold, true);
   // The Default's age presets say how many starter words each brings.
   t.window.ytGuardian.settings();
   t.type('2597');
@@ -666,11 +636,11 @@ test('an updated TV is told once that the Default now has starter words; the Def
   assert.ok(!YTG.STARTER_WORDS.young.includes('nude') && !YTG.STARTER_WORDS.teen.includes('nude') && YTG.STARTER_WORDS.young.includes('nudity'));
 });
 
-test('the one-time starter-words notice never writes over stored settings that did not load', () => {
+test('stored settings that did not load are never written over', () => {
   const text = '{"pin":"2597","block":["UC' + 'b'.repeat(22) + '"]';
   const saved = YTG.loadDevice, t0 = tv({ 'yt-guardian-settings': text });
   assert.equal(t0.window.localStorage.getItem('yt-guardian-settings'), text, 'no PIN can be read: nothing is told or written');
-  // The app was built with a PIN, so the notice is due even though this TV's own settings cannot be read.
+  // The app was built with a PIN, but this TV's own settings cannot be read.
   const fs = require('node:fs'), vm = require('node:vm'), path = require('node:path');
   const data = { 'yt-guardian-settings': text, [YTG.identityKey]: JSON.stringify({ identityType: 'CORE_ID', gaiaId: 'parent-1' }) };
   const local = { getItem: (k) => data[k] ?? null, setItem: (k, v) => { data[k] = String(v); }, removeItem: (k) => { delete data[k]; } };
@@ -687,7 +657,7 @@ test('the one-time starter-words notice never writes over stored settings that d
 });
 
 test('round 4: turning the profile guard on or off says what it does; page 1 has no dead Previous page; backup says when it cannot work', () => {
-  const t = tv({ 'yt-guardian-settings': JSON.stringify({ pin: '2597', wordsTold: true }) });
+  const t = tv({ 'yt-guardian-settings': JSON.stringify({ pin: '2597' }) });
   t.window.ytGuardian.settings();
   t.type('2597');
   t.cmd({ act: 'switchpin', from: 'pin' });

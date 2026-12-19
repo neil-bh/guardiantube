@@ -6,7 +6,7 @@ GuardianSupportBlock, is a separate project with its own roadmap. The source is 
 NOTICE). Nothing below is a promise of a date.
 
 ## Next
-- **Publish the repository** and name a contact for security reports; fill in the website's source link.
+- **Make the repository public** (it is private for now) and name a contact for security reports.
 - **A stable service domain**: the address is compiled into every installed app.
 - **Divide `clients/tizen/panel.js`** (about 2,000 lines; seam: the PIN pad and the backup screens). A welcome contribution.
 - **Another TV or two** tested for the app (other Tizen versions and models).

@@ -347,7 +347,7 @@ var YTG = typeof YTG === 'object' && YTG.pure ? YTG : typeof require === 'functi
     take('share', typeof s.share === 'boolean');
     take('startMessage', typeof s.startMessage === 'boolean');
     take('unlockMinutes', TIMES.indexOf(s.unlockMinutes) !== -1);
-    // A backup without profiles (an older one) leaves this TV's alone.
+    // A backup without profiles (no profiles in it) leaves this TV's alone.
     var profiles = cleanProfiles(s.profiles);
     if (profiles) mergeProfiles(next, profiles, device);
     // Like blocked channels, restored words are ADDED to the ones here.

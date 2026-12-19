@@ -16,8 +16,8 @@ Family Link on.
 | First use | Until a PIN is chosen, whoever enters the arrow sequence chooses it. Set it straight after installing. |
 | Wrong PIN | The PIN can only be chosen from a parent profile. Five wrong tries start a lock; each further lock is longer (waits of 1, 5, 15, then 60 minutes, and 60 from then on) until the right PIN is given. The lock and the wrong-try count are kept in the app's persistent storage (`yt-guardian-locked-until`, `yt-guardian-wrong-pins`), so closing and reopening the app does **not** clear them; clearing the app's storage does. |
 | Downloaded list | HTTPS only, SHA-256 (own code: the TV may lack `crypto.subtle`) against the manifest, IDs and fields filtered. The checksum comes from the same server, so it guards against damage, not against a taken-over service; signing is a later step (see [ROADMAP](ROADMAP.md)). A list with a `schema` other than 1 is ignored and the last good list stays. |
-| What leaves the TV | Nothing, unless a parent switches sharing on: then channel or video IDs and a category (never names, titles, words, profiles or watch history) go to the service under a random install ID (the service stores only its hash). Backup is separate and off by default; the service stores only ciphertext. |
-| Backup | Encrypted on the TV with a key derived from a restore code that is never sent. See `docs/API.md#backup-format` in the GuardianSupportBlock repository. |
+| What leaves the TV | Nothing, unless a parent switches sharing on: then channel or video IDs and a category (never names, titles, words, profiles or watch history) go to the service under a random install ID (the service stores only a one-way SHA-256 hash of it). For a word-hidden video, only the 11-character video ID is sent, never the word. Backup is separate and off by default; the service stores only ciphertext. |
+| Backup | Holds the blocks and settings, including blocked words and each profile's allowed channels and videos; never the PIN, the install ID or the restore code. Encrypted on the TV with a key derived from a restore code that is never sent. See `docs/API.md#backup-format` in the GuardianSupportBlock repository. |
 | Channel names on screen | Written as text, never as HTML. |
 | Third-party code | TizenTube is pinned by checksum. It makes its own requests (SponsorBlock, DeArrow, update checks); see its documentation. |
 | Google account | No sign-in handling, no parental-control APIs touched. |
@@ -39,12 +39,12 @@ Summarised here; the fuller threat model, with what is closed, reduced or open, 
   (IPv6 /48, IPv4 /24) rate limits and a daily whole-service write budget bound abuse; installs and networks are stored
   only as salted hashes. Reviewers have daily caps, need evidence to list a channel and give a reason code for every
   decline or un-listing. What is closed, reduced or open is in [THREAT-MODEL.md](THREAT-MODEL.md).
-- Reviewers sign in with a password hashed with PBKDF2-SHA-256; sessions are random, stored only as SHA-256, last
+- Reviewers and the owner sign in with GitHub (OAuth, scope `read:user`; accounts are keyed by GitHub's numeric id, and reviewers have no passwords). The owner's break-glass password, hashed with PBKDF2-SHA-256, works only while GitHub sign-in is not set up or `ALLOW_PASSWORD_FALLBACK=1`. Sessions are random, stored only as SHA-256, last
   12 hours, and travel in a `Secure; HttpOnly; SameSite=Strict` cookie. Anything that changes data from a page must
   also send the header `X-GSB: 1`. Sign-in attempts are rate limited per network and per name, and answers do not
   reveal whether a name exists.
 - Pages load nothing from other origins and send a strict Content-Security-Policy.
 - Every reviewer decision is recorded with who and when; an owner can revert a reviewer's work (see
   `docs/OPERATIONS.md` in the GuardianSupportBlock repository).
-- Secrets (`ADMIN_TOKEN`, `SALT`, `ADMIN_PASSWORD_HASH`, `YOUTUBE_API_KEY`) live only in the Worker's secret store
+- Secrets (`ADMIN_TOKEN`, `SALT`, `ADMIN_PASSWORD_HASH` (break-glass), `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `YOUTUBE_API_KEY`) live only in the Worker's secret store
   and in mode-600 files on the operator's machine; never in git. Rotating them: see `docs/OPERATIONS.md` in the GuardianSupportBlock repository.

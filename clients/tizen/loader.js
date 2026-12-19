@@ -172,7 +172,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('../../core/rules.js');
       next.profiles = next.profiles || {};
       to = next.profiles[key] = next.profiles[key] || {};
     }
-    // Stored even when empty: an edited list, not the starter words, from now on.
+    // Stored even when empty: an edited list, not the starter words.
     to.words = words;
     return next;
   };
@@ -341,7 +341,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('../../core/rules.js');
     baseLists(merged, base, device);
     // A PIN a parent chose on the TV beats the one the app was built with.
     var good = function (p) { return /^[0-9UDLR]{4,8}$/.test(String(p)); };
-    // The same order for a hashed PIN (pinHash): TV hash, TV plain (an older build's, until it is next entered),
+    // The same order for a hashed PIN (pinHash): TV hash, TV plain (until it is next entered),
     // built-in hash, built-in plain.
     var mine = YTG.pinRecordOk(device.pinHash), ours = YTG.pinRecordOk(base.pinHash);
     merged.pinHash = mine ? device.pinHash : !good(device.pin) && ours ? base.pinHash : undefined;
