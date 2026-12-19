@@ -14,6 +14,6 @@ module.exports = {
   // The owner sets this to a funding page, for example a GitHub Sponsors page. Empty means the Sponsor page shows no button.
   FUNDING_URL: 'https://github.com/sponsors/neil-bh',
   // The public status page of the outside monitor, when there is one. Empty means no Status link in the footer.
-  STATUS_URL: '',
+  STATUS_URL: 'https://stats.uptimerobot.com/ly6xTDRv6Y',
   LICENCE: 'GPL-3.0-only'
 };
