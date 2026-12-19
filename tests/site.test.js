@@ -86,8 +86,8 @@ test('the stylesheet carries the shared One Development base, marked, with only 
 
 test('the Sponsor page is honest, has no button without a funding address and no external script', () => {
   const h = read('sponsor/index.html');
-  assert.ok(h.includes('There is nothing to pay for today.'));
-  assert.ok(C.FUNDING_URL === '' && !/class="btn"/.test(h), 'no button while FUNDING_URL is empty');
+  if (C.FUNDING_URL === '') { assert.ok(h.includes('There is nothing to pay for today.')); assert.ok(!/class="btn"/.test(h), 'no button while FUNDING_URL is empty'); }
+  else assert.ok(h.includes('href="' + C.FUNDING_URL + '"') && /rel="noopener noreferrer"/.test(h), 'button links the funding page');
   assert.ok(!/<script/i.test(h));
   assert.ok(h.includes('href="' + C.GSB_SITE_URL + '/apply"'));
   assert.ok(read('index.html').includes('href="/sponsor"'), 'footer links Sponsor');

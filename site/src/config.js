@@ -12,6 +12,8 @@ module.exports = {
   APPS2SAMSUNG_URL: 'https://github.com/Apps2Samsung/Apps2Samsung',      // not verified: confirm
   UPSTREAM_URL: 'https://github.com/reisxd/TizenTube',
   // The owner sets this to a funding page, for example a GitHub Sponsors page. Empty means the Sponsor page shows no button.
-  FUNDING_URL: '',
+  FUNDING_URL: 'https://github.com/sponsors/neil-bh',
+  // The public status page of the outside monitor, when there is one. Empty means no Status link in the footer.
+  STATUS_URL: '',
   LICENCE: 'GPL-3.0-only'
 };

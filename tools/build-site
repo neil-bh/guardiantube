@@ -22,6 +22,7 @@ function layout(p) {
   const full = (p.head || p.title) + ' - GuardianTube';
   const link = (n) => '<a href="' + n[0] + '"' + (n[0] === p.path ? ' aria-current="page"' : '') + '>' + n[1] + '</a>';
   const flinks = FOOT.map((l) => a(l[0], l[1]));
+  if (/^https:\/\//.test(C.STATUS_URL || '')) flinks.push(a(C.STATUS_URL, 'Status'));
   flinks.push('<a class="gh-link" href="' + esc(C.GT_REPO_URL) + '" rel="noopener noreferrer" aria-label="GuardianTube on GitHub">' + GH + '<span>GitHub</span></a>');
   flinks.push('<a href="mailto:' + C.CONTACT_EMAIL + '">Contact</a>');
   const foot = '<p class="foot-tag">GuardianTube is a free parental filter for YouTube.</p>' +
