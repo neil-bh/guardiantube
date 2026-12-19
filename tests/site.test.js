@@ -34,11 +34,13 @@ test('set-up is three big steps and installing is light and points at Apps2Samsu
   assert.ok(/Apps2Samsung provides the detailed steps/.test(h));
   assert.ok(/install it today/.test(h));
 });
-test('the user guide is at /guide and the two-projects wording is on the home page', () => {
+test('the user guide is at /guide, and the home page has no two-projects callout', () => {
   assert.ok(/<h1>User guide<\/h1>/.test(read('guide/index.html')));
   const h = read('index.html');
-  assert.ok(/separate, community-driven service/.test(h) && /separate repositories and separate websites/.test(h));
-  assert.ok(h.includes(C.GSB_SITE_URL));
+  assert.ok(!/Two projects|class="naming"|class="callout"/.test(h));
+  assert.ok(!h.includes(C.GSB_SITE_URL + '"'), 'the home page does not link to the GuardianSupportBlock site');
+  const d = read('for-developers/index.html');
+  assert.strictEqual((d.match(new RegExp('href="' + C.GSB_SITE_URL.replace(/[.]/g, '\\.') + '/api-docs"', 'g')) || []).length, 1, 'the For developers page links to it once');
 });
 test('the TV pictures and the teal identity are shipped', () => {
   for (const f of ['tv-frame.png', 'tv-settings.webp', 'tv-sharing.webp', 'tv-words.webp']) assert.ok(fs.existsSync(path.join(dist, 'assets', f)), f);
@@ -60,4 +62,24 @@ test('the footer is short, has no GuardianSupportBlock, and has GitHub and Conta
       assert.ok(label.length <= 24, p + ' footer link label too long: ' + label);
     }
   }
+});
+
+test('the header is the shared One Development header: brand, left links, a divider and the right links', () => {
+  for (const p of PAGES) {
+    const h = read(p);
+    assert.ok(/<header class="top"><a class="brand" href="\/">/.test(h), p + ' header');
+    assert.ok(/<nav id="nav" aria-label="Main"><div class="nav-l">[\s\S]*<\/div><div class="nav-r"><a href="\/for-developers"[^>]*>For developers<\/a><\/div><\/nav>/.test(h), p + ' nav');
+    assert.ok(!/GuardianSupportBlock/.test(h.split('</header>')[0].split('<header')[1]), p + ' header does not carry GuardianSupportBlock');
+    assert.ok(/<p class="foot-tag">GuardianTube is a free parental filter for YouTube\.<\/p>/.test(h), p + ' tagline');
+    assert.ok(h.includes('&copy; ' + C.AUTHOR + ' &middot; Version '), p + ' small print');
+  }
+});
+test('the stylesheet carries the shared One Development base, marked, with only the accent set on top', () => {
+  const css = fs.readFileSync(path.join(root, 'site', 'src', 'style.css'), 'utf8');
+  const m = css.match(/\/\* ONE-DEV-BASE START \*\/\n([\s\S]*?)\/\* ONE-DEV-BASE END \*\//);
+  assert.ok(m, 'the base block is marked');
+  assert.ok(m[1].startsWith('/* Shared base: the same in both One Development sites. Only the accent variables and the mark differ. Keep the two copies identical. */'));
+  for (const say of ['--container: 72rem', '--prose: 44rem', 'font-size: 17px', 'min-height: 64px', 'max-width: 56.25rem', 'outline: 2px solid var(--accent)', 'border-radius: var(--radius-card)']) assert.ok(m[1].includes(say), say);
+  assert.ok(!/#[0-9a-f]{6}/i.test(m[1]), 'the base holds no colour values: they live in the accent set');
+  assert.ok(/--accent: #0f766e/.test(css) && !/--accent: #5b3fd1/i.test(css));
 });

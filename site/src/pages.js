@@ -8,13 +8,13 @@ const toc = (items) => '<nav class="toc" aria-label="On this page"><h2>On this p
 const svg = (cls, view, inner) => '<svg class="' + cls + '" viewBox="' + view + '" aria-hidden="true" focusable="false">' + inner + '</svg>';
 const tile = '<rect class="f-tile" x="2" y="2" width="60" height="60" rx="16"/>';
 const ICON = {
-  install: svg('ico', '0 0 64 64', tile + '<rect class="f-surface s-accent" x="10" y="14" width="44" height="29" rx="4" stroke-width="2.5"/><path class="s-accent" d="M24 51h16M32 43v8" stroke-width="2.5" stroke-linecap="round"/><path class="s-accent" d="M32 19v13m-6-6 6 6 6-6" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'),
-  open: svg('ico', '0 0 64 64', tile + '<rect class="f-surface s-accent" x="10" y="14" width="44" height="29" rx="4" stroke-width="2.5"/><path class="s-accent" d="M24 51h16M32 43v8" stroke-width="2.5" stroke-linecap="round"/><circle class="f-accent" cx="32" cy="25" r="5"/><path class="f-accent" d="M22 38c0-5 4.5-7 10-7s10 2 10 7z"/>'),
-  age: svg('ico', '0 0 64 64', tile + '<path class="s-accent" d="M14 22h36M14 32h36M14 42h36" stroke-width="2.5" stroke-linecap="round"/><circle class="f-accent" cx="24" cy="22" r="5"/><circle class="f-accent" cx="40" cy="32" r="5"/><circle class="f-accent" cx="28" cy="42" r="5"/>'),
-  parent: svg('ico', '0 0 64 64', tile + '<circle class="f-accent" cx="32" cy="23" r="8"/><path class="f-accent" d="M17 49c0-9 6.7-14 15-14s15 5 15 14z"/>'),
-  review: svg('ico', '0 0 64 64', tile + '<rect class="f-surface s-accent" x="16" y="13" width="26" height="34" rx="4" stroke-width="2.5"/><path class="s-accent" d="M22 22h14M22 29h14M22 36h8" stroke-width="2.5" stroke-linecap="round"/><circle class="f-accent" cx="43" cy="43" r="8"/><path class="s-on" d="m39.5 43 2.5 2.5 4.5-5" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'),
-  list: svg('ico', '0 0 64 64', tile + '<rect class="f-surface s-accent" x="17" y="11" width="30" height="42" rx="5" stroke-width="2.5"/><path class="s-accent" d="M24 23h16M24 32h16M24 41h10" stroke-width="2.5" stroke-linecap="round"/>'),
-  tv: svg('ico', '0 0 64 64', tile + '<rect class="f-surface s-accent" x="11" y="15" width="42" height="28" rx="4" stroke-width="2.5"/><path class="s-accent" d="M24 50h16M32 43v7" stroke-width="2.5" stroke-linecap="round"/>')
+  install: svg('step-ico', '0 0 64 64', tile + '<rect class="f-surface s-accent" x="10" y="14" width="44" height="29" rx="4" stroke-width="2.5"/><path class="s-accent" d="M24 51h16M32 43v8" stroke-width="2.5" stroke-linecap="round"/><path class="s-accent" d="M32 19v13m-6-6 6 6 6-6" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'),
+  open: svg('step-ico', '0 0 64 64', tile + '<rect class="f-surface s-accent" x="10" y="14" width="44" height="29" rx="4" stroke-width="2.5"/><path class="s-accent" d="M24 51h16M32 43v8" stroke-width="2.5" stroke-linecap="round"/><circle class="f-accent" cx="32" cy="25" r="5"/><path class="f-accent" d="M22 38c0-5 4.5-7 10-7s10 2 10 7z"/>'),
+  age: svg('step-ico', '0 0 64 64', tile + '<path class="s-accent" d="M14 22h36M14 32h36M14 42h36" stroke-width="2.5" stroke-linecap="round"/><circle class="f-accent" cx="24" cy="22" r="5"/><circle class="f-accent" cx="40" cy="32" r="5"/><circle class="f-accent" cx="28" cy="42" r="5"/>'),
+  parent: svg('step-ico', '0 0 64 64', tile + '<circle class="f-accent" cx="32" cy="23" r="8"/><path class="f-accent" d="M17 49c0-9 6.7-14 15-14s15 5 15 14z"/>'),
+  review: svg('step-ico', '0 0 64 64', tile + '<rect class="f-surface s-accent" x="16" y="13" width="26" height="34" rx="4" stroke-width="2.5"/><path class="s-accent" d="M22 22h14M22 29h14M22 36h8" stroke-width="2.5" stroke-linecap="round"/><circle class="f-accent" cx="43" cy="43" r="8"/><path class="s-on" d="m39.5 43 2.5 2.5 4.5-5" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'),
+  list: svg('step-ico', '0 0 64 64', tile + '<rect class="f-surface s-accent" x="17" y="11" width="30" height="42" rx="5" stroke-width="2.5"/><path class="s-accent" d="M24 23h16M24 32h16M24 41h10" stroke-width="2.5" stroke-linecap="round"/>'),
+  tv: svg('step-ico', '0 0 64 64', tile + '<rect class="f-surface s-accent" x="11" y="15" width="42" height="28" rx="4" stroke-width="2.5"/><path class="s-accent" d="M24 50h16M32 43v7" stroke-width="2.5" stroke-linecap="round"/>')
 };
 const heroArt = svg('art', '0 0 360 250', '<rect fill="var(--raised)" stroke="var(--line)" x="10" y="10" width="340" height="200" rx="14" stroke-width="3"/><rect fill="var(--surface)" x="24" y="24" width="312" height="172" rx="6"/>' +
   [0, 1, 2].map((c) => [0, 1].map((r) => { const x = 36 + c * 98, y = 38 + r * 74, hid = c === 1 && r === 0;
@@ -23,10 +23,6 @@ const heroArt = svg('art', '0 0 360 250', '<rect fill="var(--raised)" stroke="va
       : '<rect fill="var(--raised)" x="' + x + '" y="' + y + '" width="88" height="50" rx="6"/><path fill="var(--line)" d="M' + (x + 36) + ' ' + (y + 17) + 'v16l15-8z"/><rect fill="var(--line)" x="' + x + '" y="' + (y + 56) + '" width="' + (r ? 70 : 78) + '" height="6" rx="3"/>'; }).join('')).join('') +
   '<rect fill="var(--raised)" x="140" y="212" width="80" height="12" rx="4"/><rect fill="var(--raised)" x="108" y="224" width="144" height="12" rx="6"/>' +
   '<g transform="translate(262 150)"><circle fill="var(--accent)" cx="24" cy="24" r="24"/><path d="M24 11l11 4v8c0 7-4.8 12.6-11 15-6.2-2.4-11-8-11-15v-8z M19 24l4 4 7-8" fill="none" stroke="var(--on-accent)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g>');
-
-const NAMING = '<p class="naming"><strong>Two projects.</strong> GuardianTube is the app: it runs on Samsung smart TVs today, and Android phones, tablets and TVs, Fire TV, Roku and others are planned. ' +
-  'GuardianSupportBlock is a separate, community-driven service that GuardianTube and other apps can use for a shared block list. ' +
-  'They are separate projects with separate repositories and separate websites, and each links to the other: ' + ext(gsb(), 'visit the GuardianSupportBlock site') + '.</p>';
 
 const INSTALL_LINE = 'Use ' + ext(C.APPS2SAMSUNG_URL, 'Apps2Samsung') + ' to install the GuardianTube app on your Samsung TV. Apps2Samsung provides the detailed steps.';
 
@@ -65,7 +61,7 @@ const flow = '<ol class="flow" aria-label="From one parent\'s block to every app
   ['review', 'A person reviews it', 'A volunteer reviewer checks the report against the guidelines. Reports never list anything by themselves.'],
   ['list', 'It joins the shared list', 'A small file of channel and video IDs, each with a category, kept by GuardianSupportBlock.'],
   ['tv', 'Apps that use the list hide it', 'GuardianTube hides listed entries in the categories a parent has left on. Any category, or the whole list, can be switched off.']]
-  .map((s, i) => '<li><span class="num" aria-hidden="true">' + (i + 1) + '</span>' + ICON[s[0]] + '<strong>' + s[1] + '</strong><span class="why">' + s[2] + '</span></li>').join('') + '</ol>';
+  .map((s, i) => '<li class="step s' + (i + 1) + '"><span class="num" aria-hidden="true">' + (i + 1) + '</span>' + ICON[s[0]] + '<strong>' + s[1] + '</strong><span class="why">' + s[2] + '</span></li>').join('') + '</ol>';
 
 const presets = '<p>An age preset is a starting point, not an age rating. It does three things: it chooses which categories of the shared list apply, it switches Shorts on or off, and it adds a short list of starter words that hide videos with those words in the title. ' +
   'The starter words are a few obvious ones, not a safety net. You can read and remove them under Blocked words. The preset applies to the Default profile as well as to a child\'s own. ' +
@@ -77,9 +73,9 @@ const presets = '<p>An age preset is a starting point, not an age rating. It doe
 const pages = [];
 pages.push({ path: '/', title: 'GuardianTube', head: 'Parental controls for YouTube', hero: true,
   desc: 'GuardianTube is a free app that hides the YouTube channels, videos and words you block, available today on Samsung smart TVs.',
-  body: '<div class="hero"><div><h1>Hide the YouTube channels and videos you do not want your child to see</h1>' +
+  body: '<div class="hero"><div class="hero-text"><h1>Hide the YouTube channels and videos you do not want your child to see</h1>' +
     '<p class="lead">GuardianTube is a free app that shows YouTube with what you block left out: channels, single videos, words in titles and, if you choose, Shorts.</p>' +
-    '<p><a class="btn" href="/set-up">Set up in three steps</a><a class="btn ghost" href="/how-it-works">How it works</a></p></div>' + heroArt + '</div>' + NAMING +
+    '<p><a class="btn" href="/set-up">Set up in three steps</a><a class="btn ghost" href="/how-it-works">How it works</a></p></div>' + heroArt + '</div>' +
     '<h2>The short answers</h2><div class="grid">' +
     '<div class="card"><h3>Who is it for?</h3><p>Parents and guardians of a child who has outgrown YouTube Kids but is not ready for the whole of YouTube, even on a supervised account.</p></div>' +
     '<div class="card"><h3>Which devices?</h3><p>Samsung smart TVs (the Tizen system) today, tested on one Samsung TV running Tizen 9. Android phones, tablets and TVs, Fire TV, Roku and others are planned.</p></div>' +
@@ -196,6 +192,6 @@ pages.push({ path: '/for-developers', title: 'For developers', desc: 'Build Guar
     '<h2>Build the TV package</h2><p><code>tools/build-standalone</code> repackages the pinned TizenTube release with the GuardianTube bundle into an unsigned <code>dist/GuardianTube.wgt</code>. ' + ext(C.APPS2SAMSUNG_URL, 'Apps2Samsung') + ' installs it on a Samsung TV and signs it for you.</p>' +
     '<h2>Other platforms</h2><p>The filter engine in <code>core/</code> is platform-neutral. The repository has folders for the Samsung TV client (works today) and planned clients for Android, Fire TV and Roku. A client for another platform is a welcome contribution.</p>' +
     '<h2>Contribute</h2><p>Read <code>CONTRIBUTING.md</code> and <code>CODE_OF_CONDUCT.md</code> in the repository, run <code>tools/check</code> before you send a change, and use the issue templates for bugs and ideas. To report a security problem privately, see <code>SECURITY.md</code> or write to <a href="mailto:' + C.CONTACT_EMAIL + '">' + C.CONTACT_EMAIL + '</a>.</p>' +
-    '<h2>The shared list and its API</h2><p>The block list is a separate project. Its API, open data and licence are documented on the GuardianSupportBlock site: ' + ext(gsb('/api-docs'), 'API documentation') + ', ' + ext(gsb('/data'), 'open data') + ' and ' + ext(C.GSB_REPO_URL, 'its repository') + '.</p>' });
+    '<h2>The shared list and its API</h2><p>The block list is a separate project, GuardianSupportBlock, with its own website, ' + ext(gsb('/api-docs'), 'API documentation') + ' and open data.</p>' });
 
 module.exports = pages;
