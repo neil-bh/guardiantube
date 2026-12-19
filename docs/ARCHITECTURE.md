@@ -1,10 +1,10 @@
 # Architecture
 
-GuardianTube has two halves that talk over HTTPS only when a parent allows it.
+GuardianTube (this repository) and GuardianSupportBlock (a separate project with its own repository) talk over HTTPS only when a parent allows it. GuardianSupportBlock's own documents describe the service from its side.
 
-- **The TV app**: ES5 JavaScript (`core/`, `clients/tizen/`) bundled in front of a pinned copy of TizenTube. It
+- **The app** (on Samsung TVs): ES5 JavaScript (`core/`, `clients/tizen/`) bundled in front of a pinned copy of TizenTube. It
   filters YouTube's own TV responses on the device. It works fully offline and without the service.
-- **The service, GuardianSupportBlock** (`pool/`): a Cloudflare Worker with two D1 (SQLite) databases. It takes
+- **The service, GuardianSupportBlock** (its own repository): a Cloudflare Worker with two D1 (SQLite) databases. It takes
   opt-in reports, lets reviewers review them, publishes the reviewed list, stores encrypted backups and serves the
   website and the API.
 
@@ -39,13 +39,12 @@ person decides, and every decision is written to an audit log that can be revert
 | Rate-limit counters | service DB `DB`, `rate` table | keyed by salted hashes; pruned daily |
 | Encrypted backups | service DB `BACKUPS` | ciphertext keyed by an id derived from the restore code; the service cannot read them |
 | Secrets | Worker secret store | `ADMIN_TOKEN`, `SALT`, `ADMIN_PASSWORD_HASH`, optional `YOUTUBE_API_KEY` |
-| Operator deployment settings | `pool/wrangler.toml` (git-ignored; template `pool/wrangler.example.toml`) and `pool.url` | |
+| Operator deployment settings | the service's `wrangler.toml` (git-ignored) and, here, `pool.url` (the service address the app is built with) | |
 
 ## Backups of the service itself
 
-Both D1 databases can be exported with `wrangler d1 export`, and `tools/pool-deploy` saves a copy of the main
-database before every migration. See [OPERATIONS.md](OPERATIONS.md). The TV's own backup (encrypted block list) is a
-separate, opt-in feature described in [API.md](API.md#backup-format).
+The service's operation and backups are described in its own `docs/OPERATIONS.md`. The TV's own backup (encrypted block list) is a
+separate, opt-in feature described in `docs/API.md#backup-format` in the service's repository.
 
 ## How filtering works (TV)
 
@@ -75,7 +74,7 @@ their own profile for a limited time (15 minutes to 2 hours; changing profile en
 | `hook.js` | installs the filter ahead of TizenTube |
 | `after.js` | runs after TizenTube so entries reach the menus TizenTube builds |
 | `menu.js` | the hold-OK menu entry, the player button, the settings icon |
-| `panel.js` | the PIN-protected parent panel, profiles, age presets, lists, keypad. About 2,000 lines, known to be too large: a split is a welcome contribution, for instance the PIN pad (`// ---- The PIN pad`) and the backup screens into their own files |
+| `panel.js` | the PIN-protected parent panel, profiles, age presets, lists, keypad. About 2,000 lines; the PIN pad (`// ---- The PIN pad`) and the backup screens could be their own files |
 | `shortsmenu.js` | hides the Shorts entry when Family Link's "Shorts off" is set |
 | `pool.js` | opt-in sharing queue (paced, batched, per-kind back-off) and list URL handling |
 | `backup.js` | encrypted backup and restore with a restore code |
@@ -83,34 +82,20 @@ their own profile for a limited time (15 minutes to 2 hours; changing profile en
 | `tizentube.pin` | the pinned TizenTube version and checksum |
 | `standalone.md` | installing the packaged `.wgt` |
 
-### `pool/` (the service, AGPL-3.0-only, modern JavaScript)
-| File | Job |
-|---|---|
-| `worker.mjs` | routes, caching, daily prune (`scheduled`) |
-| `common.mjs` | shared helpers: validation, hashing, rate limiting, JSON replies |
-| `report.mjs` | public report and dispute routes |
-| `backup.mjs` | the three backup routes |
-| `list.mjs` | builds, caches and serves the manifest and the list |
-| `admin.mjs` | reviewer and owner API (`/admin/*`): queue, decide, history, disputes |
-| `session.mjs`, `password.mjs` | sign-in, sessions, password hashing |
-| `moderators.mjs`, `accounts.mjs` | reviewer accounts, applications, reset links; their pages |
-| `moderate.mjs` | the `/moderate` queue page |
-| `stats.mjs`, `titles.mjs`, `links.mjs` | aggregate counts; video titles via the YouTube API (optional); evidence links |
-| `pages.mjs`, `assets.mjs`, `art.mjs`, `shots.mjs` | the public website, stylesheet, inline artwork, screenshots. `pages.mjs` (about 1,000 lines) is known to be too large: a split is a welcome contribution, for instance the shared layout and helpers in one file and the reviewer pages in another |
-| `public.mjs` | transparency data, the OpenAPI document (as the service grows) |
-| `schema.sql`, `backups-schema.sql`, `migrations/` | databases; migrations carry older ones forward |
-| `wrangler.example.toml` | template configuration |
+### `site/`
+The GuardianTube website: a static site. `src/pages.js` holds the pages, `src/config.js` the names, addresses and links, `src/style.css` the style and `assets/` the TV pictures. `tools/build-site` writes `site/dist`; `tools/build-shots` redraws the pictures.
+
+### The service
+The Worker modules, databases, migrations and the service website belong to GuardianSupportBlock. See its `README.md` and `docs/ARCHITECTURE.md`.
 
 ### `tools/`
 | File | Job |
 |---|---|
 | `check` | the gate |
 | `build`, `build-standalone` | `dist/userScript.js`; `dist/GuardianTube.wgt` |
-| `pool-dev` | run the service locally on `node:sqlite` |
-| `pool-deploy`, `pool-set-password`, `pool-admin` | deploy, set the reviewer password, command-line moderation |
 | `data-build`, `channel-id`, `family-import` | offline list format, channel ID lookup, import channel IDs into `family.json` |
 | `tv-run.js` | run the bundle on youtube.com/tv headless (needs Playwright, see [DEVELOPMENT](DEVELOPMENT.md)) |
-| `make-icon.py`, `pool-build-shots.py` | regenerate the shield icon and website screenshots (need Pillow) |
+| `make-icon.py` | regenerate the shield icon (needs Pillow) |
 
 ### `data/`
 The offline seed format (see [CONTRIBUTING](../CONTRIBUTING.md)): `categories.json` (the category IDs shared with

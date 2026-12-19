@@ -12,7 +12,7 @@ body:
     id: part
     attributes:
       label: Which part
-      options: [TV app, Service (pool/), Website pages, Build or tools, Documentation]
+      options: [TV app, Other platform client, Build or tools, Documentation]
     validations:
       required: true
   - type: input

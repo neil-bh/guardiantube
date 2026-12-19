@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
+"""Builds the TV pictures for the GuardianTube website: site/assets/tv-frame.png and site/assets/tv-{settings,sharing,words}.webp.
+The pictures show the app's own menu panel on a drawn, generic YouTube-style TV home screen.
+
+Usage:
+  tools/build-shots                      recompose the three screens from the ones already in site/assets (keeps the menu panel
+                                         pixels, draws a fresh backdrop behind them)
+  tools/build-shots FRAME SHOT1 SHOT2 SHOT3
+                                         FRAME is the owner's TV frame image, SHOT1..3 are raw 960 x 540 captures of the app running
+                                         headless (settings menu, sharing menu, blocked words menu)
+
+A headless capture is signed out, so YouTube shows a "Sign in with Google" page behind the menu, which is not where a parent sees
+the menu. So only the menu panel (the app's own pixels) is kept and set on BACKDROP below: an original drawing in code of a dark
+home screen with a left icon rail, a row of category chips, a row of Shorts-style cards and rows of video thumbnails in muted colours
+with grey blocks for titles. It uses no logo, no real channel and no image from anyone else. NO_BACKDROP=1 keeps raw captures as they are."""
+import io, os, sys
+from PIL import Image, ImageDraw
+
+W, H, SS = 960, 540, 2
+PANEL = (600, 18, 942, 522, 16)     # the menu panel in a 960 x 540 capture: x0 y0 x1 y1 radius
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+ASSETS = os.path.join(ROOT, 'site', 'assets')
+NAMES = ['tv-settings', 'tv-sharing', 'tv-words']
+
+def home_backdrop():
+    im = Image.new('RGB', (W * SS, H * SS), (15, 15, 15))
+    d = ImageDraw.Draw(im)
+    k = lambda v: int(v * SS)
+    def rr(x0, y0, x1, y1, r, fill): d.rounded_rectangle([k(x0), k(y0), k(x1), k(y1)], radius=k(r), fill=fill)
+    def grad(x0, y0, x1, y1, r, top, bot):
+        # a rounded block shaded from top to bottom, drawn as thin stripes clipped by a mask
+        w, h = k(x1 - x0), k(y1 - y0)
+        g = Image.new('RGB', (w, h))
+        gd = ImageDraw.Draw(g)
+        for y in range(h):
+            t = y / max(1, h - 1)
+            gd.line([(0, y), (w, y)], fill=tuple(int(top[i] + (bot[i] - top[i]) * t) for i in range(3)))
+        m = Image.new('L', (w, h), 0)
+        ImageDraw.Draw(m).rounded_rectangle([0, 0, w - 1, h - 1], radius=k(r), fill=255)
+        im.paste(g, (k(x0), k(y0)), m)
+    # left icon rail: four icons with tiny grey labels, the first one picked out
+    for i in range(5):
+        cy = 70 + i * 62
+        on = i == 0
+        if on: rr(8, cy - 28, 64, cy + 28, 14, (44, 44, 44))
+        c = (240, 240, 240) if on else (150, 150, 150)
+        if i == 0:   d.polygon([(k(26), k(cy + 4)), (k(36), k(cy - 8)), (k(46), k(cy + 4))], fill=c); d.rectangle([k(29), k(cy), k(43), k(cy + 7)], fill=c)
+        elif i == 1: rr(29, cy - 10, 43, cy + 6, 5, c)                      # shorts: a tall rounded card
+        elif i == 2: rr(25, cy - 7, 47, cy + 5, 3, c); rr(29, cy - 12, 43, cy - 9, 1, c)
+        elif i == 3: rr(26, cy - 8, 46, cy + 6, 3, c); d.polygon([(k(34), k(cy - 4)), (k(34), k(cy + 2)), (k(40), k(cy - 1))], fill=(15, 15, 15))
+        else:        d.ellipse([k(26), k(cy - 10), k(46), k(cy + 6)], outline=c, width=k(3))
+        rr(23, cy + 13, 49, cy + 17, 2, (88, 88, 88) if not on else (170, 170, 170))
+    # top: chips
+    x = 92
+    for i, w in enumerate((44, 78, 62, 90, 58, 80, 70, 64)):
+        rr(x, 20, x + w, 50, 10, (240, 240, 240) if i == 0 else (44, 44, 44))
+        rr(x + 11, 31, x + w - 11, 39, 3, (80, 80, 80) if i == 0 else (104, 104, 104)); x += w + 10
+    # Shorts-style row: a heading, then tall cards
+    rr(92, 74, 134, 84, 4, (214, 214, 214)); d.ellipse([k(140), k(73), k(152), k(85)], fill=(120, 120, 120))
+    shorts = [((92, 62, 96), (40, 30, 60)), ((120, 74, 62), (40, 28, 26)), ((60, 104, 110), (22, 38, 44)), ((124, 106, 58), (46, 36, 20)),
+              ((70, 110, 78), (24, 42, 30)), ((116, 70, 96), (46, 26, 40))]
+    for i, (top, bot) in enumerate(shorts):
+        x0 = 92 + i * 100
+        grad(x0, 96, x0 + 90, 252, 10, top, bot)
+        d.polygon([(k(x0 + 36), k(150)), (k(x0 + 36), k(176)), (k(x0 + 58), k(163))], fill=tuple(min(255, c + 70) for c in top))
+        rr(x0 + 8, 214, x0 + 76, 221, 3, (225, 225, 225)); rr(x0 + 8, 228, x0 + 52, 234, 3, (160, 160, 160))
+    # two rows of video thumbnails, titles as grey blocks
+    tints = [((52, 74, 104), (28, 38, 56)), ((104, 68, 54), (52, 32, 28)), ((48, 92, 86), (24, 48, 46)), ((98, 90, 50), (50, 44, 24)),
+             ((84, 62, 108), (42, 30, 56)), ((58, 92, 62), (28, 48, 32)), ((106, 60, 76), (54, 30, 40)), ((60, 78, 98), (30, 40, 52))]
+    n = 0
+    for row in range(2):
+        for col in range(3):
+            x0, y0 = 92 + col * 168, 276 + row * 128
+            if y0 > 520: continue
+            top, bot = tints[n % len(tints)]; n += 1
+            grad(x0, y0, x0 + 156, y0 + 88, 9, top, bot)
+            d.polygon([(k(x0 + 68), k(y0 + 30)), (k(x0 + 68), k(y0 + 58)), (k(x0 + 90), k(y0 + 44))], fill=tuple(min(255, c + 70) for c in top))
+            rr(x0 + 120, y0 + 72, x0 + 150, y0 + 83, 4, (22, 22, 22))
+            d.ellipse([k(x0), k(y0 + 96), k(x0 + 24), k(y0 + 120)], fill=(78, 78, 78))
+            rr(x0 + 32, y0 + 97, x0 + 152, y0 + 105, 4, (214, 214, 214)); rr(x0 + 32, y0 + 111, x0 + 104, y0 + 118, 4, (118, 118, 118))
+    im = im.resize((W, H), Image.LANCZOS)
+    return Image.blend(im, Image.new('RGB', (W, H), (0, 0, 0)), 0.22)     # the TV dims what is behind a menu a little
+
+def on_backdrop(shot):
+    if os.environ.get('NO_BACKDROP'): return shot
+    x0, y0, x1, y1, r = PANEL
+    mask = Image.new('L', (W * SS, H * SS), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([x0 * SS, y0 * SS, x1 * SS - 1, y1 * SS - 1], radius=r * SS, fill=255)
+    mask = mask.resize((W, H), Image.LANCZOS)
+    out = home_backdrop()
+    out.paste(shot, (0, 0), mask)
+    return out
+
+args = sys.argv[1:]
+os.makedirs(ASSETS, exist_ok=True)
+if args:
+    if len(args) != 4: sys.exit(__doc__)
+    f = Image.open(args[0]).convert('RGBA').crop((68, 398, 1932, 1601))      # trim the empty margin: 1864 x 1203
+    SX0, SY0, SX1, SY1 = 27, 26, 1842, 1044                                  # the glass, inset 2px so a black rim stays
+    px = f.load()
+    for y in range(SY0, SY1):
+        for x in range(SX0, SX1): px[x, y] = (0, 0, 0, 0)
+    f = f.resize((1000, round(1000 * f.height / f.width)), Image.LANCZOS)
+    buf = io.BytesIO(); f.quantize(64, method=Image.FASTOCTREE).save(buf, 'PNG', optimize=True)
+    open(os.path.join(ASSETS, 'tv-frame.png'), 'wb').write(buf.getvalue())
+    sources = [Image.open(p).convert('RGB').resize((W, H), Image.LANCZOS) for p in args[1:]]
+else:
+    sources = [Image.open(os.path.join(ASSETS, n + '.webp')).convert('RGB') for n in NAMES]
+for name, shot in zip(NAMES, sources):
+    out = on_backdrop(shot)
+    p = os.path.join(ASSETS, name + '.webp')
+    out.save(p, 'WEBP', quality=74, method=6)
+    print(p, os.path.getsize(p), 'bytes')

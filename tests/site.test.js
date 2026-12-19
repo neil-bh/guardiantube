@@ -1,0 +1,47 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// The GuardianTube website (site/): it builds, every page is there, every page carries the footer facts, and the wording agrees.
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs'), path = require('path'), cp = require('child_process');
+const root = path.join(__dirname, '..');
+const C = require(path.join(root, 'site', 'src', 'config.js'));
+cp.execFileSync('node', [path.join(root, 'tools', 'build-site')], { stdio: 'pipe' });
+const dist = path.join(root, 'site', 'dist');
+const PAGES = ['index.html', 'how-it-works/index.html', 'for-parents/index.html', 'set-up/index.html', 'guide/index.html', 'faq/index.html', 'privacy/index.html', 'for-developers/index.html', '404.html'];
+const read = (p) => fs.readFileSync(path.join(dist, p), 'utf8');
+
+test('every page exists and carries the footer facts', () => {
+  for (const p of PAGES) {
+    const h = read(p);
+    assert.ok(h.includes('Made by ' + C.AUTHOR), p + ' names the author');
+    assert.ok(h.includes('href="mailto:' + C.CONTACT_EMAIL + '"'), p + ' has the contact link');
+    assert.ok(h.includes('href="' + C.GT_REPO_URL + '"'), p + ' links the source code');
+    assert.ok(!/<script/i.test(h), p + ' has no script');
+  }
+});
+test('no postal address, no stale install or operator wording, no GSB address in the footer contact', () => {
+  for (const p of PAGES) {
+    const h = read(p);
+    assert.ok(!/not ready yet|is not ready\.|cannot be installed|not available to install|not published yet|operator's name|Two names, one project|postal|onedevelopment\.uk\+guardiansupportblock/i.test(h), p);
+  }
+});
+test('set-up is three big steps and installing is light and points at Apps2Samsung', () => {
+  const h = read('set-up/index.html');
+  assert.strictEqual((h.match(/<ol class="big3">/g) || []).length, 1);
+  assert.strictEqual((h.match(/<span class="num"/g) || []).length, 3);
+  assert.ok(h.includes('href="' + C.APPS2SAMSUNG_URL + '"'));
+  assert.ok(/Apps2Samsung provides the detailed steps/.test(h));
+  assert.ok(/install it today/.test(h));
+});
+test('the user guide is at /guide and the two-projects wording is on the home page', () => {
+  assert.ok(/<h1>User guide<\/h1>/.test(read('guide/index.html')));
+  const h = read('index.html');
+  assert.ok(/separate, community-driven service/.test(h) && /separate repositories and separate websites/.test(h));
+  assert.ok(h.includes(C.GSB_SITE_URL));
+});
+test('the TV pictures and the teal identity are shipped', () => {
+  for (const f of ['tv-frame.png', 'tv-settings.webp', 'tv-sharing.webp', 'tv-words.webp']) assert.ok(fs.existsSync(path.join(dist, 'assets', f)), f);
+  assert.ok(/#0f766e/i.test(read('favicon.svg')));
+  assert.ok(/--accent: #0f766e/.test(read('assets/style.css')));
+});

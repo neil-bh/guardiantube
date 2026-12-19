@@ -2,13 +2,12 @@
   "name": "guardiantube",
   "version": "0.22.6",
   "private": true,
-  "description": "GuardianTube: a parental filter for YouTube on Samsung Tizen TVs, and the GuardianSupportBlock service that shares its block list.",
-  "license": "(GPL-3.0-only AND AGPL-3.0-only)",
+  "description": "GuardianTube: a parental filter for YouTube on Samsung Tizen TVs (more platforms planned).",
+  "license": "GPL-3.0-only",
   "engines": { "node": ">=22.13" },
   "scripts": {
     "test": "node --test tests/*.test.js",
     "check": "tools/check",
-    "build": "tools/build",
-    "dev": "node tools/pool-dev"
+    "build": "tools/build"
   }
 }

@@ -137,7 +137,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
   YTG.applyAction = function (device, action, channel, now, current, category, key) {
     var next = JSON.parse(JSON.stringify(device));
     current = current || next;
-    // 'approve' is no longer offered on the TV; it remains for exceptions already stored.
+    // 'approve' is not offered on the TV; it applies only to exceptions already stored.
     if (channel && (action === 'block' || action === 'unblock' || (action === 'approve' && channel.id))) {
       var keys = [];
       if (channel.id) keys.push([channel.id, '']);
@@ -396,8 +396,8 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
     return Object.keys(has).some(function (id) { return !had[id]; });
   };
 
-  // Earlier builds could mark channels as approved and could show approved channels only. Neither is offered any
-  // more: what they left behind is removed, except the exceptions to blocks the app was built with.
+  // The TV does not offer approving channels or showing approved channels only: any such stored setting is removed,
+  // except the exceptions to blocks the app was built with.
   // Returns the changed device settings, or null when there is nothing to remove.
   YTG.dropApprovals = function (device, builtIn) {
     var next = JSON.parse(JSON.stringify(device));

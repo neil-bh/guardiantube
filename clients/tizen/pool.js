@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Sharing a block with the community pool (a SponsorBlock-style service, see pool/). Off unless a parent turns it
+// Sharing a block with the community pool (a SponsorBlock-style service, see the GuardianSupportBlock repository). Off unless a parent turns it
 // on. What leaves the TV is only { random install ID, channel ID and/or video ID, category, vote, app name and
 // version }: no names, titles, profile or watch history.
 // Reports wait in a small outbox and are retried, so being offline loses nothing. ES5 plus promises.

@@ -1,0 +1,44 @@
+#!/usr/bin/env node
+// SPDX-License-Identifier: GPL-3.0-only
+// Builds the GuardianTube website: site/src/*.js and style.css -> site/dist (plain HTML and CSS, no server code, no inline script).
+// Clean addresses: /guide is site/dist/guide/index.html. Then: publish site/dist with site/wrangler.toml (a separate, deliberate step).
+'use strict';
+const fs = require('fs'), path = require('path');
+const root = path.join(__dirname, '..'), src = path.join(root, 'site', 'src'), dist = path.join(root, 'site', 'dist');
+const C = require(path.join(src, 'config.js'));
+const pages = require(path.join(src, 'pages.js'));
+const VERSION = fs.readFileSync(path.join(root, 'VERSION'), 'utf8').trim();
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const MARK = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="f1" d="M12 2l8 3v6c0 5-3.4 9.2-8 11-4.6-1.8-8-6-8-11V5z"/><path class="s1" d="M8.5 12.2l2.5 2.5 4.6-5" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const FAVICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path fill="#0f766e" d="M16 2 4 6.5v8.6c0 7.2 5 12.6 12 14.9 7-2.3 12-7.7 12-14.9V6.5z"/><path fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="m10.5 16 4 4 7-8"/></svg>\n';
+const NAV = [['/', 'Home'], ['/how-it-works', 'How it works'], ['/for-parents', 'For parents'], ['/set-up', 'Set up'], ['/guide', 'User guide'], ['/faq', 'FAQ'], ['/for-developers', 'For developers']];
+const FOOT = [['GuardianTube', [['/', 'Home'], ['/how-it-works', 'How it works'], ['/for-parents', 'For parents']]],
+  ['Using it', [['/set-up', 'Set up'], ['/guide', 'User guide'], ['/faq', 'FAQ'], ['/privacy', 'Privacy']]],
+  ['Developers', [['/for-developers', 'For developers'], [C.GT_REPO_URL, 'Source code']]],
+  ['The shared list', [[C.GSB_SITE_URL, 'GuardianSupportBlock site'], [C.GSB_REPO_URL, 'GuardianSupportBlock source']]]];
+const a = (h, n) => '<a href="' + esc(h) + '"' + (/^https?:/.test(h) ? ' rel="noopener noreferrer"' : '') + '>' + n + '</a>';
+
+function layout(p) {
+  const full = (p.head || p.title) + ' - GuardianTube';
+  const nav = NAV.map((n) => '<a href="' + n[0] + '"' + (n[0] === p.path ? ' aria-current="page"' : '') + '>' + n[1] + '</a>').join('') + '<a class="ext" href="' + esc(C.GSB_SITE_URL) + '" rel="noopener noreferrer">GuardianSupportBlock</a>';
+  const foot = '<div class="foot-cols">' + FOOT.map((c) => '<div><h2>' + c[0] + '</h2><ul>' + c[1].map((l) => '<li>' + a(l[0], l[1]) + '</li>').join('') + '</ul></div>').join('') + '</div>' +
+    '<p><strong>GuardianTube</strong> is the app. <strong>GuardianSupportBlock</strong> is a separate, community-driven service that GuardianTube and other apps can use, with its own website and repository. Free: no charge, no adverts, no analytics. Families have no accounts.</p>' +
+    '<p>Made by ' + esc(C.AUTHOR) + '. Contact: <a href="mailto:' + C.CONTACT_EMAIL + '">' + esc(C.CONTACT_EMAIL) + '</a>. Source code: ' + a(C.GT_REPO_URL, 'GitHub') + ' (' + C.LICENCE + ').</p>' +
+    '<p>An independent project: not made by, endorsed by or affiliated with YouTube, Google or Samsung. YouTube is a trademark of Google LLC.</p><p>App version ' + esc(VERSION) + '.</p>';
+  return '<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+    '<title>' + esc(full) + '</title><meta name="description" content="' + esc(p.desc || '') + '">' +
+    '<meta name="theme-color" content="#0f766e"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/style.css"></head><body>' +
+    '<a class="skip" href="#main">Skip to content</a><header class="top"><a class="brand" href="/">' + MARK + 'GuardianTube</a>' +
+    '<input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="Menu"><label for="nav-toggle" class="nav-btn" aria-hidden="true"></label><nav aria-label="Main">' + nav + '</nav></header>' +
+    '<main id="main">' + (p.body.indexOf('<h1>') < 0 ? '<h1>' + esc(p.title) + '</h1>' : '') + p.body + '</main><footer class="bottom">' + foot + '</footer></body></html>\n';
+}
+const put = (rel, data) => { const f = path.join(dist, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, data); };
+fs.rmSync(dist, { recursive: true, force: true });
+for (const p of pages) put(p.path === '/' ? 'index.html' : p.path.slice(1) + '/index.html', layout(p));
+put('404.html', layout({ path: '/404', title: 'Page not found', desc: 'Page not found.', body: '<p class="lead">There is nothing at this address.</p><ul><li><a href="/">Home</a></li><li><a href="/set-up">Set up</a></li><li><a href="/guide">User guide</a></li><li><a href="/faq">FAQ</a></li></ul>' }));
+put('favicon.svg', FAVICON);
+put('assets/style.css', fs.readFileSync(path.join(src, 'style.css')));
+for (const f of fs.readdirSync(path.join(root, 'site', 'assets'))) put('assets/' + f, fs.readFileSync(path.join(root, 'site', 'assets', f)));
+put('robots.txt', 'User-agent: *\nAllow: /\n');
+put('.well-known/security.txt', 'Contact: mailto:' + C.CONTACT_EMAIL + '\nExpires: 2027-12-19T00:00:00.000Z\nPreferred-Languages: en\nPolicy: ' + C.GT_REPO_URL + '/security/policy\n');
+console.log('site: ' + (pages.length + 1) + ' pages written to site/dist');

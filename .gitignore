@@ -41,7 +41,7 @@ service-account*.json
 *.secret
 # <<< baseline: secrets
 
-# This project's own secret-shaped files (tools/pool-deploy keeps database copies and tokens near the repository)
+# This project's own secret-shaped files
 *.token
 *.sqlite*
 pool-before-*.sql
@@ -53,8 +53,6 @@ dist/
 family.json
 pool.url
 
-# Your own deployment settings (the owner's database ids). Copy pool/wrangler.example.toml to create it.
-/pool/wrangler.toml
 
 # Private working material: session notes, handoffs, tool-template markers, research scratch. Never published.
 /.ai/

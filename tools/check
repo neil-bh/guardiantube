@@ -73,7 +73,7 @@ git check-ignore -q family.json || { echo "FAIL family.json is not ignored"; fai
 while IFS= read -r f; do
   case "$f" in *.md|*.json|*.sql|*.pin|*.png|*.webp|*.txt|*.toml|*/LICENSE) continue ;; esac
   head -n 8 "$f" 2>/dev/null | grep -q 'SPDX-License-Identifier' || { echo "FAIL no SPDX-License-Identifier line: $f"; fail=1; }
-done < <(git ls-files --cached --others --exclude-standard -- pool core clients/tizen tools tests)
+done < <(git ls-files --cached --others --exclude-standard -- core clients/tizen tools tests)
 
 # 7. Nothing git would track mentions the owner's git-ignored working files (plans, reviews, reports, STATUS,
 #    DECISIONS, learnings, session-start): a reader of the public tree cannot open them.

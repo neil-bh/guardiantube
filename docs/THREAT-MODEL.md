@@ -1,9 +1,8 @@
 # Threat model
 
-Last reviewed 18 Dec 2026 (overnight review, rounds 1 to 3). Sources: the three review rounds (finding codes D, H, M, L, R2-1 to R2-6, N1, N2, kept by the project
-owner, not published) and the code as it stood after the round-2 fixes. Round 2 found that V1, V2 and V3 had been marked closed too early; they now read
-**reduced**. Evidence levels: E1 read, E2 a local test, E4
-seen live, E5 a person used it. **Nothing in this file has been proven on a real TV unless it says E5.**
+Last reviewed 18 Dec 2026. Sources: three review rounds (finding codes such as D, H, M, L and N, kept by the project
+owner, not published) and the code. Evidence levels: E1 read, E2 a local test, E4 seen live, E5 a person used it.
+**Nothing in this file has been proven on a real TV unless it says E5.**
 
 ## What is protected, and from whom
 
@@ -18,7 +17,7 @@ seen live, E5 a person used it. **Nothing in this file has been proven on a real
 
 GuardianTube is a **speed bump, not a lock**. It runs inside the YouTube TV page and cannot stop a child who opens
 the TV's own YouTube app, the TV browser, casting, or who removes the app. The parent closes those with the TV's
-own app lock and a supervised Google account; `/start` on the website lists each route and what to do.
+own app lock and a supervised Google account; the GuardianTube site's user guide (`/guide`) lists each route and what to do.
 
 ## Threats, controls and what is still open
 
@@ -33,7 +32,7 @@ Status: **closed** = fixed and tested (E2); **reduced** = harder, not gone; **op
 | T3 | A PIN typed for one quick block leaves every menu open | Only a PIN at the settings door starts the unlock window; a hold-OK PIN is a single-use grant; "Unlocked until HH:MM" is shown | closed E2 (A1) |
 | T4 | "Pause all blocks" pressed by anyone, invisible | Needs the PIN; lengths 15 minutes, 30 minutes, 1 hour or 2 hours; shows "Paused until HH:MM" and "End the pause now"; the start toast says so; a pause ends when the profile changes | closed E2 (A2) |
 | T5 | Child clears the app's stored data (TV settings) | Cannot be prevented. A wiped install starts on strict **blocklist** rules (all five categories and the starter words) and tells the parent ("New or reset install"; the "Finish setting up" guide), with restore from backup. It is not approved-only, so a channel blocked only by the parent shows again until the backup is restored. A PIN can only be chosen from a parent profile ("Switch to a parent's YouTube profile ... to choose the PIN") | reduced (H2). Whoever opens a parent profile on a wiped install can still set the new PIN |
-| T6 | Child picks a looser profile at Who's watching | Profiles are YouTube's, so a pick cannot be prevented. **"PIN to switch to a looser profile"** (off by default in this release because it has not yet run on a real TV; a parent turns it on under PIN and startup; when on it only ever adds the earlier profile's protections and also asks at app start): the rules of the profile used before stay in force, the menus are locked and a label says so until the PIN is entered at GuardianTube Settings. The start toast names whose rules apply; Default is the strictest until changed | reduced (A7, round 2). **Unproven on a TV (E1 and E2 only; no E4 or E5)** |
+| T6 | Child picks a looser profile at Who's watching | Profiles are YouTube's, so a pick cannot be prevented. **"PIN to switch to a looser profile"** (off by default because it has not run on a real TV; a parent turns it on under PIN and startup; when on it only ever adds the earlier profile's protections and also asks at app start): the rules of the profile used before stay in force, the menus are locked and a label says so until the PIN is entered at GuardianTube Settings. The start toast names whose rules apply; Default is the strictest until changed | reduced (A7, round 2). **Unproven on a TV (E1 and E2 only; no E4 or E5)** |
 | T7 | A YouTube response shape the filter does not know | Player responses judged at any depth (at depth 120 or more the walk counts a fault); every titled tile kind checked; a tile kind never seen before that carries a video is judged by what can be read from it, and one with only a picture (no title, channel or channel ID) is removed; a tile that errors is removed; a failed walk drops tiles but keeps navigation; if the stored settings cannot be used the strictest rules apply and a response is still filtered; the parent sees "Filter errors" | reduced (H3, M9, L7, N2). New shapes will appear: an unknown kind with no video ID is not looked at |
 | T8 | Words written to dodge the word filter | Folding of accents, look-alikes, zero-width characters, digit swaps, split letters, simple plurals | reduced (M6). Compounds, doubled letters and description-only words pass |
 | T9 | Tile with no channel ID escapes an ID block | Every ID in a tile is judged (the walk reads at most 3,000 nodes and 16 levels of one tile); playback is refused once the ID is learned; a thumbnail-only tile of an unknown kind is removed | reduced (M7). A tile with no ID, named only by a channel the shared list blocks, may still show; the thumbnail may still show |
@@ -66,7 +65,7 @@ Status: **closed** = fixed and tested (E2); **reduced** = harder, not gone; **op
 | V5 | CSRF, XSS, clickjacking, SQL injection | SameSite=Strict `__Host-` cookie, `X-GSB` + Origin check, strict CSP with no inline script, bound parameters, no HTML sinks | closed (defended E2) |
 | V6 | Username enumeration, timing | Same answers and statements for unknown names; fixed dummy hash | closed; one timing difference after an iteration change (D14, off by default) |
 | V7 | Weak password hashing against a stolen database | PBKDF2-SHA-256, 20,000 rounds (free-plan CPU limit), 10+ characters | open (D4): below current guidance; needs browser-side stretching or a paid plan |
-| V8 | Plain http, thin headers on JSON | http redirected or refused; HSTS, nosniff, no-referrer and a deny-all CSP on every non-page response; `/admin/*` not open to other origins | closed E2 (D9, D10), live check after deploy |
+| V8 | Plain http, thin headers on JSON | http refused; HSTS, nosniff, no-referrer and a deny-all CSP on every non-page response; `/admin/*` not open to other origins | closed E2 (D9, D10), live check after deploy |
 
 ### Privacy
 
@@ -83,7 +82,7 @@ Status: **closed** = fixed and tested (E2); **reduced** = harder, not gone; **op
 |---|---|---|---|
 | C1 | Changed TizenTube | SHA-256 pin checked on every build | closed (sound, E1) |
 | C2 | A changed `.wgt` handed to a parent | No public download exists | open (D15): publish checksums with any future download |
-| C3 | CI action moved to bad code | `permissions: contents: read`, no secrets in CI | reduced |
+| C3 | CI action changed to bad code | `permissions: contents: read`, no secrets in CI | reduced |
 
 ## Owner actions that no code can do
 

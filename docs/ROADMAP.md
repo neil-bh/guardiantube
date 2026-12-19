@@ -1,16 +1,14 @@
 # Roadmap
 
-Where things stand (see `VERSION`): the TV app filters on one tested TV, has a PIN panel with a growing lock-out,
-profiles, word blocking, opt-in sharing and encrypted backup. The service is live with moderated listing, reviewer
-accounts, an appeal route and transparency page (built; the appeal switch is off until the privacy notice names who
-holds contact details), ETag support on the list and a reviewer handbook. The source is licensed (GPL-3.0-only and
-AGPL-3.0-only, see NOTICE) but not public yet. Nothing below is a promise of a date.
+Where things stand (see `VERSION`): the app filters on one tested TV, has a PIN panel with a growing lock-out,
+profiles, word blocking, opt-in sharing and encrypted backup, and has its own website. The shared list service,
+GuardianSupportBlock, is a separate project with its own roadmap. The source is licensed (GPL-3.0-only here; see
+NOTICE). Nothing below is a promise of a date.
 
 ## Next
 - **Publish the repository** and name a contact for security reports; fill in the website's source link.
-- **A stable service domain** before the API is promoted: the address is compiled into every installed app.
-- **Switch the appeal route on** (`PUBLIC_DISPUTES`), so a listed channel can contest an entry.
-- **Split the two largest files**: `clients/tizen/panel.js` (about 2,000 lines; seam: the PIN pad and the backup screens) and `pool/pages.mjs` (about 1,000 lines; seam: shared layout and helpers apart from the reviewer pages). Known to be too large; a split is a welcome contribution.
+- **A stable service domain**: the address is compiled into every installed app.
+- **Divide `clients/tizen/panel.js`** (about 2,000 lines; seam: the PIN pad and the backup screens). A welcome contribution.
 - **Another TV or two** tested for the app (other Tizen versions and models).
 
 ## Later

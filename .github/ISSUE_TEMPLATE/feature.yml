@@ -24,4 +24,4 @@ body:
     id: api
     attributes:
       label: Does it touch the API or the list format?
-      description: v1 is additive only (see docs/API.md). Say which routes or fields.
+      description: The service API is v1, additive only (see docs/API.md in the GuardianSupportBlock repository). Say which routes or fields.

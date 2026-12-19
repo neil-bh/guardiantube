@@ -9,8 +9,7 @@ Evidence levels used across the project: **E1** read the code Â· **E2** a test Â
     node --test tests/*.test.js                   # tests only
     node --test --test-name-pattern="429" tests/pool-client.test.js    # one file, tests whose name matches
 
-Tests use only Node's built-in runner and `node:sqlite` (Node >= 22.13). The service tests run `pool/worker.mjs`
-directly against an in-memory SQLite database that stands in for D1; no network and no Cloudflare account.
+Tests use only Node's built-in runner and `node:sqlite` (Node >= 22.13). The app's tests need no network. The service has its own tests in the GuardianSupportBlock repository.
 
 ## What the files cover
 
@@ -18,9 +17,9 @@ directly against an in-memory SQLite database that stands in for D1; no network 
 |---|---|
 | `filter`, `pipeline`, `words`, `profiles` | rules, response filtering, word blocking, profiles and age presets |
 | `panel`, `loader`, `shortsmenu` | the panel's logic, settings and list loading, Shorts menu |
-| `pool-client`, `pool`, `backup`, `backup-crypto` | sharing queue and back-off, backup flow, crypto test vectors |
+| `pool-client`, `backup`, `backup-crypto` | sharing queue and back-off, backup flow, crypto test vectors |
 | `data`, `family-import` | the offline list format and import tool |
-| `pool-service`, `pool-moderators`, `pool-api`, `pool-pages` | the service: migrations, reports, reviewing, accounts, API contract, pages |
+| `site` | the website: pages, links and footer facts |
 
 ## What only a real TV can show
 
@@ -36,7 +35,7 @@ release notes and the changelog. Treat anything not in a release's "seen on TV" 
 | Parent panel, PIN, keypad, menus | yes (logic) | yes | yes |
 | Profiles and Family Link types | yes | no | one set |
 | Sharing, list download, backup and restore | yes | no | yes |
-| Settings icon, QR screens | pixels checked | yes | not yet |
+| Settings icon, QR screens | pixels checked | yes | not tried |
 
 ## Gate invariants
 

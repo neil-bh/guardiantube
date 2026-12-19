@@ -17,7 +17,7 @@ Family Link on.
 | Wrong PIN | The PIN can only be chosen from a parent profile. Five wrong tries start a lock; each further lock is longer (waits of 1, 5, 15, then 60 minutes, and 60 from then on) until the right PIN is given. The lock and the wrong-try count are kept in the app's persistent storage (`yt-guardian-locked-until`, `yt-guardian-wrong-pins`), so closing and reopening the app does **not** clear them; clearing the app's storage does. |
 | Downloaded list | HTTPS only, SHA-256 (own code: the TV may lack `crypto.subtle`) against the manifest, IDs and fields filtered. The checksum comes from the same server, so it guards against damage, not against a taken-over service; signing is a later step (see [ROADMAP](ROADMAP.md)). A list with a `schema` other than 1 is ignored and the last good list stays. |
 | What leaves the TV | Nothing, unless a parent switches sharing on: then channel or video IDs and a category (never names, titles, words, profiles or watch history) go to the service under a random install ID (the service stores only its hash). Backup is separate and off by default; the service stores only ciphertext. |
-| Backup | Encrypted on the TV with a key derived from a restore code that is never sent. See [API.md](API.md#backup-format). |
+| Backup | Encrypted on the TV with a key derived from a restore code that is never sent. See `docs/API.md#backup-format` in the GuardianSupportBlock repository. |
 | Channel names on screen | Written as text, never as HTML. |
 | Third-party code | TizenTube is pinned by checksum. It makes its own requests (SponsorBlock, DeArrow, update checks); see its documentation. |
 | Google account | No sign-in handling, no parental-control APIs touched. |
@@ -45,6 +45,6 @@ Summarised here; the fuller threat model, with what is closed, reduced or open, 
   reveal whether a name exists.
 - Pages load nothing from other origins and send a strict Content-Security-Policy.
 - Every reviewer decision is recorded with who and when; an owner can revert a reviewer's work (see
-  [OPERATIONS](OPERATIONS.md)).
+  `docs/OPERATIONS.md` in the GuardianSupportBlock repository).
 - Secrets (`ADMIN_TOKEN`, `SALT`, `ADMIN_PASSWORD_HASH`, `YOUTUBE_API_KEY`) live only in the Worker's secret store
-  and in mode-600 files on the operator's machine; never in git. Rotating them: see [OPERATIONS](OPERATIONS.md).
+  and in mode-600 files on the operator's machine; never in git. Rotating them: see `docs/OPERATIONS.md` in the GuardianSupportBlock repository.

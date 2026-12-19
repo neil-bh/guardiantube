@@ -23,24 +23,23 @@ on each push and pull request, plus `tools/build`. A change is ready when the ga
 Code that runs on the TV must be ES5: `var`, `function`, no arrow functions, no `let`/`const`, no template
 literals, no classes. The TV's browser engine is old, the code is bundled as it is (nothing transpiles it), and
 a single syntax error makes the whole filter fail on the device. The gate greps for these; a line that must break
-the rule on purpose carries the marker `es5-ok` (expect to be asked why). The service (`pool/`) and the tools
-run on modern Node and Workers and use modern JavaScript.
+the rule on purpose carries the marker `es5-ok` (expect to be asked why). The tools run on modern Node and use modern JavaScript.
 
 ## Pull requests
 
 - One logical change per pull request, with a test. Behaviour that only a real TV can show needs a note on how
   you checked it (see [docs/TESTING.md](docs/TESTING.md)).
-- Update the docs and `CHANGELOG.md` when behaviour, settings or API routes change. The API is `v1`, additive
-  only: do not rename or remove a field (see [docs/API.md](docs/API.md)).
-- New source files carry a licence line: `// SPDX-License-Identifier: GPL-3.0-only`, or `AGPL-3.0-only` under `pool/`, in `tools/pool-*` and in `tests/pool*.test.js` (not `pool-client`).
+- Update the docs and `CHANGELOG.md` when behaviour or settings change. Changes to the service API belong in the
+  GuardianSupportBlock repository.
+- New source files carry a licence line: `// SPDX-License-Identifier: GPL-3.0-only`.
 - Never commit secrets, family settings (`family.json`), PINs, restore codes, install IDs, children's details or
   private hostnames and paths.
 - Commit messages say what and why, in the present tense.
 
 ## Licence of contributions
 
-By contributing you agree that your contribution is licensed under the licence of the part it changes: AGPL-3.0-only
-for files under `pool/`, `tools/pool-*` and `tests/pool*.test.js` (except `pool-client`), GPL-3.0-only for everything else, and CC BY-SA 4.0 for list data. You keep your copyright;
+By contributing you agree that your contribution is licensed under the licence of the part it changes: GPL-3.0-only
+for code in this repository and CC BY-SA 4.0 for list data (the service has its own repository and AGPL-3.0-only licence). You keep your copyright;
 the project's notice is "GuardianTube contributors".
 
 ## Proposing a channel for the list: not through a pull request
