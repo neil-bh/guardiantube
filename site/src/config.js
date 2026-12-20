@@ -6,10 +6,10 @@ module.exports = {
   AUTHOR: 'One Development',
   CONTACT_EMAIL: 'onedevelopment.uk+guardiantube@gmail.com',
   // The GuardianTube website's own address (no trailing slash). The TV app builds its Sponsor page code from it.
-  SITE_URL: 'https://guardiantube-site.webmaster-2a1.workers.dev',
+  SITE_URL: 'https://guardiantube-site.onedev-uk.workers.dev',
   GT_REPO_URL: 'https://github.com/neil-bh/guardiantube',                 
   GSB_REPO_URL: 'https://github.com/neil-bh/guardiansupportblock',        
-  GSB_SITE_URL: 'https://guardiantube-pool.webmaster-2a1.workers.dev',                   
+  GSB_SITE_URL: 'https://guardiantube-pool.onedev-uk.workers.dev',                   
   APPS2SAMSUNG_URL: 'https://github.com/Apps2Samsung/Apps2Samsung',      
   UPSTREAM_URL: 'https://github.com/reisxd/TizenTube',
   // The owner sets this to a funding page, for example a GitHub Sponsors page. Empty means the Sponsor page shows no button.

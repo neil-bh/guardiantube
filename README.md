@@ -7,12 +7,12 @@
 
 **Parental controls for YouTube: block the channels, videos and words you choose, with a profile for each child.**
 
-**[Visit the GuardianTube website](https://guardiantube-site.webmaster-2a1.workers.dev/)**
+**[Visit the GuardianTube website](https://guardiantube-site.onedev-uk.workers.dev/)**
 
-[Set up](https://guardiantube-site.webmaster-2a1.workers.dev/set-up) &nbsp;|&nbsp;
-[User guide](https://guardiantube-site.webmaster-2a1.workers.dev/guide) &nbsp;|&nbsp;
-[FAQ](https://guardiantube-site.webmaster-2a1.workers.dev/faq) &nbsp;|&nbsp;
-[Sponsor](https://guardiantube-site.webmaster-2a1.workers.dev/sponsor)
+[Set up](https://guardiantube-site.onedev-uk.workers.dev/set-up) &nbsp;|&nbsp;
+[User guide](https://guardiantube-site.onedev-uk.workers.dev/guide) &nbsp;|&nbsp;
+[FAQ](https://guardiantube-site.onedev-uk.workers.dev/faq) &nbsp;|&nbsp;
+[Sponsor](https://guardiantube-site.onedev-uk.workers.dev/sponsor)
 
 </div>
 
@@ -29,7 +29,7 @@
 
 **Privacy.** No account and no names. A blocked word is never sent in readable form: for a word hit, the TV sends only the 11-character video ID. A backup is encrypted on the TV.
 
-**An honest limit.** It is a strong speed bump, not a lock, and it works inside GuardianTube only. Keep a supervised Google account on, and see the lock-down checklist in the [user guide](https://guardiantube-site.webmaster-2a1.workers.dev/guide).
+**An honest limit.** It is a strong speed bump, not a lock, and it works inside GuardianTube only. Keep a supervised Google account on, and see the lock-down checklist in the [user guide](https://guardiantube-site.onedev-uk.workers.dev/guide).
 
 ## How it works
 
@@ -50,7 +50,7 @@ GuardianTube runs on the TV, on top of a pinned copy of [TizenTube](https://gith
 
 ## Get it
 
-Installing is a technical sideload on Samsung Tizen TVs. Installation steps are on the [Set up page](https://guardiantube-site.webmaster-2a1.workers.dev/set-up). It has been tested on one 2025 Samsung TV running Tizen 9; other models are untested.
+Installing is a technical sideload on Samsung Tizen TVs. Installation steps are on the [Set up page](https://guardiantube-site.onedev-uk.workers.dev/set-up). It has been tested on one 2025 Samsung TV running Tizen 9; other models are untested.
 
 ## For developers and contributors
 
@@ -78,4 +78,4 @@ Good first contributions: improving wording and translations, testing on other T
 
 GPL-3.0-only, see [LICENSE](LICENSE). The offline list format in `data/` is [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 &copy; One Development. GuardianTube is not affiliated with, endorsed by or sponsored by YouTube, Google, Samsung or TizenTube; those names belong to their owners.
-If it helps your family, you can [sponsor the project](https://guardiantube-site.webmaster-2a1.workers.dev/sponsor).
+If it helps your family, you can [sponsor the project](https://guardiantube-site.onedev-uk.workers.dev/sponsor).
