@@ -447,7 +447,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
           subtitle: 'Only the Parent/Guardian profile can change these' });
       }
       if (parent) {
-        rows.push({ id: 'switchpin', title: 'PIN to switch to a less strict profile', icon: 'LOCK', box: box(s.switchPin === true),
+        rows.push({ id: 'switchpin', title: 'PIN to relax a profile', icon: 'LOCK', box: box(s.switchPin === true),
           subtitle: s.switchPin !== true ? 'Off' : !s.hasPin ? 'Needs a PIN to be set' : 'On: the stricter rules stay until the PIN' });
       }
       rows.push({ id: 'startmsg', title: 'Show GT Welcome Message', icon: 'INFO', box: box(s.startMessage !== false) });
@@ -1421,7 +1421,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
       { title: '4. Turn on backup', subtitle: 'Write down the code it shows', secondary: 'CHEVRON_RIGHT', command: { guide: 'backup' } },
       { title: '5. Use Lock now when you finish', subtitle: 'The Lock now row of GuardianTube Settings', command: {} },
       { title: '6. Lock the TV\'s own YouTube app', subtitle: 'And its browser: see the set-up guide on the website', command: {} },
-      { title: '7. Turn on PIN to switch to a less strict profile', secondary: 'CHEVRON_RIGHT',
+      { title: '7. Turn on PIN to relax a profile', secondary: 'CHEVRON_RIGHT',
         subtitle: 'A child who picks your profile keeps their own rules until the PIN', command: { guide: 'pin' } },
       { title: 'Finished: hide this guide', command: { guide: 'done' } }];
   };

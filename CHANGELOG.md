@@ -2,6 +2,12 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow `VERSION`.
 
+## [0.22.9]
+
+### The app
+- The profile PIN row reads "PIN to relax a profile", short enough to fit on one line.
+- The website and service addresses are shorter: guardiantube.onedev-uk.workers.dev and guardiansupportblock.onedev-uk.workers.dev.
+
 ## [0.22.8]
 
 ### The app
@@ -9,7 +15,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow `VERSIO
 - The Support screen lists its text first and the QR code last, so the QR is no longer covered.
 - The GuardianSupportBlock menu is "GuardianSupportBlock Settings", with "Enable GuardianSupportBlock" as its first item.
 - The Social Media Links screen shows placeholder addresses for X, Facebook and Reddit.
-- "Looser profile" reads "less strict profile".
+- "Looser profile" reads "PIN to relax a profile" on the TV row (short enough for one line); the longer explanation is in the row's second line.
 
 ## [0.22.7] - first release
 

@@ -1,10 +1,10 @@
 # Website deployment
 
-The website in `site/` is published by Cloudflare Workers Builds: a push to `main` builds it and deploys it to the Worker `guardiantube-site`. Nobody deploys by hand.
+The website in `site/` is published by Cloudflare Workers Builds: a push to `main` builds it and deploys it to the Worker `guardiantube`. Nobody deploys by hand.
 
 ## One-time setup (Cloudflare dashboard)
 
-Workers & Pages, then `guardiantube-site`, Settings, Builds, Connect, GitHub, repository `neil-bh/guardiantube`.
+Workers & Pages, then `guardiantube`, Settings, Builds, Connect, GitHub, repository `neil-bh/guardiantube`.
 
 | Setting | Value |
 |---|---|

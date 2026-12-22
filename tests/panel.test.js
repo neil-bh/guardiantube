@@ -581,7 +581,7 @@ test('PIN to switch to a less strict profile: on the TV the stricter rules stay,
   const offRow = YTG.settingsRows({ hasPin: true, list: {} }, { type: 'CORE_ID' }, true, 0, 'pin').find((r) => r.id === 'switchpin');
   assert.deepEqual([offRow.box, offRow.subtitle], ['off', 'Off'], 'off until a parent turns it on');
   const row = rows.find((r) => r.id === 'switchpin');
-  assert.deepEqual([row.title, row.box, row.subtitle], ['PIN to switch to a less strict profile', 'on', 'On: the stricter rules stay until the PIN']);
+  assert.deepEqual([row.title, row.box, row.subtitle], ['PIN to relax a profile', 'on', 'On: the stricter rules stay until the PIN']);
   assert.equal(YTG.settingsRows({ hasPin: true, switchPin: false, list: {} }, { type: 'CORE_ID' }, true, 0, 'pin').find((r) => r.id === 'switchpin').subtitle, 'Off');
   assert.ok(!YTG.settingsRows({ hasPin: true, list: {} }, { type: 'X' }, false, 0, 'pin').some((r) => r.id === 'switchpin'), 'only the parent can turn it off');
 });
@@ -600,7 +600,7 @@ test('first words: a new install says the strictest rules apply; a child profile
   assert.ok(!kid.toasts().some((x) => /set a PIN and restore/.test(x)));
   const many = YTG.guideRows();
   assert.equal(many[4].subtitle, 'The Lock now row of GuardianTube Settings');
-  assert.deepEqual([many[6].title, many[6].subtitle, many[6].command.guide], ['7. Turn on PIN to switch to a less strict profile', 'A child who picks your profile keeps their own rules until the PIN', 'pin']);
+  assert.deepEqual([many[6].title, many[6].subtitle, many[6].command.guide], ['7. Turn on PIN to relax a profile', 'A child who picks your profile keeps their own rules until the PIN', 'pin']);
   assert.equal(many[7].title, 'Finished: hide this guide');
 });
 
