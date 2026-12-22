@@ -2,6 +2,15 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow `VERSION`.
 
+## [0.22.8]
+
+### The app
+- The app tile on the TV is full-width 16:9 artwork, and the square icon is a shield with a play mark.
+- The Support screen lists its text first and the QR code last, so the QR is no longer covered.
+- The GuardianSupportBlock menu is "GuardianSupportBlock Settings", with "Enable GuardianSupportBlock" as its first item.
+- The Social Media Links screen shows placeholder addresses for X, Facebook and Reddit.
+- "Looser profile" reads "less strict profile".
+
 ## [0.22.7] - first release
 
 GuardianTube is a parental filter for YouTube on Samsung Tizen TVs, with its own website.

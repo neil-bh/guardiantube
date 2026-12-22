@@ -14,7 +14,7 @@ const UPSTREAM = {
   asset: 'TizenTubeCobalt.wgt',
   sha256: 'd5ebcf5b61e907912d5200b033f0d366717cb952c9f543a6332d36bef771b3b5'
 };
-const VERSION = '0.1.0';
+const VERSION = fs.readFileSync(path.join(__dirname, '..', 'VERSION'), 'utf8').trim();
 const PKG = 'GuardnTube';
 const APP = 'GuardianTube';
 // TizenTube Standalone holds 8100, 8101 and 8095. 8099 is the port TizenTube's script expects on localhost.
