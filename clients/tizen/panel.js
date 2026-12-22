@@ -495,7 +495,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
       rows.push(more('menu-pin', 'PIN and startup', 'LOCK', s.hasPin ? 'On: PIN set' : 'Off'));
       if (s.poolOn) rows.push(more('menu-backup', 'Backup and restore', 'SHARE', s.backup && s.backup.supported === false ? 'Not available on this TV' : s.backup && s.backup.on ? 'On' + (s.backup.auto ? ': after every change' : '') : 'Off'));
       rows.push(more('menu-support', 'Support GuardianTube', 'MONEY_HEART', 'Sponsor page and QR code'));
-      rows.push(more('menu-social', 'Social Media Links', 'OPEN_IN_NEW', 'Links coming soon'));
+      rows.push(more('menu-social', 'Social Media Links', 'OPEN_IN_NEW', 'X, Facebook and Reddit'));
       // Pausing asks for the PIN again and to confirm; while it runs the row says until when, and a row ends it.
       var paused = Number(s.pausedUntil) > now && Number(s.pausedUntil) - now <= YTG.PAUSE_MS + 5 * 60 * 1000;
       rows.push({ id: 'pause', title: 'Pause all blocks', icon: 'SLOW_MOTION_VIDEO', box: box(paused),
@@ -613,8 +613,14 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
     items.push({ qr: YTG.SUPPORT_QR });
     return items;
   };
+  // The one place the social addresses live (placeholders until the real accounts exist).
+  YTG.SOCIAL_LINKS = [{ name: 'X', address: 'x.com/guardiantube' }, { name: 'Facebook', address: 'facebook.com/guardiantube' },
+    { name: 'Reddit', address: 'reddit.com/r/guardiantube' }];
   YTG.socialItems = function () {
-    return [{ text: 'Links coming soon' }, { text: 'Sample code only: nothing to scan yet' }, { qr: YTG.fakeQr(2) }];
+    var out = [], i;
+    for (i = 0; i < YTG.SOCIAL_LINKS.length; i++) out.push({ text: YTG.SOCIAL_LINKS[i].name + ': ' + YTG.SOCIAL_LINKS[i].address });
+    out.push({ text: 'These are placeholder addresses for the moment.' });
+    return out;
   };
 
   if (typeof window !== 'object' || !window.document || !window.ytGuardian) return;
@@ -1326,7 +1332,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
     if (id === 'menu-support' || id === 'menu-social') return later(function () {
       level = 2;
       run(id === 'menu-support' ? YTG.infoPopup('Support GuardianTube', 'Sponsoring is optional', YTG.supportItems(), 'yt-guardian-support')
-        : YTG.infoPopup('Social Media Links', 'Coming soon', YTG.socialItems(), 'yt-guardian-social'));
+        : YTG.infoPopup('Social Media Links', 'Placeholder links', YTG.socialItems(), 'yt-guardian-social'));
     });
     if (id.indexOf('menu-') === 0) return later(function () {
       drawMenu(id.slice(5), null, false);

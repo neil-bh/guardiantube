@@ -234,8 +234,8 @@ a.sp-card h3 { color: var(--accent-strong); }
 .tour { padding: 1.5rem; border-color: color-mix(in srgb, var(--accent) 30%, var(--edge)); background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 7%, var(--surface)), color-mix(in srgb, var(--keep) 5%, var(--surface))); }
 .tour-steps label { background: color-mix(in srgb, var(--surface) 80%, transparent); }
 .tvbox { filter: drop-shadow(0 10px 14px #0003); }
-.tvfig { padding: clamp(.8rem, 3vw, 1.7rem); border-radius: 20px; background: linear-gradient(145deg, #f4f7fd, #dbe3f3 70%, #cfd9ee); border: 1px solid #c5cfe4; box-shadow: 0 8px 24px #1a1f2e26, inset 0 1px 0 #fff; }
-.tvfig figcaption { color: #4a5368; }
+.tvfig { padding: clamp(.8rem, 3vw, 1.7rem); border-radius: 20px; background: transparent; border: 0; box-shadow: none; }
+.tvfig figcaption { color: var(--muted); }
 .tvbox { filter: drop-shadow(0 12px 14px #0000004d); }
 .tvscroll { overflow-x: auto; max-width: 100%; } .tvscroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
 .tvbox { min-width: 34rem; }

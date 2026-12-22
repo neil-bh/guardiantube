@@ -191,19 +191,21 @@ test('menu wording: one On/Off style, renamed rows, parent rows show child value
   assert.ok(main.some((r) => r.id === 'menu-social' && r.title === 'Social Media Links'));
 });
 
-test('the social screen says links are coming: no made-up address, one sample QR, no "Placeholder"', () => {
+test('the social screen lists exactly the three placeholder links as plain text, no QR', () => {
   const items = YTG.socialItems();
-  assert.equal(items[0].text, 'Links coming soon');
-  assert.equal(items.filter((i) => i.qr).length, 1);
-  assert.ok(!/placeholder|https?:\/\/|example/i.test(JSON.stringify(items)));
+  assert.deepEqual(items.slice(0, 3).map((i) => i.text), ['X: x.com/guardiantube', 'Facebook: facebook.com/guardiantube', 'Reddit: reddit.com/r/guardiantube']);
+  assert.equal(items.length, 4);
+  assert.equal(items.filter((i) => i.qr).length, 0);
+  assert.match(items[3].text, /placeholder/i);
+  const addrs = JSON.stringify(items).match(/[a-z]+\.com\/[a-z\/]+/g);
+  assert.deepEqual(addrs, ['x.com/guardiantube', 'facebook.com/guardiantube', 'reddit.com/r/guardiantube']);
   const rows = YTG.settingsRows({}, {}, true, 0);
-  assert.ok(!/placeholder/i.test(JSON.stringify(rows)));
   assert.equal(rows.find((r) => r.id === 'menu-support').subtitle, 'Sponsor page and QR code');
-  assert.equal(rows.find((r) => r.id === 'menu-social').subtitle, 'Links coming soon');
-  const popup = YTG.infoPopup('t', 's', YTG.socialItems());
+  assert.equal(rows.find((r) => r.id === 'menu-social').subtitle, 'X, Facebook and Reddit');
+  const popup = YTG.infoPopup('t', 's', items);
   const list = popup.openPopupAction.popup.overlaySectionRenderer.overlay.overlayTwoPanelRenderer.actionPanel.overlayPanelRenderer.content.overlayPanelItemListRenderer.items;
-  assert.equal(list.filter((i) => i.qrCodeRenderer).length, 1);
-  assert.equal(list.filter((i) => i.overlayMessageRenderer).length, list.length - 1);
+  assert.equal(list.filter((i) => i.qrCodeRenderer).length, 0);
+  assert.equal(list.filter((i) => i.overlayMessageRenderer).length, 4);
 });
 
 test('keypad: letters show lowercase until Shift or Caps is on; code mode stays capitals', () => {
