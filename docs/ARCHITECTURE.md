@@ -17,7 +17,7 @@ flowchart LR
   Q --> MOD["Reviewer<br/>/moderate (admin.mjs)"]
   MOD -- "block / don't block,<br/>reason + audit row" --> L[("D1 DB<br/>labels + audit")]
   L --> PUB["list.mjs<br/>manifest + rules-v1.json<br/>edge cache 10 min"]
-  PUB -- "GET /list/*, SHA-256 checked,<br/>last good list kept" --> TVS["Every TV with<br/>'Use the shared block list' on"]
+  PUB -- "GET /list/*, SHA-256 checked,<br/>last good list kept" --> TVS["Every TV with<br/>'Enable GuardianSupportBlock' on"]
   TV -. "encrypted blob<br/>/api/v1/backup" .-> BK[("D1 DB BACKUPS<br/>ciphertext only")]
   BK -. "restore code on another TV" .-> TV
   L --> SITE["Public pages and downloads<br/>/stats /data /list/export.*"]

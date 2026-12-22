@@ -5,8 +5,8 @@ brand colours in clients/tizen/brand.js. Supersampled 4x and reduced with LANCZO
 Usage: tools/make-icon.py [OUT.png] [SIZE] [KIND]
   KIND settings (default): a light teal shield with a dark check on a transparent background, for the dark Settings page.
        OUT '-' prints the data: address instead (paste it into ICON in clients/tizen/menu.js).
-  KIND launcher: SIZE x SIZE, the white shield with a teal check on the brand teal (the app's square icon).
-  KIND wide: 1920x1080 (SIZE ignored), the shield and the name on the brand teal (the app's 16:9 icon).
+  KIND launcher: SIZE x SIZE, a white shield with a play triangle on a teal gradient (the app's square icon).
+  KIND wide: 1920x1080 (SIZE ignored), the same square tile centred on the dark brand screen (the 16:9 icon the Samsung shows).
 tools/make-icon.py --all writes clients/tizen/assets/icon.png (1024) and icon_16b9.png, which tools/build-standalone packs."""
 import base64, io, json, os, subprocess, sys
 from PIL import Image, ImageDraw, ImageFont
@@ -52,25 +52,46 @@ def settings(size):
     mark(img, pad, pad, W - 2 * pad, rgb(BRAND['accentLight']) + (255,), rgb(BRAND['onAccent']) + (255,))
     return img.resize((size, size), Image.LANCZOS)
 
+def tile(W):
+    """The square app tile at W x W (already supersampled): a teal gradient, a pale-rimmed white shield, a teal play triangle."""
+    top, bot = rgb(BRAND['accentLight']), rgb(BRAND['accentStrong'])
+    grad = Image.new('RGBA', (1, W))
+    for y in range(W):
+        t = y / (W - 1.0)
+        c = tuple(int(top[i] * (1 - t) + bot[i] * t) for i in range(3)) + (255,)
+        grad.putpixel((0, y), c)
+    img = grad.resize((W, W))
+    box = W * 0.66
+    left = top_ = (W - box) / 2
+    k = box / 32.0
+    d = ImageDraw.Draw(img)
+    cx = cy = 16.0
+    def shield(scale, dy, fill):
+        pts = [(left + (cx + (x - cx) * scale) * k, top_ + (cy + dy + (y - cy) * scale) * k) for x, y in SHIELD]
+        d.polygon(pts, fill=fill)
+    shield(1.0, 0, rgb(BRAND['onAccent']) + (255,))      # a dark rim, for contrast on the pale teal
+    shield(0.92, 0, (255, 255, 255, 255))
+    shield(0.80, 0.2, rgb(BRAND['accent']) + (255,))      # the teal field
+    tri = [(12.2, 9.6), (12.2, 22.0), (22.6, 15.8)]       # the play triangle, centred in the field
+    d.polygon([(left + x * k, top_ + y * k) for x, y in tri], fill=(255, 255, 255, 255))
+    return img
+
+def rounded(img, radius):
+    m = Image.new('L', img.size, 0)
+    ImageDraw.Draw(m).rounded_rectangle([0, 0, img.size[0] - 1, img.size[1] - 1], radius=radius, fill=255)
+    out = Image.new('RGBA', img.size, (0, 0, 0, 0)); out.paste(img, (0, 0), m)
+    return out
+
 def launcher(size):
-    W = size * S
-    img = Image.new('RGBA', (W, W), rgb(BRAND['accent']) + (255,))
-    box = W * 0.58
-    mark(img, (W - box) / 2, (W - box) / 2, box, (255, 255, 255, 255), rgb(BRAND['accent']) + (255,))
-    return img.resize((size, size), Image.LANCZOS)
+    return tile(size * S).resize((size, size), Image.LANCZOS)
 
 def wide():
-    w, h = 1920 * 2, 1080 * 2   # drawn at 2x, then reduced
-    img = Image.new('RGBA', (w, h), rgb(BRAND['accent']) + (255,))
-    box = h * 0.46
-    font = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', int(h * 0.15))
-    text = 'GuardianTube'
-    tw = ImageDraw.Draw(img).textlength(text, font=font)
-    gap = h * 0.05
-    left = (w - (box + gap + tw)) / 2
-    top = (h - box) / 2
-    mark(img, left, top, box, (255, 255, 255, 255), rgb(BRAND['accent']) + (255,))
-    ImageDraw.Draw(img).text((left + box + gap, h / 2), text, font=font, fill=(255, 255, 255, 255), anchor='lm')
+    """The 16:9 icon the Samsung shows: a SQUARE tile (the same art) centred on the dark brand screen, so it reads as square."""
+    w, h = 1920 * 2, 1080 * 2
+    img = Image.new('RGBA', (w, h), rgb(BRAND['bg']) + (255,))
+    side = int(h * 0.88)
+    t = rounded(tile(side), side // 5)
+    img.paste(t, ((w - side) // 2, (h - side) // 2), t)
     return img.resize((1920, 1080), Image.LANCZOS)
 
 def save(img, path):

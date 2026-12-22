@@ -401,7 +401,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
     return detail ? 'On: ' + String(detail).charAt(0).toLowerCase() + String(detail).slice(1) : 'On';
   };
   YTG.onText = onText;
-  YTG.MENUS = { main: 'GuardianTube Settings', shared: 'GuardianSupportBlock',
+  YTG.MENUS = { main: 'GuardianTube Settings', shared: 'GuardianSupportBlock Settings',
     default: 'Default profile', own: 'This profile', pin: 'PIN and startup', backup: 'Backup and restore' };
   YTG.settingsRows = function (s, who, parent, now, menu) {
     var box = function (on) { return on ? 'on' : 'off'; };
@@ -411,7 +411,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
     var using = s.useShared !== false;
     if (menu === 'shared') {
       // One style for every status line: 'On: <detail>' or 'Off'.
-      rows.push({ id: 'useshared', title: 'Use the shared block list', icon: 'TAB_LIBRARY', box: box(using),
+      rows.push({ id: 'useshared', title: 'Enable GuardianSupportBlock', icon: 'TAB_LIBRARY', box: box(using),
         subtitle: using ? 'On: ' + YTG.listText(list) : 'Off' });
       if (s.poolOn) rows.push({ id: 'share', title: 'Share my blocks', subtitle: onText(s.share === true, s.shareNote), icon: 'SHARE', box: box(s.share === true) });
       if (s.poolOn) rows.push({ id: 'shareWords', title: 'Share word-hidden videos', icon: 'SHARE', box: box(s.shareWords === true),
@@ -447,7 +447,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
           subtitle: 'Only the Parent/Guardian profile can change these' });
       }
       if (parent) {
-        rows.push({ id: 'switchpin', title: 'PIN to switch to a looser profile', icon: 'LOCK', box: box(s.switchPin === true),
+        rows.push({ id: 'switchpin', title: 'PIN to switch to a less strict profile', icon: 'LOCK', box: box(s.switchPin === true),
           subtitle: s.switchPin !== true ? 'Off' : !s.hasPin ? 'Needs a PIN to be set' : 'On: the stricter rules stay until the PIN' });
       }
       rows.push({ id: 'startmsg', title: 'Show GT Welcome Message', icon: 'INFO', box: box(s.startMessage !== false) });
@@ -489,7 +489,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
         rows.push({ id: 'lock', title: 'Lock now', icon: 'LOCK',
           subtitle: s.unlockedUntil ? 'Unlocked until ' + YTG.clock(s.unlockedUntil) : undefined });
       }
-      rows.push(more('menu-shared', 'Enable: GuardianSupportBlock', 'TAB_LIBRARY', using ? 'On: ' + YTG.listText(list) : 'Off'));
+      rows.push(more('menu-shared', 'GuardianSupportBlock Settings', 'TAB_LIBRARY', using ? 'On: ' + YTG.listText(list) : 'Off'));
       rows.push(more(s.own ? 'menu-own' : 'menu-default', 'Content filters', 'SUBSCRIPTIONS',
         viewingLine(s)));
       rows.push(more('menu-pin', 'PIN and startup', 'LOCK', s.hasPin ? 'On: PIN set' : 'Off'));
@@ -606,9 +606,11 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
   YTG.shortAddress = function (url) { return String(url || '').replace(/^https?:\/\//, ''); };
   YTG.supportItems = function () {
     if (!YTG.SUPPORT_QR || !YTG.SPONSOR_URL) return [{ text: 'Sponsoring is optional. It never changes what your child can watch.' }];
-    var items = [{ text: 'Scan to open the GuardianTube Sponsor page' }, { qr: YTG.SUPPORT_QR }, { text: YTG.shortAddress(YTG.SPONSOR_URL) },
+    // The QR picture is drawn tall and covers whatever is listed after it, so it goes last: all text sits above it.
+    var items = [{ text: 'Scan to open the GuardianTube Sponsor page' }, { text: YTG.shortAddress(YTG.SPONSOR_URL) },
       { text: 'Sponsoring is optional. It never changes what your child can watch.' }];
     if (YTG.GUIDE_URL) items.push({ text: 'User guide: ' + YTG.shortAddress(YTG.GUIDE_URL) });
+    items.push({ qr: YTG.SUPPORT_QR });
     return items;
   };
   YTG.socialItems = function () {
@@ -1086,7 +1088,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
     var rows = YTG.settingsRows(s, identity(), parent(), Date.now(), name);
     var at = 0;
     rows.forEach(function (r, i) { if (r.id === id) at = i; });
-    // The main menu opens on 'Enable: GuardianSupportBlock', not 'Lock now', so a repeated OK cannot re-lock at once.
+    // The main menu opens on 'GuardianSupportBlock Settings', not 'Lock now', so a repeated OK cannot re-lock at once.
     if (!id && name === 'main') rows.forEach(function (r, i) { if (r.id === 'menu-shared') at = i; });
     var drawn = rows.map(function (r) {
       return { title: r.title, subtitle: r.subtitle, icon: r.icon, secondary: r.box ? BOX[r.box] : null,
@@ -1388,7 +1390,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
       var sp = device();
       sp.switchPin = s.switchPin !== true;
       save(sp);
-      toast(sp.switchPin ? 'On: a child who picks a looser profile keeps the stricter rules until the PIN.' : 'Off');
+      toast(sp.switchPin ? 'On: a child who picks a less strict profile keeps the stricter rules until the PIN.' : 'Off');
     } else if (id === 'startmsg') {
       var sm = device();
       sm.startMessage = s.startMessage === false;
@@ -1413,7 +1415,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
       { title: '4. Turn on backup', subtitle: 'Write down the code it shows', secondary: 'CHEVRON_RIGHT', command: { guide: 'backup' } },
       { title: '5. Use Lock now when you finish', subtitle: 'The Lock now row of GuardianTube Settings', command: {} },
       { title: '6. Lock the TV\'s own YouTube app', subtitle: 'And its browser: see the set-up guide on the website', command: {} },
-      { title: '7. Turn on PIN to switch to a looser profile', secondary: 'CHEVRON_RIGHT',
+      { title: '7. Turn on PIN to switch to a less strict profile', secondary: 'CHEVRON_RIGHT',
         subtitle: 'A child who picks your profile keeps their own rules until the PIN', command: { guide: 'pin' } },
       { title: 'Finished: hide this guide', command: { guide: 'done' } }];
   };
@@ -1421,7 +1423,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
     level = 2;
     run(YTG.popup('Finish setting up', 'New or reset install. A few short steps.', YTG.guideRows(), 1, false, 'yt-guardian-guide'));
   }
-  // ---- "PIN to switch to a looser profile": while the rules of the profile used before are still in force, a
+  // ---- "PIN to switch to a less strict profile": while the rules of the profile used before are still in force, a
   // label stays on screen saying so (drawn by us: a toast would be gone in seconds). ----
   var heldNode = null, heldShown = '';
   YTG.heldText = function (name) {

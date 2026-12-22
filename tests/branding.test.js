@@ -38,6 +38,7 @@ test('the Support screen shows the real code, the address and the optional-spons
   assert.ok(items.some((i) => i.text === YTG.shortAddress(config.SITE_URL) + '/sponsor/'));
   assert.ok(items.some((i) => i.text === 'Sponsoring is optional. It never changes what your child can watch.'));
   assert.ok(items.some((i) => i.text === 'User guide: ' + YTG.shortAddress(config.SITE_URL) + '/guide/'));
+  assert.ok(items[items.length - 1].qr, 'the QR is last so no text sits under its tall picture');
   assert.notEqual(items.find((i) => i.qr).qr, YTG.fakeQr(1));
   assert.ok(!/fakeQr/.test(read('clients/tizen/panel.js').split('YTG.supportItems = ')[1].split('YTG.socialItems')[0]));
 });

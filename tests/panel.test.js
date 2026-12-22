@@ -134,7 +134,7 @@ test('startup message row is on unless switched off', () => {
 test('GuardianSupportBlock: one menu row, and a submenu with its switches and the shared list', () => {
   const list = { channels: 1, videos: 4, checked: new Date(2026, 11, 16, 9, 5).getTime() };
   const row = YTG.settingsRows({ list }, 'a', false, 0).find((r) => r.id === 'menu-shared');
-  assert.deepEqual([row.title, row.box, row.subtitle], ['Enable: GuardianSupportBlock', 'more', 'On: 1 channel, 4 videos']);
+  assert.deepEqual([row.title, row.box, row.subtitle], ['GuardianSupportBlock Settings', 'more', 'On: 1 channel, 4 videos']);
   const rows = YTG.settingsRows({ list, poolOn: true, share: true, shareNote: 'Sent 10:00' }, 'a', false, 0, 'shared');
   assert.deepEqual(rows.map((r) => r.id), ['useshared', 'share', 'shareWords', 'check']);
   assert.equal(rows[0].subtitle, 'On: 1 channel, 4 videos');
@@ -174,7 +174,7 @@ test('unblocking your own block leaves no approval behind; a channel known two w
 test('menu wording: one On/Off style, renamed rows, parent rows show child values, support and social entries', () => {
   const sh = YTG.settingsRows({ list: { channels: 7, videos: 9 }, poolOn: true, share: true, shareNote: 'paused until 14:20 (service busy)', shareWords: true, wordLine: 'seen 213, sent 0, waiting 50' }, 'a', false, 0, 'shared');
   const by = (id) => sh.find((r) => r.id === id);
-  assert.equal(by('useshared').title, 'Use the shared block list');
+  assert.equal(by('useshared').title, 'Enable GuardianSupportBlock');
   assert.equal(by('useshared').subtitle, 'On: 7 channels, 9 videos');
   assert.equal(by('share').title, 'Share my blocks');
   assert.equal(by('share').subtitle, 'On: paused until 14:20 (service busy)');
@@ -549,7 +549,7 @@ test('a child profile\'s word row opens the list once the menus are unlocked; th
   assert.ok(!JSON.stringify(YTG.settingsRows({ hasPin: true, list: {}, backup: { supported: true } }, { type: 'CORE_ID' }, true, 0, 'backup')).includes('approvals'));
 });
 
-test('PIN to switch to a looser profile: on the TV the stricter rules stay, a label says so, and the PIN at the door lifts it', () => {
+test('PIN to switch to a less strict profile: on the TV the stricter rules stay, a label says so, and the PIN at the door lifts it', () => {
   const kid = YTG.sha256('kid-1');
   const stored = { 'yt-guardian-settings': JSON.stringify({ pin: '2597', switchPin: true, autoNames: { [kid]: 'Sam' }, categories: [], shorts: true, ageBand: 'teen',
     profiles: { [kid]: { categories: YTG.CATEGORIES.map((c) => c[0]), shorts: false, ageBand: 'young' } } }),
@@ -579,7 +579,7 @@ test('PIN to switch to a looser profile: on the TV the stricter rules stay, a la
   const offRow = YTG.settingsRows({ hasPin: true, list: {} }, { type: 'CORE_ID' }, true, 0, 'pin').find((r) => r.id === 'switchpin');
   assert.deepEqual([offRow.box, offRow.subtitle], ['off', 'Off'], 'off until a parent turns it on');
   const row = rows.find((r) => r.id === 'switchpin');
-  assert.deepEqual([row.title, row.box, row.subtitle], ['PIN to switch to a looser profile', 'on', 'On: the stricter rules stay until the PIN']);
+  assert.deepEqual([row.title, row.box, row.subtitle], ['PIN to switch to a less strict profile', 'on', 'On: the stricter rules stay until the PIN']);
   assert.equal(YTG.settingsRows({ hasPin: true, switchPin: false, list: {} }, { type: 'CORE_ID' }, true, 0, 'pin').find((r) => r.id === 'switchpin').subtitle, 'Off');
   assert.ok(!YTG.settingsRows({ hasPin: true, list: {} }, { type: 'X' }, false, 0, 'pin').some((r) => r.id === 'switchpin'), 'only the parent can turn it off');
 });
@@ -598,7 +598,7 @@ test('first words: a new install says the strictest rules apply; a child profile
   assert.ok(!kid.toasts().some((x) => /set a PIN and restore/.test(x)));
   const many = YTG.guideRows();
   assert.equal(many[4].subtitle, 'The Lock now row of GuardianTube Settings');
-  assert.deepEqual([many[6].title, many[6].subtitle, many[6].command.guide], ['7. Turn on PIN to switch to a looser profile', 'A child who picks your profile keeps their own rules until the PIN', 'pin']);
+  assert.deepEqual([many[6].title, many[6].subtitle, many[6].command.guide], ['7. Turn on PIN to switch to a less strict profile', 'A child who picks your profile keeps their own rules until the PIN', 'pin']);
   assert.equal(many[7].title, 'Finished: hide this guide');
 });
 
@@ -661,7 +661,7 @@ test('round 4: turning the profile guard on or off says what it does; page 1 has
   t.type('2597');
   t.cmd({ act: 'switchpin', from: 'pin' });
   assert.equal(t.device().switchPin, true);
-  assert.ok(t.toasts().some((x) => x.includes('On: a child who picks a looser profile keeps the stricter rules until the PIN.')));
+  assert.ok(t.toasts().some((x) => x.includes('On: a child who picks a less strict profile keeps the stricter rules until the PIN.')));
   t.cmd({ act: 'switchpin', from: 'pin' });
   assert.equal(t.device().switchPin, false);
   assert.ok(t.toasts().some((x) => /"Off"|Off/.test(x)));

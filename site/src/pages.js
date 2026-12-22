@@ -41,12 +41,12 @@ const LIMITS = [
 const limitsList = '<ol class="todo">' + LIMITS.map((l) => '<li><strong>' + l[0] + '</strong><span class="gap">' + l[1] + '</span><span class="do"><b>What to do:</b> ' + l[2] + '</span></li>').join('') + '</ol>' +
   '<p class="note">Menu names differ between Samsung models and years, and these steps have been checked on one TV only. If your TV words them differently, look for "Lock" in the Apps settings.</p>';
 
-const TVS = [['tv-settings.webp', 'The GuardianTube settings menu on a TV: Enable: GuardianSupportBlock, Content filters, PIN and startup, Backup and restore and more rows.'],
-  ['tv-sharing.webp', 'The GuardianSupportBlock menu on a TV: Use the shared block list is ticked; Share my blocks and Share word-hidden videos are not.'],
+const TVS = [['tv-settings.webp', 'The GuardianTube settings menu on a TV: GuardianSupportBlock Settings, Content filters, PIN and startup, Backup and restore and more rows.'],
+  ['tv-sharing.webp', 'The GuardianSupportBlock menu on a TV: Enable GuardianSupportBlock is ticked; Share my blocks and Share word-hidden videos are not.'],
   ['tv-words.webp', 'The Blocked words menu on a TV: Add a word or phrase, and Review and remove words.']];
 const tour = () => {
   const steps = [['Open the parent menu', 'On the remote press Up, Up, Down, Down, Left, Right, Left, Right, then your PIN. The shared list sits among your own controls, such as Content filters.'],
-    ['The shared list switches', 'Use the shared block list is on from first start and can be switched off. Share my blocks and Share word-hidden videos are off until you turn them on.'],
+    ['The shared list switches', 'Enable GuardianSupportBlock is on from first start and can be switched off. Share my blocks and Share word-hidden videos are off until you turn them on.'],
     ['Keep your own rules', 'Blocked words and channels are yours and work without the shared list. A blocked word is never sent: for a word hit the TV sends only a video ID, and only if you allow it.']];
   return '<div class="tour">' + steps.map((s, i) => '<input type="radio" name="tour" id="tour' + (i + 1) + '" class="sr"' + (i === 0 ? ' checked' : '') + ' aria-label="Show screen ' + (i + 1) + ': ' + s[0] + '">').join('') +
     '<ol class="tour-steps">' + steps.map((s, i) => '<li><label for="tour' + (i + 1) + '"><span class="num" aria-hidden="true">' + (i + 1) + '</span><span><strong>' + s[0] + '</strong><span class="why">' + s[1] + '</span></span></label></li>').join('') + '</ol>' +
@@ -128,7 +128,7 @@ pages.push({ path: '/guide', title: 'User guide', desc: 'Using GuardianTube day 
     '<h2 id="blocking">Blocking as you go</h2><p>Hold OK on any video to open a small menu with <strong>Block</strong> for its channel and <strong>Block a word</strong>. Both ask for the PIN. This is how most of your blocking will happen.</p>' +
     '<p>In the parent menu: <strong>Content filters</strong> holds the <strong>Age preset</strong>, <strong>Categories to block</strong>, <strong>Blocked words</strong>, <strong>Blocked channels</strong> and <strong>Enable Shorts</strong>. ' +
     '<strong>PIN and startup</strong> holds <strong>Stay unlocked for</strong>: the menus stay open that long after the PIN is entered, so choose a short time. ' +
-    '<strong>Enable: GuardianSupportBlock</strong> holds <strong>Use the shared block list</strong>, which is on from first start, and two optional switches that are off until you turn them on: <strong>Share my blocks</strong> and <strong>Share word-hidden videos</strong>. The words themselves are never sent in readable form.</p>' +
+    '<strong>GuardianSupportBlock Settings</strong> holds <strong>Enable GuardianSupportBlock</strong>, which is on from first start, and two optional switches that are off until you turn them on: <strong>Share my blocks</strong> and <strong>Share word-hidden videos</strong>. The words themselves are never sent in readable form.</p>' +
     '<h2 id="profiles">Your child\'s profile</h2><p>Add your child\'s profile on the TV\'s Who\'s watching screen, with their supervised Google account if they have one, and give that profile its own age preset. When you finish, choose <strong>Lock now</strong>, the top row of the GuardianTube menu, before you hand the remote back.</p>' +
     '<h2 id="limits">The lock-down checklist: what it does not stop, and what to do about each</h2><p>GuardianTube only works inside its own app, and its PIN is a speed bump. Go through these once.</p>' + limitsList +
     '<h2 id="child">What your child sees</h2><ul><li>A blocked channel or video is hidden from lists, or its tile is covered with the words "Blocked by GuardianTube".</li>' +

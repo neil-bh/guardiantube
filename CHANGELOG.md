@@ -13,7 +13,7 @@ GuardianTube is a parental filter for YouTube on Samsung Tizen TVs, with its own
   minutes). "Lock now", "Unlocked until HH:MM", timed "Pause all blocks" (15 minutes to 2 hours), a "Filter errors"
   count and a "Finish setting up" guide.
 - Profiles: a built-in Default profile, child profiles with their own blocks and rules, age presets (Under 9, 9 to
-  12, 13 and over), and Family Link awareness for Shorts. An optional PIN guard on switching to a looser profile
+  12, 13 and over), and Family Link awareness for Shorts. An optional PIN guard on switching to a less strict profile
   (off by default).
 - Blocked words per profile with an on-screen QWERTY keyboard; matching sees through accents, look-alike letters,
   digit swaps and split letters. Starter words for child profiles.
