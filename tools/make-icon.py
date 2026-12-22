@@ -6,7 +6,7 @@ Usage: tools/make-icon.py [OUT.png] [SIZE] [KIND]
   KIND settings (default): a light teal shield with a dark check on a transparent background, for the dark Settings page.
        OUT '-' prints the data: address instead (paste it into ICON in clients/tizen/menu.js).
   KIND launcher: SIZE x SIZE, a white shield with a play triangle on a teal gradient (the app's square icon).
-  KIND wide: 1920x1080 (SIZE ignored), the same square tile centred on the dark brand screen (the 16:9 icon the Samsung shows).
+  KIND wide: 1920x1080 (SIZE ignored), the full-bleed 16:9 oblong tile (gradient edge to edge, shield centred) the Samsung shows.
 tools/make-icon.py --all writes clients/tizen/assets/icon.png (1024) and icon_16b9.png, which tools/build-standalone packs."""
 import base64, io, json, os, subprocess, sys
 from PIL import Image, ImageDraw, ImageFont
@@ -52,17 +52,19 @@ def settings(size):
     mark(img, pad, pad, W - 2 * pad, rgb(BRAND['accentLight']) + (255,), rgb(BRAND['onAccent']) + (255,))
     return img.resize((size, size), Image.LANCZOS)
 
-def tile(W):
-    """The square app tile at W x W (already supersampled): a teal gradient, a pale-rimmed white shield, a teal play triangle."""
+def tile(W, H=None, frac=0.66):
+    """The app tile at W x H (H defaults to W; already supersampled): a teal gradient filling the whole canvas, and a
+    pale-rimmed white shield with a teal play triangle centred in it, `frac` of the shorter side wide."""
+    H = H or W
     top, bot = rgb(BRAND['accentLight']), rgb(BRAND['accentStrong'])
-    grad = Image.new('RGBA', (1, W))
-    for y in range(W):
-        t = y / (W - 1.0)
+    grad = Image.new('RGBA', (1, H))
+    for y in range(H):
+        t = y / (H - 1.0)
         c = tuple(int(top[i] * (1 - t) + bot[i] * t) for i in range(3)) + (255,)
         grad.putpixel((0, y), c)
-    img = grad.resize((W, W))
-    box = W * 0.66
-    left = top_ = (W - box) / 2
+    img = grad.resize((W, H))
+    box = min(W, H) * frac
+    left, top_ = (W - box) / 2, (H - box) / 2
     k = box / 32.0
     d = ImageDraw.Draw(img)
     cx = cy = 16.0
@@ -86,13 +88,8 @@ def launcher(size):
     return tile(size * S).resize((size, size), Image.LANCZOS)
 
 def wide():
-    """The 16:9 icon the Samsung shows: a SQUARE tile (the same art) centred on the dark brand screen, so it reads as square."""
-    w, h = 1920 * 2, 1080 * 2
-    img = Image.new('RGBA', (w, h), rgb(BRAND['bg']) + (255,))
-    side = int(h * 0.88)
-    t = rounded(tile(side), side // 5)
-    img.paste(t, ((w - side) // 2, (h - side) // 2), t)
-    return img.resize((1920, 1080), Image.LANCZOS)
+    """The 16:9 icon the Samsung shows (an oblong tile): full-bleed brand gradient edge to edge, the shield centred, no inner square."""
+    return tile(1920 * 2, 1080 * 2, 0.74).resize((1920, 1080), Image.LANCZOS)
 
 def save(img, path):
     buf = io.BytesIO(); img.save(buf, 'PNG', optimize=True)
