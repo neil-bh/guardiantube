@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-only
+# build — dist/userScript.js = Guardian core + hook, then TizenTube's released script, unmodified and pinned.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+if [ -f family.json ]; then
+  node -e 'const p = JSON.parse(require("fs").readFileSync("family.json", "utf8")).pin; process.exit(p === undefined || /^[0-9UDLR]{4,8}$/.test(String(p)) ? 0 : 1)' \
+    || { echo "build: family.json: pin must be 4 to 8 characters of 0-9 and U D L R (or left out, to choose it on the TV)" >&2; exit 1; }
+  node -e 'process.exit(JSON.parse(require("fs").readFileSync("family.json", "utf8")).pin === undefined ? 0 : 1)' \
+    || echo "build: WARNING: family.json has a plain pin: anyone who can fetch the bundle can read it. Leave it out and set the PIN on the TV." >&2
+fi
+read -r version sha < clients/tizen/tizentube.pin
+mkdir -p dist/cache
+src="dist/cache/tizentube-$version.js"
+[ -f "$src" ] || curl -fsSL "https://cdn.jsdelivr.net/npm/@foxreis/tizentube@$version/dist/userScript.js" -o "$src"
+echo "$sha  $src" | sha256sum -c --quiet || { echo "build: TizenTube $version does not match its pinned checksum" >&2; exit 1; }
+{
+  echo "/* GuardianTube + TizenTube $version (https://github.com/reisxd/TizenTube). GPL-3.0-only. */"
+  # family.json (git-ignored) holds this family's own mode and channel lists; it is built into the app.
+  if [ -f family.json ]; then node -e 'console.log("var YTG_FAMILY = " + JSON.stringify(JSON.parse(require("fs").readFileSync("family.json", "utf8"))) + ";")'; fi
+  echo "var YTG_VERSION = '$(cat VERSION)';"
+  # pool.url (one line, https) is the community pool's address: with it the app shares blocks (if a parent allows) and downloads the pool's list.
+  if [ -f pool.url ]; then node -e 'const u = require("fs").readFileSync("pool.url", "utf8").trim(); if (!/^https:\/\/[\w.-]+(\/[\w.\/-]*)?$/.test(u)) { console.error("build: pool.url must be an https URL"); process.exit(1); } console.log("var YTG_POOL = " + JSON.stringify(u.replace(/\/$/, "")) + ";")'; fi
+  # The Sponsor page code on the Support screen: made here from the site address in site/src/config.js, so the TV draws it
+  # from the bundle and never asks the network for it (tools/qr.js).
+  for f in core/rules.js core/youtube-tv.js clients/tizen/brand.js clients/tizen/loader.js clients/tizen/menu.js clients/tizen/pool.js clients/tizen/purecrypto.js clients/tizen/backup.js clients/tizen/hook.js clients/tizen/shortsmenu.js clients/tizen/panel.js; do cat "$f"; done
+  node tools/support-qr.js
+  echo ";"
+  cat "$src"
+  echo ";"
+  # Last, so it sees what TizenTube adds to each response.
+  cat clients/tizen/after.js
+} > dist/userScript.js
+node --check dist/userScript.js
+[ -f pool.url ] || echo "build: no pool.url: the shared list, sharing and backup are not in this build (docs/DEVELOPMENT.md)"
+[ -f family.json ] || echo "build: no family.json: nothing is blocked until a parent sets it up on the TV"
+echo "build: dist/userScript.js ($(wc -c < dist/userScript.js) bytes, TizenTube $version)"

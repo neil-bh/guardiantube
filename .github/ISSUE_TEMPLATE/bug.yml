@@ -1,0 +1,38 @@
+name: Bug report
+description: Something in the TV app, the service or the tools does not work as documented.
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Do not include a child's name or age, your family's settings, your PIN, restore code,
+        install ID or any token. Security problems go through SECURITY.md, not here.
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part
+      options: [TV app, Other platform client, Build or tools, Documentation]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The app version is on the Support screen in the TV menu; the service version is in /api/v1/status.
+  - type: input
+    id: tv
+    attributes:
+      label: TV model and Tizen version (TV app only)
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected, and what happened
+    validations:
+      required: true

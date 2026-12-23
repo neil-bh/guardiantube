@@ -1,0 +1,37 @@
+#!/usr/bin/env node
+// SPDX-License-Identifier: GPL-3.0-only
+// family-import FILE [--block] — add every channel ID found in FILE to family.json (approved, or blocked).
+// FILE can be Google Takeout's subscriptions.csv, a text list or channel URLs with /channel/UC… in them.
+// Only adds: nothing already in family.json is removed, except that a channel leaves the opposite list.
+const fs = require('node:fs');
+
+function merge(family, text, list) {
+  const found = [...new Set(text.match(/(?<![0-9A-Za-z_-])UC[0-9A-Za-z_-]{22}(?![0-9A-Za-z_-])/g) || [])];
+  const other = list === 'allow' ? 'block' : 'allow';
+  const before = family[list] || [];
+  const next = { ...family, mode: family.mode || (list === 'allow' ? 'approved' : 'blocklist') };
+  next[list] = [...new Set([...before, ...found])];
+  next[other] = (family[other] || []).filter((id) => !found.includes(id));
+  return { family: next, found: found.length, added: next[list].length - before.length };
+}
+
+if (require.main === module) {
+  const args = process.argv.slice(2);
+  const file = args.find((a) => a !== '--block');
+  if (!file) {
+    console.error('usage: tools/family-import FILE [--block]');
+    process.exit(2);
+  }
+  const target = process.env.FAMILY_FILE || require('node:path').join(__dirname, '..', 'family.json');
+  const family = fs.existsSync(target) ? JSON.parse(fs.readFileSync(target, 'utf8')) : {};
+  const list = args.includes('--block') ? 'block' : 'allow';
+  const result = merge(family, fs.readFileSync(file, 'utf8'), list);
+  if (!result.found) {
+    console.error('family-import: no channel IDs in ' + file + '; nothing changed');
+    process.exit(1);
+  }
+  fs.writeFileSync(target, JSON.stringify(result.family, null, 2) + '\n', { mode: 0o600 });
+  console.log(`family-import: ${result.found} IDs in file, ${result.added} new in "${list}" (mode ${result.family.mode}). Rebuild the app.`);
+} else {
+  module.exports = merge;
+}

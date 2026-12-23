@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-only
+# check — the fast gate (custom profile): syntax of this project's OWN scripts, then its hard invariants.
+# There is no stock linter or test runner here, so the gate is whatever must always hold in this project.
+# Each invariant is one small block that prints "FAIL <what>: <where>" and sets fail=1. Prove each one can
+# fail (plant the thing it forbids once and see exit 1) before trusting it.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+git rev-parse --is-inside-work-tree >/dev/null 2>&1 || { echo "check: the gate needs a git checkout: run \`git init\` first; invariants 3c, 6 and 7 read git's file list"; exit 1; }
+start=$(date +%s); fail=0; n=0
+
+# 1. Syntax of our own scripts. Helper worktrees, other people's clones and built output are skipped:
+#    add their folders to the prune list (and to .gitignore).
+while IFS= read -r -d '' f; do
+  n=$((n + 1))
+  case "$(head -c 64 "$f" | head -1)" in
+    '#!'*python*) python3 -c 'import ast,sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f" 2>/dev/null || { echo "FAIL python syntax: $f"; fail=1; } ;;
+    '#!'*sh*)     bash -n "$f" 2>/dev/null || { echo "FAIL shell syntax: $f"; fail=1; } ;;
+    *) case "$f" in
+         *.py)   python3 -c 'import ast,sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f" 2>/dev/null || { echo "FAIL python syntax: $f"; fail=1; } ;;
+         *.sh)   bash -n "$f" 2>/dev/null || { echo "FAIL shell syntax: $f"; fail=1; } ;;
+         *.json) python3 -m json.tool "$f" >/dev/null 2>&1 || { echo "FAIL json: $f"; fail=1; } ;;
+         *) n=$((n - 1)) ;;
+       esac ;;
+  esac
+done < <(find . \( -path ./.git -o -path ./.claude/worktrees -o -name node_modules -o -name __pycache__ -o -name .venv \) -prune \
+          -o -type f \( -name '*.py' -o -name '*.sh' -o -name '*.json' -o -path './tools/*' -o -path './bin/*' \) -print0)
+
+# 2. Hard invariants: the things that must never be true, or must always be true, in this project (the numbered
+#    blocks below). Add one here when a rule matters enough to be checked on every change.
+while IFS= read -r -d '' f; do
+  git check-ignore -q "$f" 2>/dev/null && continue   # ignored files (a local .env, a venv's certificates) never reach git
+  echo "FAIL secret-looking file in the tree: $f"; fail=1
+done < <(find . \( -path ./.git -o -path ./.claude/worktrees -o -name node_modules -o -name .venv \) -prune -o -type f \( -name '*.pem' -o -name '*.key' -o -name 'id_rsa' -o -name 'id_ed25519' \) -print0)
+
+# 3. Tests. Their output is kept and shown when they fail, so a CI log says which test broke.
+tlog="$(mktemp)"
+if ! node --test tests/*.test.js >"$tlog" 2>&1; then
+  echo "FAIL tests: node --test tests/*.test.js; the last of its output:"; tail -n 60 "$tlog"; fail=1
+fi
+rm -f "$tlog"
+
+# 3b. TV code stays ES5 (the TV's engine is old and nothing transpiles it): no arrow functions, let/const,
+#     template literals or classes in clients/tizen/*.js and core/*.js. Comment-only lines and a trailing "// ..."
+#     comment are ignored; a line that must break the rule on purpose carries "es5-ok".
+for f in clients/tizen/*.js core/*.js; do
+  [ -f "$f" ] || continue
+  hits="$(grep -nvE '^[[:space:]]*(//|\*|/\*)' "$f" | grep -v 'es5-ok' \
+    | perl -pe 's{\s//\s.*$}{}' \
+    | grep -E '=>|(^[0-9]+:|[;{(,])[[:space:]]*(let|const)[[:space:]]+[A-Za-z_$\[{]|`|(^[0-9]+:|[;{}])[[:space:]]*class[[:space:]]+[A-Za-z_$]' || true)"
+  [ -z "$hits" ] || { echo "FAIL ES5 (no =>, let/const, template literals or class): $f"; echo "$hits" | head -3; fail=1; }
+done
+
+# 3c. Private material never goes in a tracked file. Files git would track = tracked + untracked-not-ignored.
+#     (/home/owner/ is the TV's own path and is allowed.) Generic patterns (a /home/<user>/ path, a *.ts.net name) are always checked. Names that must never appear (a
+#     tailnet, host or person) are one extended regex per line in a file OUTSIDE the repository, so no private
+#     literal lives here: ${GT_PRIVATE_PATTERNS:-$HOME/.config/yt-guardian-private-patterns}. Absent file: generic only.
+private='/home/[a-z][a-z0-9_-]*/|[a-z0-9-]+\.ts\.net'
+pf="${GT_PRIVATE_PATTERNS:-$HOME/.config/yt-guardian-private-patterns}"
+[ -f "$pf" ] && private="$private|$(grep -v '^[[:space:]]*\(#\|$\)' "$pf" | paste -sd'|')"
+while IFS= read -r f; do
+  case "$f" in tools/check) continue ;; esac
+  [ -f "$f" ] || continue
+  grep -IE "$private" "$f" 2>/dev/null | grep -v '/home/owner/' | grep -q . && { echo "FAIL private hostname, home path or name in a file git would track: $f"; fail=1; }
+done < <(git ls-files --cached --others --exclude-standard)
+
+# 4. The channel database obeys its own rules (nothing unreviewed or unevidenced gets published).
+tools/data-build --check >/dev/null || { echo "FAIL data: run tools/data-build --check"; fail=1; }
+# 5. Family settings (PIN, channel lists) never reach git.
+git check-ignore -q family.json || { echo "FAIL family.json is not ignored"; fail=1; }
+
+# 6. Every source file carries an SPDX licence line (first lines of the file). A miss is a failure.
+while IFS= read -r f; do
+  case "$f" in *.md|*.json|*.sql|*.pin|*.png|*.webp|*.txt|*.toml|*/LICENSE) continue ;; esac
+  head -n 8 "$f" 2>/dev/null | grep -q 'SPDX-License-Identifier' || { echo "FAIL no SPDX-License-Identifier line: $f"; fail=1; }
+done < <(git ls-files --cached --others --exclude-standard -- core clients/tizen tools tests)
+
+# 7. Nothing git would track mentions the owner's git-ignored working files (plans, reviews, reports, STATUS,
+#    DECISIONS, learnings, session-start): a reader of the public tree cannot open them.
+ignored_refs='docs/(plans|reviews|reports)/|docs/(STATUS|DECISIONS|learnings)\.md|tools/session-start'
+while IFS= read -r f; do
+  case "$f" in .gitignore|tools/check) continue ;; esac
+  [ -f "$f" ] || continue
+  grep -IEq "$ignored_refs" "$f" 2>/dev/null && { echo "FAIL mentions a git-ignored working file (docs/plans, reviews, reports, STATUS, DECISIONS, learnings, tools/session-start): $f"; fail=1; }
+done < <(git ls-files --cached --others --exclude-standard)
+
+[ "$fail" -eq 0 ] || { echo "check: FAIL"; exit 1; }
+command -v baseline-gate-stamp >/dev/null && baseline-gate-stamp write  # lets the Stop hook know the gate passed on this tree
+echo "check: PASS ($n file(s)) in $(( $(date +%s) - start ))s"

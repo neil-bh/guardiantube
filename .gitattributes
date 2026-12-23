@@ -1,0 +1,4 @@
+# Scripts must keep LF line endings in every checkout. With core.autocrlf=true a helper's worktree would
+# otherwise get "python3\r" in the shebang and the gate would die there (rc 127).
+tools/* text eol=lf
+*.sh text eol=lf

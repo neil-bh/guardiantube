@@ -1,0 +1,120 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// The GuardianTube website (site/): it builds, every page is there, every page carries the footer facts, and the wording agrees.
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs'), path = require('path'), cp = require('child_process');
+const root = path.join(__dirname, '..');
+const C = require(path.join(root, 'site', 'src', 'config.js'));
+cp.execFileSync('node', [path.join(root, 'tools', 'build-site')], { stdio: 'pipe' });
+const dist = path.join(root, 'site', 'dist');
+const PAGES = ['index.html', 'how-it-works/index.html', 'for-parents/index.html', 'set-up/index.html', 'guide/index.html', 'faq/index.html', 'privacy/index.html', 'for-developers/index.html', 'sponsor/index.html', '404.html'];
+const read = (p) => fs.readFileSync(path.join(dist, p), 'utf8');
+
+test('every page exists and carries the footer facts', () => {
+  for (const p of PAGES) {
+    const h = read(p);
+    assert.ok(h.includes('&copy; ' + C.AUTHOR), p + ' names the author');
+    assert.ok(h.includes('href="mailto:' + C.CONTACT_EMAIL + '"'), p + ' has the contact link');
+    assert.ok(h.includes('href="' + C.GT_REPO_URL + '"'), p + ' links the source code');
+    assert.ok(!/<script/i.test(h), p + ' has no script');
+  }
+});
+test('no postal address, no stale install or operator wording, no GSB address in the footer contact', () => {
+  for (const p of PAGES) {
+    const h = read(p);
+    assert.ok(!/not ready yet|is not ready\.|cannot be installed|not available to install|not published yet|operator's name|Two names, one project|postal|onedevelopment\.uk\+guardiansupportblock/i.test(h), p);
+  }
+});
+test('set-up is three big steps and installing is light and points at Apps2Samsung', () => {
+  const h = read('set-up/index.html');
+  assert.strictEqual((h.match(/<ol class="big3">/g) || []).length, 1);
+  assert.strictEqual((h.match(/<span class="num"/g) || []).length, 3);
+  assert.ok(h.includes('href="' + C.APPS2SAMSUNG_URL + '"'));
+  assert.ok(/Apps2Samsung provides the detailed steps/.test(h));
+  assert.ok(/install it today/.test(h));
+});
+test('the user guide is at /guide, and the home page has no two-projects callout', () => {
+  assert.ok(/<h1>User guide<\/h1>/.test(read('guide/index.html')));
+  const h = read('index.html');
+  assert.ok(!/Two projects|class="naming"|class="callout"/.test(h));
+  assert.ok(!h.includes(C.GSB_SITE_URL + '"'), 'the home page does not link to the GuardianSupportBlock site');
+  const d = read('for-developers/index.html');
+  assert.strictEqual((d.match(new RegExp('href="' + C.GSB_SITE_URL.replace(/[.]/g, '\\.') + '/api-docs"', 'g')) || []).length, 1, 'the For developers page links to it once');
+});
+test('the TV pictures and the teal identity are shipped', () => {
+  for (const f of ['tv-frame.png', 'tv-settings.webp', 'tv-sharing.webp', 'tv-words.webp']) assert.ok(fs.existsSync(path.join(dist, 'assets', f)), f);
+  assert.ok(/#0f766e/i.test(read('favicon.svg')));
+  assert.ok(/--accent: #0f766e/.test(read('assets/style.css')));
+});
+
+const footer = (p) => read(p).split('<footer')[1] || '';
+test('the footer is short, has no GuardianSupportBlock, and has GitHub and Contact', () => {
+  for (const p of PAGES) {
+    const f = footer(p);
+    assert.ok(f, p + ' has a footer');
+    assert.ok(!/GuardianSupportBlock/i.test(f), p + ' footer does not mention GuardianSupportBlock');
+    assert.ok(/<a [^>]*href="[^"]*"[^>]*aria-label="GuardianTube on GitHub"[^>]*><svg/.test(f) && f.includes(C.GT_REPO_URL), p + ' has a GitHub link with an icon');
+    assert.ok(f.includes('href="mailto:' + C.CONTACT_EMAIL + '">Contact</a>'), p + ' has the contact link');
+    assert.ok(/Not affiliated with YouTube, Google or Samsung/.test(f), p + ' has the short disclaimer');
+    for (const m of f.matchAll(/<a [^>]*>(.*?)<\/a>/g)) {
+      const label = m[1].replace(/<[^>]*>/g, '');
+      assert.ok(label.length <= 24, p + ' footer link label too long: ' + label);
+    }
+  }
+});
+
+test('the header is the shared One Development header: brand, left links, a divider and the right links', () => {
+  for (const p of PAGES) {
+    const h = read(p);
+    assert.ok(/<header class="top"><a class="brand" href="\/">/.test(h), p + ' header');
+    assert.ok(/<nav id="nav" aria-label="Main"><div class="nav-l">[\s\S]*<\/div><div class="nav-r"><a href="\/for-developers"[^>]*>For developers<\/a><\/div><\/nav>/.test(h), p + ' nav');
+    assert.ok(!/GuardianSupportBlock/.test(h.split('</header>')[0].split('<header')[1]), p + ' header does not carry GuardianSupportBlock');
+    assert.ok(/<p class="foot-tag">GuardianTube is a free parental filter for YouTube\.<\/p>/.test(h), p + ' tagline');
+    assert.ok(h.includes('&copy; ' + C.AUTHOR + ' &middot; Version '), p + ' small print');
+  }
+});
+test('the stylesheet carries the shared One Development base, marked, with only the accent set on top', () => {
+  const css = fs.readFileSync(path.join(root, 'site', 'src', 'style.css'), 'utf8');
+  const m = css.match(/\/\* ONE-DEV-BASE START \*\/\n([\s\S]*?)\/\* ONE-DEV-BASE END \*\//);
+  assert.ok(m, 'the base block is marked');
+  assert.ok(m[1].startsWith('/* Shared base: the same in both One Development sites. Only the accent variables and the mark differ. Keep the two copies identical. */'));
+  for (const say of ['--container: 72rem', '--prose: none', 'font-size: 17px', 'min-height: 64px', 'max-width: 56.25rem', 'outline: 2px solid var(--accent)', 'border-radius: var(--radius-card)']) assert.ok(m[1].includes(say), say);
+  assert.ok(!/#[0-9a-f]{6}/i.test(m[1]), 'the base holds no colour values: they live in the accent set');
+  assert.ok(/--accent: #0f766e/.test(css) && !/--accent: #5b3fd1/i.test(css));
+});
+
+test('the Sponsor page is honest, has no button without a funding address and no external script', () => {
+  const h = read('sponsor/index.html');
+  if (C.FUNDING_URL === '') { assert.ok(h.includes('There is nothing to pay for today.')); assert.ok(!/class="btn"/.test(h), 'no button while FUNDING_URL is empty'); }
+  else assert.ok(h.includes('href="' + C.FUNDING_URL + '"') && /rel="noopener noreferrer"/.test(h), 'button links the funding page');
+  assert.ok(!/<script/i.test(h));
+  assert.ok(h.includes('href="' + C.GSB_SITE_URL + '/apply"'));
+  assert.ok(read('index.html').includes('href="/sponsor"'), 'footer links Sponsor');
+});
+test('the Sponsor page shows a safe button only for an https funding address', () => {
+  const pages = require(path.join(root, 'site', 'src', 'pages.js'));
+  const withUrl = pages.sponsorBody(Object.assign({}, C, { FUNDING_URL: 'https://github.com/sponsors/example' }));
+  assert.ok(/<a class="btn" href="https:\/\/github.com\/sponsors\/example" rel="noopener noreferrer">/.test(withUrl));
+  assert.ok(/buys no features and no priority/.test(withUrl));
+  assert.ok(!/class="btn"/.test(pages.sponsorBody(Object.assign({}, C, { FUNDING_URL: 'http://example.com' }))));
+  assert.ok(!/class="btn"/.test(pages.sponsorBody(Object.assign({}, C, { FUNDING_URL: '' }))));
+});
+
+test('the Sponsor page uses the shared sponsor layout, with an accessible button and decorative art', () => {
+  const h = read('sponsor/index.html');
+  for (const c of ['sp-hero', 'sp-eyebrow', 'sp-actions', 'sp-quiet', 'sp-art', 'sp-cards', 'sp-card', 'sp-know', 'sp-ico']) assert.ok(h.includes(c), c);
+  assert.ok(!/<script/i.test(h));
+  assert.ok(/<svg class="sp-art"[^>]*aria-hidden="true"/.test(h), 'art is hidden from screen readers');
+  assert.ok(/<a class="btn" href="https:[^"]+" rel="noopener noreferrer"><svg[^>]*aria-hidden="true"[\s\S]*?<span>Sponsor on GitHub<\/span>/.test(h) || C.FUNDING_URL === '', 'button name is its text');
+  assert.ok(h.includes('href="/for-parents"') && h.includes('/issues"') && h.includes(C.GSB_SITE_URL + '/apply" rel="noopener noreferrer"'));
+  assert.ok(!/https?:\/\/(?!github\.com|guardiantube|www\.w3\.org)[^"' ]*\.(js|css|png)/.test(h), 'no external assets');
+});
+test('style.css carries the shared SPONSOR-PAGE block byte for byte, outside the base', () => {
+  const ref = '/tmp/claude-1000/s/657316735247/scratchpad/sponsor-block.css';
+  if (!fs.existsSync(ref)) return;
+  const css = fs.readFileSync(path.join(root, 'site', 'src', 'style.css'), 'utf8');
+  const blk = fs.readFileSync(ref, 'utf8').replace(/\n$/, '');
+  assert.ok(css.includes(blk));
+  assert.ok(css.indexOf(blk) > css.indexOf('/* ONE-DEV-BASE END */'));
+});

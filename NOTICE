@@ -1,0 +1,14 @@
+GuardianTube
+Copyright (C) GuardianTube contributors
+
+Licences by path
+  everything in this repository            GNU General Public Licence v3.0 only (GPL-3.0-only), see LICENSE
+  data/ (list format)        Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0)
+
+GuardianSupportBlock, the service and its published list, is a separate project with its own repository (AGPL-3.0-only, list CC BY-SA 4.0).
+
+The TV app is built on TizenTube (https://github.com/reisxd/TizenTube, GPL-3.0), downloaded at build time at a
+pinned version and checksum, and kept unmodified inside the bundle. See clients/tizen/tizentube.pin.
+
+GuardianTube is not affiliated with, endorsed by or sponsored by YouTube, Google, Samsung or TizenTube.
+YouTube is a trademark of Google LLC. Samsung and Tizen are trademarks of their owners.

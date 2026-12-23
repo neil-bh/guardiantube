@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-labelledby="t d">
+<title id="t">GuardianTube</title><desc id="d">A teal shield with a tick beside the name GuardianTube and the words Parental controls for YouTube. A row of video tiles on the right shows unsuitable ones fading out.</desc>
+<style>
+.glow{transform-origin:center;transform-box:fill-box;animation:pulse 7s ease-in-out infinite}
+.shield{transform-origin:center;transform-box:fill-box;animation:beat 7s ease-in-out infinite}
+.bad .t{animation:fade 7s ease-in-out infinite} .bad .gone{animation:show 7s ease-in-out infinite}
+.b1 .t,.b1 .gone{animation-delay:.5s} .b2 .t,.b2 .gone{animation-delay:1s}
+@keyframes pulse{0%,100%{opacity:.35;transform:scale(1)}50%{opacity:.7;transform:scale(1.12)}}
+@keyframes beat{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+@keyframes fade{0%,25%{opacity:1}45%,90%{opacity:0}100%{opacity:1}}
+@keyframes show{0%,25%{opacity:0}45%,90%{opacity:1}100%{opacity:0}}
+.gone{opacity:1} .bad .t{opacity:0}
+@media (prefers-reduced-motion:reduce){.glow,.shield,.bad .t,.bad .gone{animation:none}}
+</style>
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1f1e"/><stop offset="1" stop-color="#10312e"/></linearGradient></defs>
+<rect width="1280" height="320" fill="url(#g)"/>
+<circle class="glow" cx="170" cy="160" r="105" fill="#2dd4bf" opacity=".5"/>
+<g class="shield"><g transform="translate(64.39999999999999 54.39999999999999) scale(4.4)"><path class="" d="M24 11l11 4v8c0 7-4.8 12.6-11 15-6.2-2.4-11-8-11-15v-8z" fill="#2dd4bf"/><path d="M19 24l4 4 7-8" fill="none" stroke="#06312d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g></g>
+<text x="320" y="160" style="font-family:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:66px;font-weight:700" fill="#e6fffb">GuardianTube</text>
+<text x="324" y="212" style="font-family:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:28px" fill="#9fd0c9">Parental controls for YouTube</text>
+<g><rect x="905" y="84" width="76" height="72" rx="10" fill="#16403d" stroke="#2b6a64" stroke-width="2"/><path d="M935 106v28l22-14z" fill="#2dd4bf"/></g><g><rect x="905" y="172" width="76" height="72" rx="10" fill="#16403d" stroke="#2b6a64" stroke-width="2"/><path d="M935 194v28l22-14z" fill="#2dd4bf"/></g><g class="bad b2"><g class="t"><rect x="993" y="84" width="76" height="72" rx="10" fill="#16403d" stroke="#2b6a64" stroke-width="2"/><path d="M1023 106v28l22-14z" fill="#2b6a64"/></g><rect class="gone" x="993" y="84" width="76" height="72" rx="10" fill="none" stroke="#2dd4bf" stroke-width="2.5" stroke-dasharray="6 5"/><path class="gone" d="M1015 138L1047 102" stroke="#2dd4bf" stroke-width="4" stroke-linecap="round"/></g><g><rect x="993" y="172" width="76" height="72" rx="10" fill="#16403d" stroke="#2b6a64" stroke-width="2"/><path d="M1023 194v28l22-14z" fill="#2dd4bf"/></g><g><rect x="1081" y="84" width="76" height="72" rx="10" fill="#16403d" stroke="#2b6a64" stroke-width="2"/><path d="M1111 106v28l22-14z" fill="#2dd4bf"/></g><g class="bad b2"><g class="t"><rect x="1081" y="172" width="76" height="72" rx="10" fill="#16403d" stroke="#2b6a64" stroke-width="2"/><path d="M1111 194v28l22-14z" fill="#2b6a64"/></g><rect class="gone" x="1081" y="172" width="76" height="72" rx="10" fill="none" stroke="#2dd4bf" stroke-width="2.5" stroke-dasharray="6 5"/><path class="gone" d="M1103 226L1135 190" stroke="#2dd4bf" stroke-width="4" stroke-linecap="round"/></g><g><rect x="1169" y="84" width="76" height="72" rx="10" fill="#16403d" stroke="#2b6a64" stroke-width="2"/><path d="M1199 106v28l22-14z" fill="#2dd4bf"/></g><g class="bad b1"><g class="t"><rect x="1169" y="172" width="76" height="72" rx="10" fill="#16403d" stroke="#2b6a64" stroke-width="2"/><path d="M1199 194v28l22-14z" fill="#2b6a64"/></g><rect class="gone" x="1169" y="172" width="76" height="72" rx="10" fill="none" stroke="#2dd4bf" stroke-width="2.5" stroke-dasharray="6 5"/><path class="gone" d="M1191 226L1223 190" stroke="#2dd4bf" stroke-width="4" stroke-linecap="round"/></g>
+</svg>

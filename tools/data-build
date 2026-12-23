@@ -1,0 +1,159 @@
+#!/usr/bin/env node
+// SPDX-License-Identifier: GPL-3.0-only
+// data-build: validate the community channel list and write the files clients download.
+//   tools/data-build [--check] [--input <channels.json>] [--out <dir>]
+// Only 'approved' entries are published. The output depends on the input alone (no clock), so a rebuild
+// of the same list gives the same bytes.
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const root = path.join(__dirname, '..');
+const args = process.argv.slice(2);
+let input = path.join(root, 'data', 'channels.json');
+let out = path.join(root, 'dist', 'data');
+let checkOnly = false;
+for (let i = 0; i < args.length; i++) {
+  if (args[i] === '--check') checkOnly = true;
+  else if (args[i] === '--input' && args[i + 1]) input = args[++i];
+  else if (args[i] === '--out' && args[i + 1]) out = args[++i];
+  else fail(['usage: tools/data-build [--check] [--input <channels.json>] [--out <dir>]']);
+}
+
+function fail(messages) {
+  for (const m of messages) console.error('data-build: ' + m);
+  process.exit(1);
+}
+
+function readJson(file) {
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch (e) {
+    fail([`cannot read ${file}: ${e.message}`]);
+  }
+}
+
+const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+const isText = (v) => typeof v === 'string' && v.trim() !== '';
+// Rejects impossible dates such as 2026-02-30, which Date would silently roll over.
+const isDate = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
+  && !isNaN(Date.parse(v)) && new Date(v).toISOString().startsWith(v);
+const unknownKeys = (obj, known) => Object.keys(obj).filter((k) => !known.includes(k));
+
+const ENTRY_KEYS = ['id', 'name', 'handle', 'categories', 'action', 'confidence', 'reason', 'evidence', 'status', 'added', 'reviewed'];
+
+function validate(data, categories) {
+  const errors = [];
+  if (!isObject(data) || data.schema !== 1 || !Array.isArray(data.channels)) {
+    return ['the file must be {"schema":1,"channels":[...]}'];
+  }
+  for (const k of unknownKeys(data, ['schema', 'channels'])) errors.push(`unknown top-level field "${k}"`);
+
+  const ids = new Set();
+  const handles = new Set();
+  data.channels.forEach((c, i) => {
+    if (!isObject(c)) return errors.push(`channels[${i}]: not an object`);
+    const bad = (message) => errors.push(`channels[${i}] ${c.id || '(no id)'}: ${message}`);
+
+    for (const k of unknownKeys(c, ENTRY_KEYS)) bad(`unknown field "${k}"`);
+    if (typeof c.id !== 'string' || !/^UC[A-Za-z0-9_-]{22}$/.test(c.id)) bad('id must be "UC" followed by 22 characters');
+    else if (ids.has(c.id)) bad('duplicate channel id');
+    else ids.add(c.id);
+
+    if (!isText(c.name)) bad('name is required');
+    if (c.handle !== undefined) {
+      if (typeof c.handle !== 'string' || !/^@[^\s/?#@]{1,100}$/.test(c.handle)) bad('handle must look like "@name"');
+      else if (handles.has(c.handle.toLowerCase())) bad(`duplicate handle ${c.handle}`);
+      else handles.add(c.handle.toLowerCase());
+    }
+
+    if (!Array.isArray(c.categories) || c.categories.length === 0) bad('at least one category is required');
+    else {
+      for (const cat of c.categories) if (!categories.includes(cat)) bad(`unknown category "${cat}"`);
+      if (new Set(c.categories).size !== c.categories.length) bad('a category is listed twice');
+    }
+
+    if (!['block', 'warn'].includes(c.action)) bad('action must be "block" or "warn"');
+    if (!['low', 'medium', 'high'].includes(c.confidence)) bad('confidence must be "low", "medium" or "high"');
+    if (!['proposed', 'approved', 'removed'].includes(c.status)) bad('status must be "proposed", "approved" or "removed"');
+    if (!isText(c.reason)) bad('reason is required');
+    if (!isDate(c.added)) bad('added must be a date (YYYY-MM-DD)');
+    if (c.reviewed !== undefined && !isDate(c.reviewed)) bad('reviewed must be a date (YYYY-MM-DD)');
+    else if (isDate(c.reviewed) && isDate(c.added) && c.reviewed < c.added) bad('reviewed is earlier than added');
+
+    const videos = new Set();
+    if (!Array.isArray(c.evidence) || c.evidence.length === 0) bad('at least one evidence video is required');
+    else c.evidence.forEach((e, j) => {
+      if (!isObject(e)) return bad(`evidence[${j}] is not an object`);
+      for (const k of unknownKeys(e, ['videoId', 'note', 'seen'])) bad(`evidence[${j}] has unknown field "${k}"`);
+      if (typeof e.videoId !== 'string' || !/^[A-Za-z0-9_-]{11}$/.test(e.videoId)) bad(`evidence[${j}] videoId must be 11 characters`);
+      else if (videos.has(e.videoId)) bad(`evidence video ${e.videoId} is listed twice`);
+      else videos.add(e.videoId);
+      if (!isText(e.note)) bad(`evidence[${j}] note is required`);
+      if (!isDate(e.seen)) bad(`evidence[${j}] seen must be a date (YYYY-MM-DD)`);
+    });
+
+    if (c.status === 'approved' && c.action === 'block') {
+      if (c.confidence !== 'high') bad('an approved block needs confidence "high"');
+      if (c.reviewed === undefined) bad('an approved block needs a review date');
+      if (videos.size < 2) bad('an approved block needs at least 2 different evidence videos');
+    }
+  });
+  return errors;
+}
+
+const sha256 = (s) => crypto.createHash('sha256').update(s).digest('hex');
+
+// One CSV cell. A leading = + - @ would run as a formula in a spreadsheet, so it is defused.
+function cell(value) {
+  let s = String(value);
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return '"' + s.replace(/"/g, '""') + '"';
+}
+
+function build(data, categories) {
+  const approved = data.channels
+    .filter((c) => c.status === 'approved')
+    .sort((a, b) => (a.id < b.id ? -1 : 1));
+
+  const channels = {};
+  for (const c of approved) channels[c.id] = { categories: [...c.categories].sort(), action: c.action };
+
+  // The date is that of the newest approved entry, not today, to keep builds reproducible.
+  const newest = approved.map((c) => c.reviewed || c.added).sort().pop() || '1970-01-01';
+  const version = newest.replace(/-/g, '') + '-' + sha256(JSON.stringify(channels)).slice(0, 8);
+
+  const rules = JSON.stringify({ schema: 1, version, channels }) + '\n';
+  const manifest = JSON.stringify({ schema: 1, version, file: 'rules-v1.json', sha256: sha256(rules), bytes: Buffer.byteLength(rules) }) + '\n';
+
+  const files = { 'rules-v1.json': rules, 'manifest.json': manifest };
+  // Every category gets a file, even an empty one, so a removed channel never lingers in a stale list.
+  for (const cat of categories) {
+    files[`categories/${cat}.txt`] = approved.filter((c) => c.categories.includes(cat)).map((c) => c.id + '\n').join('');
+  }
+  const rows = [['id', 'name', 'handle', 'categories', 'action', 'confidence', 'reason', 'added', 'reviewed']];
+  for (const c of approved) {
+    rows.push([c.id, c.name, (c.handle || '').replace(/^@/, ''), [...c.categories].sort().join(' '), c.action, c.confidence, c.reason, c.added, c.reviewed || '']);
+  }
+  files['channels.csv'] = rows.map((r) => r.map(cell).join(',') + '\r\n').join('');
+  return { version, count: approved.length, files };
+}
+
+const categoryFile = readJson(path.join(root, 'data', 'categories.json'));
+const categories = Object.keys(categoryFile.categories);
+const data = readJson(input);
+const errors = validate(data, categories);
+if (errors.length) fail(errors);
+
+if (checkOnly) {
+  console.log(`data-build: OK (${data.channels.length} entries)`);
+} else {
+  const result = build(data, categories);
+  for (const [name, content] of Object.entries(result.files)) {
+    const file = path.join(out, name);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, content);
+  }
+  console.log(`data-build: ${result.count} approved channel(s), version ${result.version}, written to ${out}`);
+}

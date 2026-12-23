@@ -1,0 +1,68 @@
+#!/usr/bin/env node
+// SPDX-License-Identifier: GPL-3.0-only
+// channel-id: print "UCid  name" for each channel, for building an approved list.
+//   tools/channel-id <channel URL | @handle | UC id>...
+// Reads the public channel page over HTTPS, one request each. No sign-in, nothing about you is sent.
+'use strict';
+
+// The page address for what was typed, or null if it is not a YouTube channel.
+function channelUrl(arg) {
+  if (/^UC[A-Za-z0-9_-]{22}$/.test(arg)) return `https://www.youtube.com/channel/${arg}`;
+  if (/^@[^\s/?#@]+$/.test(arg)) return `https://www.youtube.com/@${encodeURIComponent(arg.slice(1))}`;
+  let url;
+  try {
+    url = new URL(/^https?:\/\//i.test(arg) ? arg : 'https://' + arg);
+  } catch {
+    return null;
+  }
+  if (!['youtube.com', 'www.youtube.com', 'm.youtube.com'].includes(url.hostname)) return null;
+  const match = url.pathname.match(/^\/(@[^/]+|(?:channel|c|user)\/[^/]+)/);
+  return match ? `https://www.youtube.com/${match[1]}` : null;
+}
+
+const decode = (s) => s.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (whole, e) => {
+  if (e[0] !== '#') return { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }[e.toLowerCase()];
+  return String.fromCodePoint(e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : Number(e.slice(1)));
+});
+
+// Uses the page's own canonical link: other "UC..." ids on the page belong to other channels.
+function parseChannelPage(html) {
+  const id = html.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/channel\/(UC[A-Za-z0-9_-]{22})"/);
+  const name = html.match(/<meta property="og:title" content="([^"]*)"/);
+  if (!id || !name) return null;
+  // Control characters are dropped so a channel name cannot send codes to the terminal.
+  return { id: id[1], name: decode(name[1]).replace(/[\u0000-\u001f\u007f-\u009f]/g, '') };
+}
+
+async function lookUp(arg) {
+  const url = channelUrl(arg);
+  if (!url) throw new Error('not a YouTube channel URL, @handle or UC id');
+  const response = await fetch(url, {
+    // SOCS=CAI is the "reject all" answer to the cookie notice, which otherwise replaces the page in the UK/EU.
+    headers: { 'User-Agent': 'Mozilla/5.0 (compatible; guardian-channel-id)', 'Accept-Language': 'en-GB', Cookie: 'SOCS=CAI' },
+    signal: AbortSignal.timeout(20000),
+  });
+  if (!response.ok) throw new Error(`YouTube answered HTTP ${response.status}`);
+  const channel = parseChannelPage(await response.text());
+  if (!channel) throw new Error('no channel id found on the page');
+  return channel;
+}
+
+async function main(args) {
+  if (args.length === 0) {
+    console.error('usage: tools/channel-id <channel URL | @handle | UC id>...');
+    process.exit(2);
+  }
+  for (const arg of args) {
+    try {
+      const { id, name } = await lookUp(arg);
+      console.log(`${id}  ${name}`);
+    } catch (e) {
+      console.error(`channel-id: ${arg}: ${e.message}`);
+      process.exitCode = 1;
+    }
+  }
+}
+
+if (require.main === module) main(process.argv.slice(2));
+else module.exports = { channelUrl, parseChannelPage };

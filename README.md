@@ -1,0 +1,85 @@
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.svg">
+  <img src="docs/images/banner.svg" alt="GuardianTube: a teal shield with a tick, and the words Parental controls for YouTube" width="880">
+</picture>
+
+**Parental controls for YouTube: block the channels, videos and words you choose, with a profile for each child.**
+
+**[Visit the GuardianTube website](https://guardiantube.onedev-uk.workers.dev/)**
+
+[Set up](https://guardiantube.onedev-uk.workers.dev/set-up) &nbsp;|&nbsp;
+[User guide](https://guardiantube.onedev-uk.workers.dev/guide) &nbsp;|&nbsp;
+[FAQ](https://guardiantube.onedev-uk.workers.dev/faq) &nbsp;|&nbsp;
+[Sponsor](https://guardiantube.onedev-uk.workers.dev/sponsor)
+
+</div>
+
+## What it does for your family
+
+| | |
+|---|---|
+| **Age settings** | Pick Under 9, 9 to 12 or 13 and over as a starting point. Each sets the shared-list categories and whether Shorts show. |
+| **A profile for each child** | Every child gets their own blocks and rules. |
+| **Your own blocks** | Hold OK on a video to block its channel, or add a word to hide every title that contains it. |
+| **A PIN you choose** | Only you can change the settings. The PIN is kept as a salted hash on the TV. |
+| **Shorts, your choice** | Show them or hide them, per profile. |
+| **An optional shared list** | Channels and videos that volunteers have reviewed. On by default, and you can switch it off, whole or by category. |
+
+**Privacy.** No account and no names. A blocked word is never sent in readable form: for a word hit, the TV sends only the 11-character video ID. A backup is encrypted on the TV.
+
+**An honest limit.** It is a strong speed bump, not a lock, and it works inside GuardianTube only. Keep a supervised Google account on, and see the lock-down checklist in the [user guide](https://guardiantube.onedev-uk.workers.dev/guide).
+
+## How it works
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/how-it-works-dark.svg">
+  <img src="docs/images/how-it-works.svg" alt="Three steps: YouTube on your TV, then the GuardianTube filter on the TV with your rules, profiles and PIN, then an optional shared list from GuardianSupportBlock, reviewed by volunteers" width="880">
+</picture>
+
+GuardianTube runs on the TV, on top of a pinned copy of [TizenTube](https://github.com/reisxd/TizenTube). The filter decides on the TV, so nothing about what your family watches is sent anywhere. The shared list comes from [GuardianSupportBlock](https://github.com/neil-bh/guardiansupportblock), a separate project.
+
+## On the TV
+
+<p align="center">
+  <img src="docs/images/tv-settings.webp" alt="The GuardianTube settings menu on a TV" width="32%">
+  <img src="docs/images/tv-words.webp" alt="The blocked words screen with the on-screen keyboard" width="32%">
+  <img src="docs/images/tv-sharing.webp" alt="The shared block list settings" width="32%">
+</p>
+
+## Get it
+
+Installing is a technical sideload on Samsung Tizen TVs. Installation steps are on the [Set up page](https://guardiantube.onedev-uk.workers.dev/set-up). It has been tested on one 2025 Samsung TV running Tizen 9; other models are untested.
+
+## For developers and contributors
+
+| Folder | What is in it |
+|---|---|
+| `core/` | The filter engine: shared, platform-neutral rules (ES5) |
+| `clients/tizen/` | The TV hook: parent panel, PIN, profiles, word filter, backup |
+| `site/` | The website (plain HTML and CSS, built by `tools/build-site`) |
+| `data/` | The offline list format |
+| `tools/` `tests/` `docs/` | Build scripts, tests and documentation |
+
+```sh
+tools/check                   # the gate: syntax, invariants, all tests
+node --test tests/*.test.js   # the tests alone
+tools/build                   # writes dist/userScript.js
+tools/build-standalone        # packages the .wgt for a TV
+```
+
+Needs Node 22.13 or newer, Python 3, `curl`, `sha256sum` and `zip`. Read next:
+[CONTRIBUTING.md](CONTRIBUTING.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md), [SECURITY.md](SECURITY.md) (reporting a vulnerability) and the [GuardianSupportBlock repository](https://github.com/neil-bh/guardiansupportblock) for the list service.
+
+Good first contributions: improving wording and translations, testing on other Tizen TVs, and helping to review entries for the shared list.
+
+## Contributing
+
+Help is welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md); please follow the [Code of Conduct](CODE_OF_CONDUCT.md). Questions go to [SUPPORT.md](SUPPORT.md), security reports to [SECURITY.md](SECURITY.md), and the issue forms cover bugs, ideas and new devices.
+
+## Licence
+
+GPL-3.0-only, see [LICENSE](LICENSE). The offline list format in `data/` is [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+&copy; One Development. GuardianTube is not affiliated with, endorsed by or sponsored by YouTube, Google, Samsung or TizenTube; those names belong to their owners.
+If it helps your family, you can [sponsor the project](https://guardiantube.onedev-uk.workers.dev/sponsor).

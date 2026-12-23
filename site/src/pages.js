@@ -1,0 +1,252 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// The GuardianTube website pages. Each page is { path, title, head, desc, body } and tools/build-site wraps it in the shared layout.
+const C = require('./config.js');
+const gsb = (p) => C.GSB_SITE_URL + (p || '');
+const ext = (href, label) => '<a href="' + href + '" rel="noopener noreferrer">' + label + '</a>';
+const next = (links) => '<p class="next"><strong>Next:</strong> ' + links.map((l) => '<a href="' + l[0] + '">' + l[1] + '</a>').join(' · ') + '</p>';
+const toc = (items) => '<nav class="toc" aria-label="On this page"><h2>On this page</h2><ol>' + items.map((i) => '<li><a href="#' + i[0] + '">' + i[1] + '</a></li>').join('') + '</ol></nav>';
+const svg = (cls, view, inner) => '<svg class="' + cls + '" viewBox="' + view + '" aria-hidden="true" focusable="false">' + inner + '</svg>';
+const tile = '<rect class="f-tile" x="2" y="2" width="60" height="60" rx="16"/>';
+const ICON = {
+  install: svg('step-ico', '0 0 64 64', tile + '<rect class="f-surface s-accent" x="10" y="14" width="44" height="29" rx="4" stroke-width="2.5"/><path class="s-accent" d="M24 51h16M32 43v8" stroke-width="2.5" stroke-linecap="round"/><path class="s-accent" d="M32 19v13m-6-6 6 6 6-6" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'),
+  open: svg('step-ico', '0 0 64 64', tile + '<rect class="f-surface s-accent" x="10" y="14" width="44" height="29" rx="4" stroke-width="2.5"/><path class="s-accent" d="M24 51h16M32 43v8" stroke-width="2.5" stroke-linecap="round"/><circle class="f-accent" cx="32" cy="25" r="5"/><path class="f-accent" d="M22 38c0-5 4.5-7 10-7s10 2 10 7z"/>'),
+  age: svg('step-ico', '0 0 64 64', tile + '<path class="s-accent" d="M14 22h36M14 32h36M14 42h36" stroke-width="2.5" stroke-linecap="round"/><circle class="f-accent" cx="24" cy="22" r="5"/><circle class="f-accent" cx="40" cy="32" r="5"/><circle class="f-accent" cx="28" cy="42" r="5"/>'),
+  parent: svg('step-ico', '0 0 64 64', tile + '<circle class="f-accent" cx="32" cy="23" r="8"/><path class="f-accent" d="M17 49c0-9 6.7-14 15-14s15 5 15 14z"/>'),
+  review: svg('step-ico', '0 0 64 64', tile + '<rect class="f-surface s-accent" x="16" y="13" width="26" height="34" rx="4" stroke-width="2.5"/><path class="s-accent" d="M22 22h14M22 29h14M22 36h8" stroke-width="2.5" stroke-linecap="round"/><circle class="f-accent" cx="43" cy="43" r="8"/><path class="s-on" d="m39.5 43 2.5 2.5 4.5-5" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'),
+  list: svg('step-ico', '0 0 64 64', tile + '<rect class="f-surface s-accent" x="17" y="11" width="30" height="42" rx="5" stroke-width="2.5"/><path class="s-accent" d="M24 23h16M24 32h16M24 41h10" stroke-width="2.5" stroke-linecap="round"/>'),
+  tv: svg('step-ico', '0 0 64 64', tile + '<rect class="f-surface s-accent" x="11" y="15" width="42" height="28" rx="4" stroke-width="2.5"/><path class="s-accent" d="M24 50h16M32 43v7" stroke-width="2.5" stroke-linecap="round"/>')
+};
+const heroArt = svg('art', '0 0 360 250', '<rect fill="var(--raised)" stroke="var(--line)" x="10" y="10" width="340" height="200" rx="14" stroke-width="3"/><rect fill="var(--surface)" x="24" y="24" width="312" height="172" rx="6"/>' +
+  [0, 1, 2].map((c) => [0, 1].map((r) => { const x = 36 + c * 98, y = 38 + r * 74, hid = c === 1 && r === 0;
+    return hid ? '<rect fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="5 4" x="' + x + '" y="' + y + '" width="88" height="50" rx="6"/><path d="M' + (x + 30) + ' ' + (y + 36) + 'L' + (x + 58) + ' ' + (y + 14) + '" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/>' +
+      '<rect fill="var(--line)" x="' + x + '" y="' + (y + 56) + '" width="60" height="6" rx="3"/>'
+      : '<rect fill="var(--raised)" x="' + x + '" y="' + y + '" width="88" height="50" rx="6"/><path fill="var(--line)" d="M' + (x + 36) + ' ' + (y + 17) + 'v16l15-8z"/><rect fill="var(--line)" x="' + x + '" y="' + (y + 56) + '" width="' + (r ? 70 : 78) + '" height="6" rx="3"/>'; }).join('')).join('') +
+  '<rect fill="var(--raised)" x="140" y="212" width="80" height="12" rx="4"/><rect fill="var(--raised)" x="108" y="224" width="144" height="12" rx="6"/>' +
+  '<g transform="translate(262 150)"><circle fill="var(--accent)" cx="24" cy="24" r="24"/><path d="M24 11l11 4v8c0 7-4.8 12.6-11 15-6.2-2.4-11-8-11-15v-8z M19 24l4 4 7-8" fill="none" stroke="var(--on-accent)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g>');
+
+const INSTALL_LINE = 'Use ' + ext(C.APPS2SAMSUNG_URL, 'Apps2Samsung') + ' to install the GuardianTube app on your Samsung TV. Apps2Samsung provides the detailed steps.';
+
+const LIMITS = [
+  ['The TV\'s own YouTube app is still there', 'Samsung\'s YouTube app stays installed and is not filtered. To a child it is one tile away.',
+    'Lock it with the TV\'s own app lock (on Samsung TVs: the Apps screen, then its settings, then Lock), and change the TV\'s PIN from the factory default so the lock means something.'],
+  ['The TV\'s web browser', 'The Internet app can open YouTube\'s website, unfiltered.', 'Lock the Internet app the same way.'],
+  ['Casting and voice', 'Sending a video from a phone or tablet, or asking for one by voice, may open the TV\'s own YouTube app and not GuardianTube. We have not tested which app the TV opens.',
+    'Locking the TV\'s YouTube app covers this. On the child\'s own phone or tablet, use a supervised Google account.'],
+  ['Other apps and inputs', 'Other video apps, games consoles and anything plugged in are outside GuardianTube altogether.', 'Use each one\'s own parental controls, or the TV\'s app lock.'],
+  ['The PIN is a speed bump', 'Anyone who learns or guesses the PIN can change everything. The menus also stay unlocked for a while after the PIN is entered (you choose how long).',
+    'Pick a PIN your child does not know from elsewhere, choose a short time for Stay unlocked for (under PIN and startup), and choose Lock now, the top row of the GuardianTube menu, when you finish. After five wrong tries the menu locks for 1 minute, then 5, 15 and 60.'],
+  ['Pause all blocks', 'This row switches every block off for a limited time, for every profile. It asks for the PIN first and shows a label on screen while it runs. It ends by itself at the time shown, when the profile changes, or when the app restarts.', 'While a pause runs the row reads "Paused until" and the time, and a row under it ends the pause at once. Check it before you hand the remote back.'],
+  ['Deleting and reinstalling the app', 'A child who can delete and reinstall apps removes the PIN and every block.', 'Lock app deleting with the TV\'s own PIN if your TV offers it.']
+];
+const limitsList = '<ol class="todo">' + LIMITS.map((l) => '<li><strong>' + l[0] + '</strong><span class="gap">' + l[1] + '</span><span class="do"><b>What to do:</b> ' + l[2] + '</span></li>').join('') + '</ol>' +
+  '<p class="note">Menu names differ between Samsung models and years, and these steps have been checked on one TV only. If your TV words them differently, look for "Lock" in the Apps settings.</p>';
+
+const TVS = [['tv-settings.webp', 'The GuardianTube settings menu on a TV: GuardianSupportBlock Settings, Content filters, PIN and startup, Backup and restore and more rows.'],
+  ['tv-sharing.webp', 'The GuardianSupportBlock menu on a TV: Enable GuardianSupportBlock is ticked; Share my blocks and Share word-hidden videos are not.'],
+  ['tv-words.webp', 'The Blocked words menu on a TV: Add a word or phrase, and Review and remove words.']];
+const tour = () => {
+  const steps = [['Open the parent menu', 'On the remote press Up, Up, Down, Down, Left, Right, Left, Right, then your PIN. The shared list sits among your own controls, such as Content filters.'],
+    ['The shared list switches', 'Enable GuardianSupportBlock is on from first start and can be switched off. Share my blocks and Share word-hidden videos are off until you turn them on.'],
+    ['Keep your own rules', 'Blocked words and channels are yours and work without the shared list. A blocked word is never sent: for a word hit the TV sends only a video ID, and only if you allow it.']];
+  return '<div class="tour">' + steps.map((s, i) => '<input type="radio" name="tour" id="tour' + (i + 1) + '" class="sr"' + (i === 0 ? ' checked' : '') + ' aria-label="Show screen ' + (i + 1) + ': ' + s[0] + '">').join('') +
+    '<ol class="tour-steps">' + steps.map((s, i) => '<li><label for="tour' + (i + 1) + '"><span class="num" aria-hidden="true">' + (i + 1) + '</span><span><strong>' + s[0] + '</strong><span class="why">' + s[1] + '</span></span></label></li>').join('') + '</ol>' +
+    '<figure class="tvfig"><div class="tvscroll" tabindex="0" role="group" aria-label="TV screen pictures"><div class="tvbox">' +
+    TVS.map((t, i) => '<img class="shot sh' + (i + 1) + '" src="/assets/' + t[0] + '" width="960" height="540" alt="' + t[1] + '"' + (i ? ' loading="lazy"' : '') + ' decoding="async">').join('') +
+    '<img class="frame" src="/assets/tv-frame.png" width="1000" height="645" alt=""></div></div>' +
+    '<figcaption>The GuardianTube menu on a TV, captured on a computer and shown in a drawn TV frame. Pick a step to change the picture. The home screen behind the menu is a simple drawing made for this page, not a picture of YouTube.</figcaption></figure></div>';
+};
+
+const flow = '<ol class="flow" aria-label="From one parent\'s block to every app that uses the list">' + [
+  ['parent', 'A parent blocks a channel', 'On their own TV. Telling other families is a separate switch (Share my blocks), off until they turn it on.'],
+  ['review', 'A person reviews it', 'A volunteer reviewer checks the report against the guidelines. Reports never list anything by themselves.'],
+  ['list', 'It joins the shared list', 'A small file of channel and video IDs, each with a category, kept by GuardianSupportBlock.'],
+  ['tv', 'Apps that use the list hide it', 'GuardianTube hides listed entries in the categories a parent has left on. Any category, or the whole list, can be switched off.']]
+  .map((s, i) => '<li class="step s' + (i + 1) + '"><span class="num" aria-hidden="true">' + (i + 1) + '</span>' + ICON[s[0]] + '<strong>' + s[1] + '</strong><span class="why">' + s[2] + '</span></li>').join('') + '</ol>';
+
+const presets = '<p>An age preset is a starting point, not an age rating. It does three things: it chooses which categories of the shared list apply, it switches Shorts on or off, and it adds a short list of starter words that hide videos with those words in the title. ' +
+  'The starter words are a few obvious ones, not a safety net. You can read and remove them under Blocked words. The preset applies to the Default profile as well as to a child\'s own. ' +
+  'A category such as <strong>Violence &amp; horror</strong> hides the listed entries in that category: it does not recognise violent videos by itself. YouTube\'s supervised account does the age rating.</p>' +
+  '<div class="scroll"><table class="data"><caption>The three age presets</caption><thead><tr><th scope="col">Preset</th><th scope="col">Shared list categories</th><th scope="col">Shorts</th></tr></thead><tbody>' +
+  '<tr><th scope="row">Under 9</th><td>All five</td><td>Hidden</td></tr><tr><th scope="row">9 to 12</th><td>All five</td><td>Shown</td></tr>' +
+  '<tr><th scope="row">13 and over</th><td>All except Bad language &amp; crude humour</td><td>Shown</td></tr></tbody></table></div>';
+
+const pages = [];
+pages.push({ path: '/', title: 'GuardianTube', head: 'Parental controls for YouTube', hero: true,
+  desc: 'GuardianTube is a free app that hides the YouTube channels, videos and words you block, with a profile for each child.',
+  body: '<div class="hero"><div class="hero-text"><h1>Hide the YouTube channels and videos you do not want your child to see</h1>' +
+    '<p class="lead">GuardianTube is a free app that shows YouTube with what you block left out: channels, single videos, words in titles and, if you choose, Shorts.</p>' +
+    '<p><a class="btn" href="/set-up">Set up in three steps</a><a class="btn ghost" href="/how-it-works">How it works</a></p></div>' + heroArt + '</div>' +
+    '<h2>The short answers</h2><div class="grid">' +
+    '<div class="card"><h3>Who is it for?</h3><p>Parents and guardians of a child who has outgrown YouTube Kids but is not ready for the whole of YouTube, even on a supervised account.</p></div>' +
+    '<div class="card"><h3>Which devices?</h3><p>Samsung smart TVs (the Tizen system) today, tested on one Samsung TV running Tizen 9. Android phones, tablets and TVs, Fire TV, Roku and others are planned.</p></div>' +
+    '<div class="card"><h3>What does it cost?</h3><p>Nothing. No charge, no adverts, no paid version, and no account for your family.</p></div>' +
+    '<div class="card"><h3>Can I install it today?</h3><p>Yes. ' + INSTALL_LINE + ' <a href="/set-up">Set-up in three steps</a>.</p></div></div>' +
+    '<h2>What it does</h2><div class="grid">' +
+    '<div class="card"><h3>Your own blocks</h3><p>Hold OK on a video to block its channel, or add a word to hide every video with that word in the title. These stay on your TV and need nothing from anyone.</p></div>' +
+    '<div class="card"><h3>A shared list, if you want it</h3><p>GuardianTube can also hide what GuardianSupportBlock lists: channels and videos that other parents reported and a volunteer reviewer checked. You can switch off any category, or the whole list, at any time.</p></div>' +
+    '<div class="card"><h3>A speed bump, not a lock</h3><p>It works inside GuardianTube only. The TV\'s own YouTube app and web browser are not filtered unless you lock them: the <a href="/guide#limits">lock-down checklist</a> shows how.</p></div></div>' +
+    '<p class="next"><strong>Next:</strong> <a href="/set-up">Set-up</a> · <a href="/for-parents">For parents</a> · <a href="/guide">User guide</a> · <a href="/faq">FAQ</a></p>' });
+
+pages.push({ path: '/how-it-works', title: 'How it works', desc: 'How GuardianTube hides what you block, and how the optional shared block list from GuardianSupportBlock works.',
+  body: '<p class="lead">From one parent\'s block to every app that uses the list, in four steps.</p>' + flow +
+    '<h2>What it looks like on the TV</h2><p>The shared list is one row in the parent menu, next to your own controls.</p>' + tour() +
+    '<div class="two"><div class="panel tint"><h2>Your privacy</h2><ul><li><strong>No accounts for families, no names.</strong> The app makes a random install code for itself.</li>' +
+    '<li><strong>Never a watch history.</strong> Only a block you choose to share is sent.</li><li><strong>Your words stay readable only to you.</strong> A blocked word is never sent in readable form: for a word hit the TV sends only the video ID, and a backup is encrypted on the TV with a key the service never holds.</li></ul>' +
+    '<p class="note"><a href="/privacy">Read exactly what leaves the TV, and when</a></p></div>' +
+    '<div class="panel"><h2>What it cannot do</h2><p>It is a speed bump, not a lock. A new channel will not be on the list yet, and the app does not judge videos by itself. Other YouTube apps and the TV\'s web browser are not filtered unless you lock them. Keep a supervised Google account (Family Link) on, and keep talking with your children about what they watch.</p>' +
+    '<p>Think a listing is wrong? ' + ext(gsb('/appeal'), 'How to contest it') + ' on the GuardianSupportBlock site.</p>' +
+    '<p><a class="btn" href="/guide#limits">The lock-down checklist</a><a class="btn ghost" href="/faq">Read the FAQ</a></p></div></div>' +
+    '<p>The service behind the shared list has its own site: ' + ext(gsb('/guidelines'), 'what can be listed') + ', ' + ext(gsb('/transparency'), 'what reviewers have done') + ' and ' + ext(gsb('/apply'), 'how to become a reviewer') + '.</p>' });
+
+pages.push({ path: '/for-parents', title: 'For parents', desc: 'GuardianTube for parents and guardians in plain words: what it hides, what your child sees, and how to get going.',
+  body: '<p class="lead">The short version, in plain words.</p><div class="grid">' +
+    '<div class="card"><h2>What is it?</h2><p>A YouTube app on your TV that leaves out what you block.</p></div>' +
+    '<div class="card"><h2>What does my child see?</h2><p>A blocked video is hidden, or covered with "Blocked by GuardianTube", and will not play.</p></div>' +
+    '<div class="card"><h2>What do you know about me?</h2><p>Very little, and never your name. <a href="/privacy">Exactly what is kept</a>.</p></div></div>' +
+    '<div class="two"><div class="panel tint"><h2>It hides</h2><ul><li>What you block yourself: channels, single videos and words in titles.</li><li>What is on the shared list, in the categories you leave on.</li><li>Shorts, if you choose.</li></ul>' +
+    '<p>It is one helpful layer, next to a supervised Google account (Family Link) and talking with your child. It is not a lock.</p></div>' +
+    '<div class="panel"><h2>You are in control</h2><ul><li>Every switch can be turned off at any time.</li><li>Sharing is off until you turn it on.</li><li>The app works fully without the shared list.</li></ul></div></div>' +
+    '<p>Who decides what goes on the shared list? A person. Reports from parents only start a review, and ' + ext(gsb('/guidelines'), 'public guidelines') + ' say what can be listed.</p>' +
+    '<p><a class="btn" href="/set-up">Set up in three steps</a><a class="btn ghost" href="/guide">User guide</a><a class="btn ghost" href="/faq">FAQ</a></p>' });
+
+pages.push({ path: '/set-up', title: 'Set up GuardianTube', head: 'Set up', desc: 'Set up GuardianTube in three steps: install with Apps2Samsung, open it from the TV\'s apps, then pick the age settings.',
+  body: '<p class="lead">Three steps, about ten minutes. You can install it today.</p>' +
+    '<ol class="big3"><li><span class="num" aria-hidden="true">1</span>' + ICON.install + '<strong>Install</strong><p>' + INSTALL_LINE + '</p></li>' +
+    '<li><span class="num" aria-hidden="true">2</span>' + ICON.open + '<strong>Open it</strong><p>Open GuardianTube from the TV\'s apps and pick your own (parent) profile.</p></li>' +
+    '<li><span class="num" aria-hidden="true">3</span>' + ICON.age + '<strong>Pick the age settings</strong><p>Choose a PIN, then an age preset for your child. The shared list is on from the start.</p></li></ol>' +
+    '<div class="card warn"><h2>One more thing</h2><p>The TV\'s own YouTube app is still there, and a child can open it. The <a href="/guide#limits">lock-down checklist</a> shows how to lock it, and takes a few minutes.</p></div>' +
+    '<p class="note">Tested on a Samsung TV running Tizen 9; other models are untested. Everything else, from the parent menu to forgotten PINs, is in the <a href="/guide">user guide</a>.</p>' +
+    next([['/guide', 'User guide'], ['/for-parents', 'For parents'], ['/faq', 'FAQ']]) });
+
+pages.push({ path: '/guide', title: 'User guide', desc: 'Using GuardianTube day to day: the parent menu, age presets, blocking as you go, the lock-down checklist, what your child sees, the PIN and backups.',
+  body: '<p class="lead">How to run and change GuardianTube once it is set up. The <a href="/set-up">set-up page</a> comes first.</p>' +
+    toc([['menu', 'Open the parent menu and choose a PIN'], ['presets', 'What the age presets do'], ['blocking', 'Blocking as you go'], ['profiles', 'Your child\'s profile'], ['limits', 'The lock-down checklist'], ['child', 'What your child sees'], ['pin', 'If you forget the PIN'], ['backup', 'Back up your blocks']]) +
+    '<h2 id="menu">Open the parent menu and choose a PIN</h2><p>Sign in to YouTube with your own (parent) account first: only an adult\'s account can choose the PIN. On a child\'s account, or a signed-out TV, the app says that the parent profile has to set it. ' +
+    'Then press Up, Up, Down, Down, Left, Right, Left, Right on the remote. The button sequence is not a secret: the PIN is what keeps children out. ' +
+    'A PIN is 4 to 8 presses of the arrow and number buttons, which your child does not know from elsewhere.</p>' +
+    '<h2 id="presets">What the age presets do</h2>' + presets +
+    '<h2 id="blocking">Blocking as you go</h2><p>Hold OK on any video to open a small menu with <strong>Block</strong> for its channel and <strong>Block a word</strong>. Both ask for the PIN. This is how most of your blocking will happen.</p>' +
+    '<p>In the parent menu: <strong>Content filters</strong> holds the <strong>Age preset</strong>, <strong>Categories to block</strong>, <strong>Blocked words</strong>, <strong>Blocked channels</strong> and <strong>Enable Shorts</strong>. ' +
+    '<strong>PIN and startup</strong> holds <strong>Stay unlocked for</strong>: the menus stay open that long after the PIN is entered, so choose a short time. ' +
+    '<strong>GuardianSupportBlock Settings</strong> holds <strong>Enable GuardianSupportBlock</strong>, which is on from first start, and two optional switches that are off until you turn them on: <strong>Share my blocks</strong> and <strong>Share word-hidden videos</strong>. The words themselves are never sent in readable form.</p>' +
+    '<h2 id="profiles">Your child\'s profile</h2><p>Add your child\'s profile on the TV\'s Who\'s watching screen, with their supervised Google account if they have one, and give that profile its own age preset. When you finish, choose <strong>Lock now</strong>, the top row of the GuardianTube menu, before you hand the remote back.</p>' +
+    '<h2 id="limits">The lock-down checklist: what it does not stop, and what to do about each</h2><p>GuardianTube only works inside its own app, and its PIN is a speed bump. Go through these once.</p>' + limitsList +
+    '<h2 id="child">What your child sees</h2><ul><li>A blocked channel or video is hidden from lists, or its tile is covered with the words "Blocked by GuardianTube".</li>' +
+    '<li>A blocked video that is opened another way does not play, and says "Blocked by GuardianTube".</li>' +
+    '<li>Holding OK on a video shows the Block rows to anyone. Choosing one asks for the PIN.</li>' +
+    '<li>Nothing on the TV says who reported a channel, why it was listed, or that a shared list exists, outside the PIN-locked parent menu.</li></ul>' +
+    '<p>It is worth telling an older child plainly that some things are blocked and why. A filter they understand works better than one they are trying to beat.</p>' +
+    '<h2 id="pin">If you forget the PIN</h2><p>There is no reset question and nobody can look the PIN up: it never leaves the TV, and it is not in the backup. A PIN has at least 3 different presses and is not a run such as 1234 or 2580. After five wrong tries the menu locks for 1 minute, then 5, 15 and 60.</p>' +
+    '<ol class="steps"><li>Delete GuardianTube from the TV and install it again. This clears the PIN and every block on that TV.</li>' +
+    '<li>Sign in to YouTube with your own (parent) account, open the parent menu and choose a new PIN.</li>' +
+    '<li>If backup was on: <strong>Backup and restore</strong>, then <strong>Restore from a backup code</strong>, and enter the code you wrote down.</li></ol>' +
+    '<h2 id="backup">Back up your blocks</h2><p>Backup is optional and off until you turn it on. Under <strong>Backup and restore</strong>:</p><ul>' +
+    '<li><strong>Turn on backup</strong> shows a backup code. Write it on paper and keep it away from the TV. <strong>Show my backup code</strong> shows it again.</li>' +
+    '<li><strong>Back up after every change</strong> keeps the backup current; <strong>Back up now</strong> does it once.</li>' +
+    '<li><strong>Restore from a backup code</strong> brings your blocked channels, videos and filter settings back, on this TV or another. The PIN is never in the backup.</li>' +
+    '<li><strong>Delete backup</strong> removes it from the service.</li></ul>' +
+    '<p>The TV encrypts the backup before it is sent, and the code never leaves the TV, so nobody else can read your backup or recover a lost code. A backup that is not used for 13 months is deleted.</p>' +
+    next([['/set-up', 'Set up'], ['/for-parents', 'For parents'], ['/faq', 'FAQ'], ['/privacy', 'Privacy']]) });
+
+const QA = [
+  ['What is the difference between GuardianTube and GuardianSupportBlock?', 'GuardianTube is the app you use. GuardianSupportBlock is a separate, community-driven service with a shared block list that GuardianTube, and other apps, can use. Each has its own repository and its own website. You can use the app without the list.'],
+  ['What exactly is GuardianTube?', 'An unofficial YouTube app with parental controls added, available today for Samsung smart TVs, where it is built on ' + ext(C.UPSTREAM_URL, 'TizenTube') + ', an open-source YouTube app for those TVs. You sign in to YouTube inside it as in the ordinary app. The TV\'s own YouTube app stays installed and untouched, so <a href="/guide#limits">lock it</a>. Unofficial apps are outside YouTube\'s terms of service, and it may stop working when YouTube changes something.'],
+  ['Can I install it today?', 'Yes. ' + INSTALL_LINE + ' It has been tested on one Samsung TV running Tizen 9.'],
+  ['Do I need an account?', 'No. Families have no accounts and there is no sign-up. The app makes a random install code for itself.'],
+  ['Is it free?', 'Yes. No charge, no adverts and no paid version. It is a volunteer project that costs very little to run.'],
+  ['Which devices does it work on?', 'Samsung smart TVs, which run a system called Tizen. It has been tested on one Samsung TV running Tizen 9, so other models may behave differently. Android phones, tablets and TVs, Fire TV, Roku and others are planned; until then it does not run on other makes of TV, phones or tablets.'],
+  ['Who decides what is on the shared list?', 'A person. Reports from parents only go into a queue. A volunteer reviewer looks at each one and decides, following the ' + ext(gsb('/guidelines'), 'guidelines') + '. Nothing is listed automatically.'],
+  ['Will it block everything unsuitable?', 'No. New channels and videos appear all the time, and the app does not judge videos by itself. It helps, but it is not a lock. Keep a supervised Google account (Family Link) on too, and see <a href="/guide#limits">what it does not stop</a>.'],
+  ['What do the age presets do?', 'They choose which categories of the shared list apply, switch Shorts on or off, and add a few starter words that hide videos by title. They are a starting point, not an age rating. <a href="/guide#presets">The user guide</a> has the table.'],
+  ['A video is hidden, but I think it is fine. What do I do?', 'If it was your own block or blocked word, remove it under Content filters. If the shared list hides it, you can switch off that category, or the whole shared list. You can also ' + ext(gsb('/appeal'), 'contest the listing') + ' on the GuardianSupportBlock site.'],
+  ['What gets sent when I share a block?', 'The channel or video ID, a category, the app name and version, and the app\'s random install code. Never a word you blocked, a title, a profile name or what your family watches. The <a href="/privacy">privacy page</a> has the full list.'],
+  ['Does the app contact anyone when sharing is off?', 'Yes, for one thing: it checks for a newer shared list when it starts and about every 15 minutes while it is on. That request carries no install code, but like any web request it shows the service a network address and a time. Nothing else is sent unless you switch sharing or backup on.'],
+  ['Can you see what my children watch?', 'No. The app never sends a watch history. If you switch on <strong>Share word-hidden videos</strong>, it sends the ID of a video that one of your blocked words hid, which can include a video your child tried to open. The words themselves are never sent in readable form.'],
+  ['What happens if I forget the PIN?', 'Nobody can look it up or reset it: it never leaves the TV. Delete the app and install it again. That clears the PIN and your blocks, and you can bring the blocks back with your backup code if backup was on. <a href="/guide#pin">More in the user guide</a>.'],
+  ['What does "Pause all blocks" do?', 'It switches every block off for a limited time, for every profile, for example while an adult watches. It asks for the PIN first, and a row under it ends the pause at once.'],
+  ['Who runs this?', C.AUTHOR + ' makes GuardianTube. Contact: <a href="mailto:' + C.CONTACT_EMAIL + '">' + C.CONTACT_EMAIL + '</a>. The code is on ' + ext(C.GT_REPO_URL, 'GitHub') + '.'],
+  ['Can I help?', 'Yes. To review what parents report, see ' + ext(gsb('/apply'), 'how to become a reviewer') + ' on the GuardianSupportBlock site. To work on the app, see <a href="/for-developers">for developers</a>.']
+];
+pages.push({ path: '/faq', title: 'Questions and answers', head: 'FAQ', desc: 'Answers about GuardianTube: cost, which TVs, installing, privacy, the PIN and who decides what is listed.',
+  body: '<p class="lead">Short answers to the things people ask most.</p><div class="faq">' + QA.map((q) => '<details><summary>' + q[0] + '</summary><p>' + q[1] + '</p></details>').join('') + '</div>' +
+    '<p>Still stuck? Write to <a href="mailto:' + C.CONTACT_EMAIL + '">' + C.CONTACT_EMAIL + '</a>.</p>' });
+
+pages.push({ path: '/privacy', title: 'Privacy', desc: 'What the GuardianTube app sends, when, and what never leaves your TV.',
+  body: '<p class="lead">What leaves your TV, and when. This website sets no cookies, has no adverts or analytics and loads nothing from other sites.</p>' +
+    '<p>GuardianTube is made by ' + C.AUTHOR + '. For any question about your information, write to <a href="mailto:' + C.CONTACT_EMAIL + '">' + C.CONTACT_EMAIL + '</a>. This notice has not had a legal review.</p>' +
+    '<h2>What the app sends</h2><div class="scroll"><table class="data"><caption>Everything the GuardianTube app sends to the GuardianSupportBlock service</caption><thead><tr><th scope="col">What</th><th scope="col">When</th><th scope="col">What is sent</th></tr></thead><tbody>' +
+    '<tr><th scope="row">List check</th><td>Always: when the app starts and about every 15 minutes while it is on, even with all sharing off</td><td>A request for the list file. No install code, nothing about your family.</td></tr>' +
+    '<tr><th scope="row">A report</th><td>Only with <strong>Share my blocks</strong> on, when you block or unblock</td><td>The install code, a channel ID or video ID, a category, the app name and version</td></tr>' +
+    '<tr><th scope="row">A word-hidden video</th><td>Only with <strong>Share word-hidden videos</strong> on</td><td>The install code and the 11-character video ID. Never the word.</td></tr>' +
+    '<tr><th scope="row">A backup</th><td>Only with backup on</td><td>Your blocks and filter settings, including your blocked words and the allowed channels and videos on each profile, encrypted on the TV, and an identifier derived from your backup code. Never the PIN or the install code.</td></tr></tbody></table></div>' +
+    '<p>Never sent in readable form: a blocked word (a word hit sends only the video ID; a backup holds the words, encrypted on the TV with a key the service never has). Never sent at all: a video title, a profile name, your PIN, watch history, a search, or free text. Families have no accounts.</p>' +
+    '<h2>What the service keeps</h2><p>The service that receives these requests is GuardianSupportBlock. How long it keeps each thing, and how reviewers and their accounts are handled, is in its own privacy notice: ' + ext(gsb('/privacy'), 'GuardianSupportBlock privacy') + '.</p>' +
+    '<h2>Other services involved</h2><ul><li><strong>YouTube and Google.</strong> GuardianTube shows YouTube, so the TV talks to YouTube as the ordinary app does, under the account you sign in with and Google\'s own privacy policy. GuardianTube does not handle your Google password.</li>' +
+    '<li><strong>TizenTube</strong>, the app GuardianTube is built on, has features of its own, some of which ask other servers about the video being played, and it checks for its own updates. They can be switched off in that app\'s settings on the TV.</li></ul>' +
+    '<h2>Your choices</h2><ul><li>Leave sharing off: the app works fully without it, and nothing but the list check is sent.</li><li>Switch sharing off at any time. Unblocking a channel withdraws its report.</li><li>Choose <strong>Delete backup</strong> on the TV to remove a backup at once.</li></ul>' });
+
+pages.push({ path: '/for-developers', title: 'For developers', desc: 'Build GuardianTube from source, build the TV package, contribute, and find the GuardianSupportBlock API documentation.',
+  body: '<p class="lead">GuardianTube is open source under ' + C.LICENCE + '. Source: ' + ext(C.GT_REPO_URL, 'the GuardianTube repository') + '.</p>' +
+    '<h2>Install from source</h2><pre><code>git clone ' + C.GT_REPO_URL + '.git\ncd guardiantube\ntools/check          # the gate: syntax, invariants, all tests\ntools/build          # writes dist/userScript.js</code></pre>' +
+    '<p>You need Node 22.13 or newer, Python 3, <code>curl</code>, <code>sha256sum</code> and <code>zip</code>.</p>' +
+    '<h2>Build the TV package</h2><p><code>tools/build-standalone</code> repackages the pinned TizenTube release with the GuardianTube bundle into an unsigned <code>dist/GuardianTube.wgt</code>. ' + ext(C.APPS2SAMSUNG_URL, 'Apps2Samsung') + ' installs it on a Samsung TV and signs it for you.</p>' +
+    '<h2>Other platforms</h2><p>The filter engine in <code>core/</code> is platform-neutral. The repository has folders for the Samsung TV client (works today) and planned clients for Android, Fire TV and Roku. A client for another platform is a welcome contribution.</p>' +
+    '<h2>Contribute</h2><p>Read <code>CONTRIBUTING.md</code> and <code>CODE_OF_CONDUCT.md</code> in the repository, run <code>tools/check</code> before you send a change, and use the issue templates for bugs and ideas. To report a security problem privately, see <code>SECURITY.md</code> or write to <a href="mailto:' + C.CONTACT_EMAIL + '">' + C.CONTACT_EMAIL + '</a>.</p>' +
+    '<h2>The shared list and its API</h2><p>The block list is a separate project, GuardianSupportBlock, with its own website, ' + ext(gsb('/api-docs'), 'API documentation') + ' and open data.</p>' });
+
+// The Sponsor page. A function of the config so a test can try a funding address; the button shows only for a non-empty https address.
+// Markup and classes match the GuardianSupportBlock sponsor page; the styling is the SPONSOR-PAGE block in style.css.
+const heartPath = (cx, cy, k) => {
+  const f = (x, y) => (cx + x * k).toFixed(1) + ' ' + (cy + y * k).toFixed(1);
+  return 'M' + f(0, 4) + 'C' + f(-6, -1) + ' ' + f(-6, -6) + ' ' + f(-3, -6) + 'C' + f(-1.5, -6) + ' ' + f(0, -4.5) + ' ' + f(0, -4.5) +
+    'C' + f(0, -4.5) + ' ' + f(1.5, -6) + ' ' + f(3, -6) + 'C' + f(6, -6) + ' ' + f(6, -1) + ' ' + f(0, 4) + 'Z';
+};
+const SP_ICONS = {
+  cloud: '<path d="M7 18a4 4 0 0 1-.6-7.95A6 6 0 0 1 18 9.5 4.3 4.3 0 0 1 17.5 18z"/>',
+  people: '<circle cx="9" cy="8" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><path d="M16 5.3a3 3 0 0 1 0 5.4M17.5 14a5.5 5.5 0 0 1 3 5"/>',
+  code: '<path d="M8.5 7L3.5 12l5 5M15.5 7l5 5-5 5M13.5 5l-3 14"/>',
+  tick: '<path d="M4 12.5l5 5L20 6.5"/>',
+  chat: '<path d="M4 5h16v11H9l-5 4z"/>',
+  devices: '<rect x="3" y="5" width="18" height="11" rx="1.5"/><path d="M8 20h8M12 16v4"/>',
+  share: '<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8l7.6-3.6M8.2 13.2l7.6 3.6"/>',
+};
+const spIcon = (d) => '<span class="sp-ico"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + d + '</svg></span>';
+// Decorative picture: a shield with a check mark and a heart, with small hearts rising. Moves only for visitors who have not asked for less motion.
+const spArt = () => '<svg class="sp-art" viewBox="0 0 240 240" aria-hidden="true" focusable="false">' +
+  '<circle class="sp-ring" cx="120" cy="124" r="108"/>' +
+  '<g class="sp-bob"><path class="sp-shield" transform="translate(36 28) scale(7)" d="M12 2l8 3v6c0 5-3.4 9.2-8 11-4.6-1.8-8-6-8-11V5z"/>' +
+  '<path class="sp-hold" d="' + heartPath(120, 88, 6) + '"/><path class="sp-tick" d="M96 130l16 16 32-34"/></g>' +
+  '<g class="sp-hearts">' + [[48, 190, .8], [190, 200, 1], [30, 120, .6], [205, 130, .7], [150, 215, .6]].map(([x, y, k]) => '<path class="sp-float" d="' + heartPath(x, y, k) + '"/>').join('') + '</g></svg>';
+const spCard = (icon, title, text, href, external) => (href ? '<a class="sp-card" href="' + href + '"' + (external ? ' rel="noopener noreferrer"' : '') + '>' : '<div class="sp-card">') + spIcon(SP_ICONS[icon]) + '<h3>' + title + '</h3><p>' + text + '</p>' + (href ? '</a>' : '</div>');
+const GH_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>';
+const HEART_SVG = '<svg class="sp-heart" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 14.5C-4 7 2.5-.5 8 4.2 13.5-.5 20 7 8 14.5z"/></svg>';
+const sponsorBody = (cfg) => {
+  const funding = typeof cfg.FUNDING_URL === 'string' && /^https:\/\/[^\s"<>]+$/.test(cfg.FUNDING_URL) ? cfg.FUNDING_URL : '';
+  const host = funding ? new URL(funding).hostname : '';
+  const gh = host === 'github.com';
+  const label = gh ? 'Sponsor on GitHub' : 'Sponsor on ' + host;
+  const button = funding ? '<a class="btn" href="' + funding + '" rel="noopener noreferrer">' + (gh ? GH_SVG : '') + '<span>' + label + '</span>' + HEART_SVG + '</a>' : '';
+  const hero = '<section class="sp-hero"><div><p class="sp-eyebrow">Sponsor</p><h1>Help keep it free</h1>' +
+    '<p class="lead">GuardianTube is a free app that keeps YouTube suitable for your child. Sponsors help keep it free.' + (funding ? '' : ' There is nothing to pay for today.') + '</p>' +
+    '<div class="sp-actions">' + button + '<a class="sp-quiet" href="#help">Other ways to help</a></div>' +
+    (funding ? '<p class="note">This opens ' + host + ' in your browser. Payment is handled there, never on this site.</p>' : '') +
+    '</div>' + spArt() + '</section>';
+  const goes = '<h2 class="sp-h2" id="goes">Where your support goes</h2><div class="sp-cards">' +
+    spCard('cloud', 'Running costs', 'This website runs on Cloudflare\'s free tier, so there is little to pay today. Support helps if that changes.') +
+    spCard('devices', 'More devices', 'Android phones and tablets, Android TVs, Fire TV and Roku are planned. Sponsorship does not guarantee dates or features.') +
+    spCard('code', 'Keeping it open and safe', 'Public source, tests and security fixes, so anyone can check the work.') + '</div>';
+  const help = '<h2 class="sp-h2" id="help">Other ways to help</h2><p class="sp-sub">Money is not the only way, and it is not needed first.</p><div class="sp-cards">' +
+    spCard('share', 'Tell other parents', 'Pass it on to a family that would find it useful.', '/for-parents') +
+    spCard('chat', 'Report a problem or suggest something', 'Found a mistake or have an idea? Open an issue on GitHub.', cfg.GT_REPO_URL + '/issues', true) +
+    spCard('tick', 'Become a reviewer', 'Help check reports for the shared block list, on the GuardianSupportBlock site.', cfg.GSB_SITE_URL + '/apply', true) + '</div>';
+  const know = '<div class="sp-know" id="rules"><h2>Good to know</h2><ul>' +
+    (funding ? '' : '<li>There is nothing to donate to at the moment, and no money is being asked for.</li>') +
+    '<li>Sponsoring buys no features and no priority.</li>' +
+    (funding ? '<li>Payments are handled by ' + (gh ? 'GitHub Sponsors' : host) + ', a separate site with its own privacy policy.</li>' : '<li>If that changes, giving would be a plain link to a page run by the platform, never a form on this site.</li>') +
+    '<li>Nothing is tracked on this website, and there are no adverts.</li></ul></div>';
+  return hero + goes + help + know;
+};
+pages.push({ path: '/sponsor', title: 'Sponsor', desc: 'GuardianTube is free. How to support it: tell other parents, report bugs, help review the shared list.', body: sponsorBody(C) });
+pages.sponsorBody = sponsorBody;
+
+module.exports = pages;

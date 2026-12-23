@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "categories": {
+    "adult_humour_language": "Swearing, sexual jokes or crude humour aimed at adults or teenagers, including in videos that look made for children.",
+    "violence_horror": "Gore, realistic violence, jump scares or frightening imagery likely to upset a young child, including horror versions of children's characters.",
+    "adult_themes": "Sexual content, drugs, self-harm, suicide, abuse or other subjects meant for adults.",
+    "dangerous_behaviour": "Stunts, pranks or challenges that a child could copy and be hurt by, or that show cruelty to people or animals as entertainment.",
+    "low_quality_synthetic": "Mass-produced videos with incoherent, repetitive or misleading content, often using children's characters to attract young viewers. Using AI tools is never a reason on its own: the problem must be in what the child sees or hears."
+  }
+}

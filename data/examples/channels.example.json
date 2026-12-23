@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "channels": [
+    {
+      "id": "UCFAKE_EXAMPLE_000000001",
+      "name": "Fake Example Channel One",
+      "handle": "@fake-example-one",
+      "categories": ["violence_horror"],
+      "action": "block",
+      "confidence": "high",
+      "reason": "Invented example: cartoon characters are shown injured, with screaming.",
+      "evidence": [
+        { "videoId": "FAKEvid0001", "note": "Invented: injury shown from 0:40.", "seen": "2026-01-10" },
+        { "videoId": "FAKEvid0002", "note": "Invented: jump scare at 2:15.", "seen": "2026-01-11" }
+      ],
+      "status": "approved",
+      "added": "2026-01-11",
+      "reviewed": "2026-01-20"
+    },
+    {
+      "id": "UCFAKE_EXAMPLE_000000002",
+      "name": "Fake Example Channel Two",
+      "categories": ["dangerous_behaviour"],
+      "action": "warn",
+      "confidence": "medium",
+      "reason": "Invented example: a climbing challenge without safety equipment.",
+      "evidence": [
+        { "videoId": "FAKEvid0003", "note": "Invented: climbing a high wall.", "seen": "2026-02-01" }
+      ],
+      "status": "proposed",
+      "added": "2026-02-02"
+    }
+  ]
+}

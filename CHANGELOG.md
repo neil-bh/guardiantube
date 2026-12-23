@@ -1,0 +1,54 @@
+# Changelog
+
+Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow `VERSION`.
+
+## [1.0.0]
+
+First public release. The app, the website and the community block list service (GuardianSupportBlock) are open source under their licences.
+
+## [0.22.9]
+
+### The app
+- The profile PIN row reads "PIN to relax a profile", short enough to fit on one line.
+- The website and service addresses are shorter: guardiantube.onedev-uk.workers.dev and guardiansupportblock.onedev-uk.workers.dev.
+
+## [0.22.8]
+
+### The app
+- The app tile on the TV is full-width 16:9 artwork, and the square icon is a shield with a play mark.
+- The Support screen lists its text first and the QR code last, so the QR is no longer covered.
+- The GuardianSupportBlock menu is "GuardianSupportBlock Settings", with "Enable GuardianSupportBlock" as its first item.
+- The Social Media Links screen shows placeholder addresses for X, Facebook and Reddit.
+- "Looser profile" reads "PIN to relax a profile" on the TV row (short enough for one line); the longer explanation is in the row's second line.
+
+## [0.22.7] - first release
+
+GuardianTube is a parental filter for YouTube on Samsung Tizen TVs, with its own website.
+
+### The app
+- Hides blocked channels, videos and Shorts on YouTube's TV pages, and refuses to play a blocked video. A tile the
+  filter cannot judge is removed.
+- A PIN-protected parent panel on the TV: 4 to 8 presses, stored as a salted hash, with a growing lock-out (after five wrong tries: 1, 5, 15, then 60
+  minutes). "Lock now", "Unlocked until HH:MM", timed "Pause all blocks" (15 minutes to 2 hours), a "Filter errors"
+  count and a "Finish setting up" guide.
+- Profiles: a built-in Default profile, child profiles with their own blocks and rules, age presets (Under 9, 9 to
+  12, 13 and over), and Family Link awareness for Shorts. An optional PIN guard on switching to a less strict profile
+  (off by default).
+- Blocked words per profile with an on-screen QWERTY keyboard; matching sees through accents, look-alike letters,
+  digit swaps and split letters. Starter words for child profiles.
+- Opt-in sharing of blocks (channel or video ID and a category only) and a shared block list from
+  GuardianSupportBlock (on by default, and a parent can switch it off), checked by SHA-256, held for 24 hours if it shrinks sharply, with the last good list kept.
+- Encrypted backup and restore of the block list with a restore code that is never sent. The backup holds blocked channels and videos, blocked words, allowed items and filter settings; never the PIN or the install ID.
+- A Support screen with a real QR code and the address of the website's Sponsor page (made at build time from `site/src/config.js`, so the TV asks the network for nothing), and a line that sponsoring is optional and never changes what a child can watch. The Social Media Links screen is a placeholder until there are accounts.
+- Branded like the website: the teal shield-and-check icon (Settings entry and launcher icons) and teal highlights on the app's own screens, from one set of colours in `clients/tizen/brand.js`. YouTube's and TizenTube's own menus keep their look.
+- Built on a pinned, checksummed, unmodified TizenTube; packaged as a standalone `.wgt` with `tools/build-standalone`.
+
+### The website
+- A static site in `site/` (home, how it works, for parents, a three-step set-up page, a user guide, FAQ, privacy,
+  sponsor, for developers, an optional Status link in the footer), built by `tools/build-site`. The TV pictures are built by `tools/build-shots`. Names, contact
+  and links are in `site/src/config.js`.
+
+### The repository
+- `core/` (shared ES5 filter), `clients/tizen/`, placeholders for planned Android, Fire TV and Roku clients,
+  `data/` (offline list format), `tools/`, `tests/`, `docs/` (architecture, development, testing, security, threat
+  model, roadmap), CI workflow, SPDX lines on every source file, and the gate `tools/check`.
