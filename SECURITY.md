@@ -14,7 +14,7 @@ GuardianTube is a child-safety tool, so reports are taken seriously. For what th
 
 **Do not open a public issue** and do not post details in public.
 
-Write to **onedevelopment.uk+guardiantube@gmail.com** (One Development). You can also use GitHub **private
+Use GitHub **private
 vulnerability reporting** ("Report a vulnerability" under this repository's Security tab). We aim to acknowledge a report within 7 days.
 
 ## What to include

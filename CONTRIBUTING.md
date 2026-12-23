@@ -25,6 +25,14 @@ literals, no classes. The TV's browser engine is old, the code is bundled as it 
 a single syntax error makes the whole filter fail on the device. The gate greps for these; a line that must break
 the rule on purpose carries the marker `es5-ok` (expect to be asked why). The tools run on modern Node and use modern JavaScript.
 
+## Code style
+
+- Two-space indent, single quotes, semicolons, `var` in TV code; LF line endings (`.editorconfig` sets these).
+- Start each source file with `// SPDX-License-Identifier: GPL-3.0-only`.
+- Comments say why something is done, never what changed or when. Delete commented-out code.
+- Names are descriptive and in `camelCase`; keep files focused and functions short.
+- Follow the style of the file you are editing.
+
 ## Pull requests
 
 - One logical change per pull request, with a test. Behaviour that only a real TV can show needs a note on how

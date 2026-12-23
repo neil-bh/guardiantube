@@ -1,0 +1,35 @@
+name: Device support
+description: Report how GuardianTube behaves on a TV model or device, or ask for a new one.
+title: "[device] "
+labels: ["device"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Do not include a child's name, your PIN, restore code or install ID.
+  - type: input
+    id: device
+    attributes:
+      label: Device and model
+      description: For example the TV make, model and year, or the streaming box.
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Operating system and version
+      description: For example Tizen 9, if you know it.
+  - type: dropdown
+    id: result
+    attributes:
+      label: What happened
+      options: [It works, It partly works, It does not install, It installs but does not filter, I would like it supported]
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: What you tried, what you saw, and anything that helps someone else reproduce it.
+    validations:
+      required: true

@@ -74,6 +74,10 @@ Needs Node 22.13 or newer, Python 3, `curl`, `sha256sum` and `zip`. Read next:
 
 Good first contributions: improving wording and translations, testing on other Tizen TVs, and helping to review entries for the shared list.
 
+## Contributing
+
+Help is welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md); please follow the [Code of Conduct](CODE_OF_CONDUCT.md). Questions go to [SUPPORT.md](SUPPORT.md), security reports to [SECURITY.md](SECURITY.md), and the issue forms cover bugs, ideas and new devices.
+
 ## Licence
 
 GPL-3.0-only, see [LICENSE](LICENSE). The offline list format in `data/` is [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).

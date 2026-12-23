@@ -1,2 +1,11 @@
-# Security problems are not reported by public issue: see SECURITY.md in the repository root for the private route.
 blank_issues_enabled: false
+contact_links:
+  - name: Questions and ideas
+    url: https://github.com/neil-bh/guardiantube/discussions
+    about: Ask for help or talk through an idea before opening an issue.
+  - name: Website, set-up steps and FAQ
+    url: https://guardiantube.onedev-uk.workers.dev
+    about: Installation guides and answers to common questions.
+  - name: Security problem
+    url: https://github.com/neil-bh/guardiantube/security/advisories/new
+    about: Report privately; never in a public issue.
