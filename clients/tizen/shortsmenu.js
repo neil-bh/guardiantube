@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Family Link's "Shorts off" takes the Shorts entry out of that profile's side menu (seen on a TV, 17 Dec 2026).
+// Family Link's "Shorts off" takes the Shorts entry out of that profile's side menu.
 // Two readings per profile: was the entry in the menu YouTube sent, and is it in the menu on screen. A child's
 // Shorts setting is locked when either says no AND another profile on this TV said yes to the same one, so a
 // change to YouTube's menu cannot lock anybody.
