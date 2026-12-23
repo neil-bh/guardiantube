@@ -111,16 +111,14 @@ test('lists: parent entries can be removed, built-in ones cannot', () => {
 });
 
 test('age presets set categories and never turn off violence or adult themes', () => {
-  const young = YTG.applyAgeBand({ block: [ID] }, 'young');
-  assert.equal(young.ageBand, 'young');
-  assert.deepEqual(young.block, [ID], 'channel lists untouched');
+  assert.equal(YTG.ageBand('young').id, 'young');
   for (const band of YTG.AGE_BANDS) {
     for (const must of ['violence_horror', 'adult_themes', 'dangerous_behaviour', 'low_quality_synthetic']) {
       assert.ok(band.categories.includes(must), band.id + ' keeps ' + must);
     }
   }
-  assert.equal(YTG.applyAgeBand({}, 'teen').categories.includes('adult_humour_language'), false);
-  assert.equal(YTG.applyAgeBand({ ageBand: 'young' }, 'nope').ageBand, 'young');
+  assert.equal(YTG.ageBand('teen').categories.includes('adult_humour_language'), false);
+  assert.equal(YTG.ageBand('nope'), null);
   const age = (s) => YTG.settingsRows({ defaults: s }, 'a', true, 0, 'default').find((r) => r.id === 'sub-age').subtitle;
   assert.equal(age({ ageBand: 'middle', shorts: true }), '9 to 12');
   assert.equal(age({ ageBand: 'young', shorts: true }), 'Under 9 (changed)');
