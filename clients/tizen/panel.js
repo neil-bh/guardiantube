@@ -31,14 +31,6 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
     for (var i = 0; i < YTG.AGE_BANDS.length; i++) if (YTG.AGE_BANDS[i].id === id) return YTG.AGE_BANDS[i];
     return null;
   };
-  // The stored changes after choosing a band (the parent's own channel lists are never touched).
-  YTG.applyAgeBand = function (device, id) {
-    var band = YTG.ageBand(id), next = YTG.clone(device);
-    if (!band) return next;
-    next.ageBand = band.id;
-    next.categories = band.categories.slice();
-    return next;
-  };
   YTG.categoryLabel = function (id) {
     for (var i = 0; i < YTG.CATEGORIES.length; i++) if (YTG.CATEGORIES[i][0] === id) return YTG.CATEGORIES[i][1];
     return '';
@@ -1713,15 +1705,8 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
   }
 
   // Everything our menus send. Before the PIN is given, only the PIN pad's own (empty) row exists.
-  function command(ours) {
-    if (ours.menu || ours.player) return blockOrUnblock(ours);
-    if (ours.settings) return guarded(function () { showSettings(); }, true);
-    if (!minutesLeft()) {
-      // A PIN given for one block from a video's menu lets that block be finished, and nothing else.
-      var task = taskOk() && (ours.cat !== undefined || !!ours.block || !!ours.unblock ||
-        (ours.bk === 'keys' && keysFor === 'words' && wordsFromMenu));
-      if (!task) return pendingRestore ? finishRestore(false) : back();
-    }
+  // A pause: asked for with a length, then confirmed.
+  function pauseCommand(ours) {
     if (ours.pauselen) {
       if (YTG.PAUSES.indexOf(ours.pauselen) === -1 || Date.now() >= pauseOk) return back();
       pauseFor = ours.pauselen;
@@ -1752,27 +1737,10 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
         drawMenu('main', 'pause', true);
       });
     }
-    if (ours.guide) {
-      if (ours.guide === 'done') {
-        var gd = device();
-        delete gd.guide;
-        save(gd);
-        back();
-        return later(function () { drawMenu('main', null, true); });
-      }
-      back();
-      return later(function () { drawMenu(ours.guide, null, false); });
-    }
-    if (ours.act) {
-      // Back may have left a different page showing than the last one drawn: the row says which it is on.
-      if (ours.from) menu = ours.from;
-      return act(ours.act);
-    }
-    if (ours.bk) return backupCommand(ours.bk);
-    if (ours.pg) {
-      pageOf[ours.pg] = ours.to;
-            return later(function () { if (ours.pg === 'words') showWordList(true); else showList('block', null, true); });
-    }
+  }
+
+  // The blocked-words list: scope, review, add, name, remove.
+  function wordCommand(ours) {
     if (ours.word === 'scope') {
       level = 4;
       return later(function () {
@@ -1816,6 +1784,76 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
       back();
       return later(function () { showWordList(true); });
     }
+  }
+
+  // Changes to one entry of a blocked list: allow it here, tag it, remove it.
+  function listEditCommand(ours) {
+    if (ours.allowHere) {
+      var here = listed(ours.allowHere);
+      var pair = YTG.partner(device(), ours.allowHere, window.ytGuardian.names);
+      if (pair) here[/^UC/.test(pair) ? 'id' : 'name'] = pair;
+      save(YTG.applyAction(device(), 'unblock', here, Date.now(), settings(), '', child()));
+      back();
+      return later(function () { showList('block', null, true); });
+    }
+    if (ours.tag !== undefined) {
+      // A tick that is already set clears it, so a channel can go back to "no category".
+      var was = (settings().tags || {})[ours.value];
+      save(YTG.setCategory(device(), ours.value, was === ours.tag ? '' : ours.tag));
+      // A name kept beside its channel's ID has no video of its own: the ID's entry is the one that reports.
+      var about = listed(ours.value);
+      if (!ours.profile && was !== ours.tag && (about.id || (device().evidence || {})[ours.value])) share(about, ours.tag, 1);
+      // Nothing to press to confirm: go back to the list, which now shows the new category.
+      back();
+      return later(function () { showList('block', ours.value, true); });
+    }
+    if (ours.remove) {
+      // Back to the list from a single profile's entry changes nothing that was shared.
+      if (!ours.profile) share(listed(ours.value), '', 0);
+      var other = YTG.partner(device(), ours.value, window.ytGuardian.names);
+      var left = YTG.applyRemove(device(), ours.remove, ours.value, ours.profile);
+      if (other) left = YTG.applyRemove(left, ours.remove, other, ours.profile);
+      // Unblocking for all also lifts a block the app was built with.
+      if (!ours.profile && family && (family.block || []).indexOf(ours.value) !== -1) left.allow = (left.allow || []).concat(ours.value);
+      save(left);
+      back();
+      // Back to the list, redrawn without it: no restart, so several can be removed one after another.
+      return later(function () { showList('block', null, true); });
+    }
+  }
+
+  function command(ours) {
+    if (ours.menu || ours.player) return blockOrUnblock(ours);
+    if (ours.settings) return guarded(function () { showSettings(); }, true);
+    if (!minutesLeft()) {
+      // A PIN given for one block from a video's menu lets that block be finished, and nothing else.
+      var task = taskOk() && (ours.cat !== undefined || !!ours.block || !!ours.unblock ||
+        (ours.bk === 'keys' && keysFor === 'words' && wordsFromMenu));
+      if (!task) return pendingRestore ? finishRestore(false) : back();
+    }
+    if (ours.pauselen || ours.pause) return pauseCommand(ours);
+    if (ours.guide) {
+      if (ours.guide === 'done') {
+        var gd = device();
+        delete gd.guide;
+        save(gd);
+        back();
+        return later(function () { drawMenu('main', null, true); });
+      }
+      back();
+      return later(function () { drawMenu(ours.guide, null, false); });
+    }
+    if (ours.act) {
+      // Back may have left a different page showing than the last one drawn: the row says which it is on.
+      if (ours.from) menu = ours.from;
+      return act(ours.act);
+    }
+    if (ours.bk) return backupCommand(ours.bk);
+    if (ours.pg) {
+      pageOf[ours.pg] = ours.to;
+      return later(function () { if (ours.pg === 'words') showWordList(true); else showList('block', null, true); });
+    }
+    if (ours.word) return wordCommand(ours);
     if (ours.cat !== undefined) {
       if (!child()) return block(ours.cat, null);
       var picked = ours.cat;
@@ -1865,38 +1903,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
       return later(function () { refresh('sub-timer'); });
     }
     if (ours.item) return later(function () { showItem(ours.item, ours.value, ours.label, undefined, ours.profile); });
-    if (ours.allowHere) {
-      var here = listed(ours.allowHere);
-      var pair = YTG.partner(device(), ours.allowHere, window.ytGuardian.names);
-      if (pair) here[/^UC/.test(pair) ? 'id' : 'name'] = pair;
-      save(YTG.applyAction(device(), 'unblock', here, Date.now(), settings(), '', child()));
-      back();
-      return later(function () { showList('block', null, true); });
-    }
-    if (ours.tag !== undefined) {
-      // A tick that is already set clears it, so a channel can go back to "no category".
-      var was = (settings().tags || {})[ours.value];
-      save(YTG.setCategory(device(), ours.value, was === ours.tag ? '' : ours.tag));
-      // A name kept beside its channel's ID has no video of its own: the ID's entry is the one that reports.
-      var about = listed(ours.value);
-      if (!ours.profile && was !== ours.tag && (about.id || (device().evidence || {})[ours.value])) share(about, ours.tag, 1);
-      // Nothing to press to confirm: go back to the list, which now shows the new category.
-      back();
-      return later(function () { showList('block', ours.value, true); });
-    }
-    if (ours.remove) {
-      // Back to the list from a single profile's entry changes nothing that was shared.
-      if (!ours.profile) share(listed(ours.value), '', 0);
-      var other = YTG.partner(device(), ours.value, window.ytGuardian.names);
-      var left = YTG.applyRemove(device(), ours.remove, ours.value, ours.profile);
-      if (other) left = YTG.applyRemove(left, ours.remove, other, ours.profile);
-      // Unblocking for all also lifts a block the app was built with.
-      if (!ours.profile && family && (family.block || []).indexOf(ours.value) !== -1) left.allow = (left.allow || []).concat(ours.value);
-      save(left);
-      back();
-      // Back to the list, redrawn without it: no restart, so several can be removed one after another.
-      return later(function () { showList('block', null, true); });
-    }
+    if (ours.allowHere || ours.tag !== undefined || ours.remove) return listEditCommand(ours);
   }
   window.ytGuardian.open = blockOrUnblock;
   // What a row's command does, for the tests (the app itself reads them from YouTube's command queue).
