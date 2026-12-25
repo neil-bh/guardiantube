@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Guardian rules: one channel ID in, 'allow' | 'warn' | 'block' out. ES5: this runs on old TV engines.
-var YTG = typeof YTG === 'object' ? YTG : {};
+var GT = typeof GT === 'object' ? GT : {};
 
 // The browser's own JSON.parse, taken before the hook replaces it, so reading or copying our own data never runs the
 // filter on it. (Loaded first, so in the app this is always the original.)
-YTG.rawParse = YTG.rawParse || JSON.parse;
-YTG.clone = function (value) { return YTG.rawParse(JSON.stringify(value)); };
+GT.rawParse = GT.rawParse || JSON.parse;
+GT.clone = function (value) { return GT.rawParse(JSON.stringify(value)); };
 
 // rules = { mode: 'approved' | 'blocklist',
 //           categories: ['violence_horror', ...], allow: [ids], block: [ids],
 //           channels: { UC...: { categories: [...], action: 'block' | 'warn' } } }
 // Channel names compare without case or surrounding space. This is also the form names are STORED in, so it
-// must never change: looser matching is done by YTG.nameKey on both sides at the time of comparing.
-YTG.norm = function (name) {
+// must never change: looser matching is done by GT.nameKey on both sides at the time of comparing.
+GT.norm = function (name) {
   return String(name || '').trim().toLowerCase();
 };
 
@@ -75,7 +75,7 @@ YTG.norm = function (name) {
 
   // Lower case, no accents, no unseen characters, full-width and look-alike letters as plain Latin ones.
   // plain = true forces the table (used by the tests to prove the fallback).
-  YTG.fold = function (text, plain) {
+  GT.fold = function (text, plain) {
     var s = String(text == null ? '' : text);
     var native = !plain && typeof s.normalize === 'function';
     if (native) {
@@ -99,28 +99,28 @@ YTG.norm = function (name) {
   };
 
   // Letters and digits of the scripts YouTube titles are written in; everything else is a gap between words.
-  YTG.LETTERS = 'a-z0-9À-ÖØ-öø-ɏͰ-ϿЀ-ӿ֐-ۿऀ-෿฀-໿぀-ヿ㐀-鿿가-힯';
-  var GAPS = new RegExp('[^' + YTG.LETTERS + ']+', 'g');
+  GT.LETTERS = 'a-z0-9À-ÖØ-öø-ɏͰ-ϿЀ-ӿ֐-ۿऀ-෿฀-໿぀-ヿ㐀-鿿가-힯';
+  var GAPS = new RegExp('[^' + GT.LETTERS + ']+', 'g');
 
   // A channel name as it is compared: folded, with decoration, punctuation and extra spaces gone. A renamed
   // channel ("Bad  Channel", "Bad Channel ✔", one Cyrillic letter) still matches its block.
   var keys = {}, kept = 0;
-  YTG.nameKey = function (name) {
+  GT.nameKey = function (name) {
     var raw = String(name == null ? '' : name);
     if (Object.prototype.hasOwnProperty.call(keys, raw)) return keys[raw];
-    var key = YTG.fold(raw).replace(GAPS, ' ').replace(/^ | $/g, '');
+    var key = GT.fold(raw).replace(GAPS, ' ').replace(/^ | $/g, '');
     // A name made only of symbols keeps its plain form, so two such names are not taken for each other.
-    if (!key) key = YTG.norm(raw);
+    if (!key) key = GT.norm(raw);
     if (kept++ > 4000) { keys = {}; kept = 0; }
     keys[raw] = key;
     return key;
   };
   // Whether a shown name is on a list of stored names.
-  YTG.nameListed = function (list, name) {
+  GT.nameListed = function (list, name) {
     if (!list || !list.length) return false;
-    var key = YTG.nameKey(name);
+    var key = GT.nameKey(name);
     if (!key) return false;
-    for (var i = 0; i < list.length; i++) if (list[i] === key || YTG.nameKey(list[i]) === key) return true;
+    for (var i = 0; i < list.length; i++) if (list[i] === key || GT.nameKey(list[i]) === key) return true;
     return false;
   };
 })();
@@ -128,12 +128,12 @@ YTG.norm = function (name) {
 // name is the channel's shown name. Signed-in TV tiles often carry no ID, so a parent's choices also go
 // by name; a name can allow only where there is no ID to check. A block by name matches loosely (nameKey);
 // an exception by name only matches the name exactly as stored, so a look-alike never earns one.
-YTG.decide = function (channelId, rules, name) {
+GT.decide = function (channelId, rules, name) {
   var has = function (list) { return !!list && list.indexOf(channelId) !== -1; };
-  var n = YTG.norm(name);
+  var n = GT.norm(name);
   var named = function (list) { return !!n && !!list && list.indexOf(n) !== -1; };
   if (channelId && has(rules.allow)) return 'allow'; // a parent's exception beats everything
-  if ((channelId && has(rules.block)) || (!!n && YTG.nameListed(rules.blockNames, name))) return 'block';
+  if ((channelId && has(rules.block)) || (!!n && GT.nameListed(rules.blockNames, name))) return 'block';
   if (!channelId && named(rules.allowNames)) return 'allow';
   if (channelId) {
     var entry = rules.channels && Object.prototype.hasOwnProperty.call(rules.channels, channelId) && rules.channels[channelId];
@@ -146,12 +146,12 @@ YTG.decide = function (channelId, rules, name) {
 
 // A video on the community list (rules.videos), under a category that is switched on. A channel the family
 // allowed wins: by ID, or by name where there is no ID to check.
-YTG.videoBlocked = function (videoId, channelId, rules, name) {
+GT.videoBlocked = function (videoId, channelId, rules, name) {
   var entry = videoId && rules.videos && Object.prototype.hasOwnProperty.call(rules.videos, videoId) && rules.videos[videoId];
   if (!entry || !(entry.categories || []).some(function (c) { return (rules.categories || []).indexOf(c) !== -1; })) return false;
   if (channelId) return (rules.allow || []).indexOf(channelId) === -1;
-  var n = YTG.norm(name);
+  var n = GT.norm(name);
   return !n || (rules.allowNames || []).indexOf(n) === -1;
 };
 
-if (typeof module === 'object') module.exports = YTG;
+if (typeof module === 'object') module.exports = GT;

@@ -9,7 +9,7 @@ const { dataUrl } = require('./qr.js');
 
 if (!/^https:\/\/[\w.-]+$/.test(config.SITE_URL || '')) { console.error('support-qr: SITE_URL in site/src/config.js must be an https address with no path'); process.exit(1); }
 const address = config.SITE_URL + '/sponsor/';
-console.log('YTG.SPONSOR_URL = ' + JSON.stringify(address) + ';');
-console.log('YTG.GUIDE_URL = ' + JSON.stringify(config.SITE_URL + '/guide/') + ';');
-console.log('YTG.SETUP_URL = ' + JSON.stringify(config.SITE_URL + '/set-up/') + ';');
-console.log('YTG.SUPPORT_QR = ' + JSON.stringify(dataUrl(address, 8)) + ';');
+console.log('GT.SPONSOR_URL = ' + JSON.stringify(address) + ';');
+console.log('GT.GUIDE_URL = ' + JSON.stringify(config.SITE_URL + '/guide/') + ';');
+console.log('GT.SETUP_URL = ' + JSON.stringify(config.SITE_URL + '/set-up/') + ';');
+console.log('GT.SUPPORT_QR = ' + JSON.stringify(dataUrl(address, 8)) + ';');

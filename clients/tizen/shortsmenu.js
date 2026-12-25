@@ -6,7 +6,7 @@
 (function () {
   var KEY = 'yt-guardian-shortsmenu';
   var read = function (store) {
-    try { return YTG.shortsMenu.parse(store.getItem(KEY)) || {}; } catch (e) { return {}; }
+    try { return GT.shortsMenu.parse(store.getItem(KEY)) || {}; } catch (e) { return {}; }
   };
   var menu = {
     parse: JSON.parse,
@@ -48,13 +48,13 @@
       return mine.shown === false && others('shown');
     }
   };
-  YTG.shortsMenu = menu;
+  GT.shortsMenu = menu;
 
   if (window.setInterval && window.document) {
     var last = '';
     window.setInterval(function () {
       try {
-        var who = YTG.who(window.localStorage).key, listed = menu.shown(window.document);
+        var who = GT.who(window.localStorage).key, listed = menu.shown(window.document);
         if (!who || listed === null) return;
         // Twice running: straight after a profile change the old menu may still be there.
         var now = who + ':' + listed;

@@ -3,10 +3,10 @@
 // fails). Byte for byte the same results as WebCrypto, so a backup made on one kind of TV opens on any other;
 // tests/backup.test.js holds the known answers and checks both directions against node's WebCrypto.
 // Nothing here makes random numbers: the caller supplies the IV. ES5 plus typed arrays; PBKDF2 alone needs Promise.
-var YTG = typeof YTG === 'object' ? YTG : require('./loader.js');
+var GT = typeof GT === 'object' ? GT : require('./loader.js');
 
 (function () {
-  if (typeof Uint8Array !== 'function' || typeof Int32Array !== 'function') return; // YTG.pure stays undefined
+  if (typeof Uint8Array !== 'function' || typeof Int32Array !== 'function') return; // GT.pure stays undefined
 
   // ---- SHA-256 ----
   var K = new Int32Array(64), H0 = new Int32Array(8);
@@ -254,12 +254,12 @@ var YTG = typeof YTG === 'object' ? YTG : require('./loader.js');
     return differ ? null : gcmStream(keys, iv, sealed);
   }
 
-  YTG.pure = { sha256: sha256, hmac: hmac, pbkdf2: pbkdf2, pbkdf2Sync: pbkdf2Sync, gcmEncrypt: gcmEncrypt, gcmDecrypt: gcmDecrypt };
+  GT.pure = { sha256: sha256, hmac: hmac, pbkdf2: pbkdf2, pbkdf2Sync: pbkdf2Sync, gcmEncrypt: gcmEncrypt, gcmDecrypt: gcmDecrypt };
 
   // ---- The PIN at rest: PBKDF2 with its own random salt, never the presses themselves. A PIN is short, so this
   // stops it being READ from storage or from the app's file; it cannot stop someone with a computer and a copy of
   // the record from trying every PIN. family.json may carry such a record as pinHash. ----
-  YTG.PIN_ROUNDS = 4000;
+  GT.PIN_ROUNDS = 4000;
   function ascii(text) {
     var out = new Uint8Array(text.length);
     for (var i = 0; i < text.length; i++) out[i] = text.charCodeAt(i) & 0xff;
@@ -275,17 +275,17 @@ var YTG = typeof YTG === 'object' ? YTG : require('./loader.js');
     for (var i = 0; i < bytes.length; i++) out += (bytes[i] < 16 ? '0' : '') + bytes[i].toString(16);
     return out;
   }
-  YTG.hex = tohex;
+  GT.hex = tohex;
   // salt = 32 hex characters (16 random bytes).
-  YTG.pinRecord = function (pin, salt, rounds) {
-    rounds = rounds || YTG.PIN_ROUNDS;
+  GT.pinRecord = function (pin, salt, rounds) {
+    rounds = rounds || GT.PIN_ROUNDS;
     return { v: 1, salt: salt, rounds: rounds,
       hash: tohex(pbkdf2Sync(ascii('guardiantube-pin:' + String(pin)), unhex(salt), rounds, 32)) };
   };
   // Whether `entry` is the PIN the record was made from. The whole hash is always compared.
-  YTG.pinCheck = function (record, entry) {
-    if (!YTG.pinRecordOk(record)) return false;
-    var got = YTG.pinRecord(entry, record.salt, Number(record.rounds)).hash, differ = 0;
+  GT.pinCheck = function (record, entry) {
+    if (!GT.pinRecordOk(record)) return false;
+    var got = GT.pinRecord(entry, record.salt, Number(record.rounds)).hash, differ = 0;
     for (var i = 0; i < 64; i++) differ |= got.charCodeAt(i) ^ String(record.hash).charCodeAt(i);
     return differ === 0;
   };
@@ -294,7 +294,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./loader.js');
   // know or repeat: the clock to the millisecond, a fine timer, how long a fixed piece of work took (several
   // times over), Math.random (as one input among many, never the answer by itself) and whatever `more` holds.
   // Weaker than the TV's own, far stronger than Math.random alone. -> { bytes, source: 'crypto' | 'mixed' }
-  YTG.randomBytes = function (crypto, n, more) {
+  GT.randomBytes = function (crypto, n, more) {
     var out = new Uint8Array(n), i;
     try {
       if (crypto && typeof crypto.getRandomValues === 'function') {
@@ -320,4 +320,4 @@ var YTG = typeof YTG === 'object' ? YTG : require('./loader.js');
   };
 })();
 
-if (typeof module === 'object') module.exports = YTG;
+if (typeof module === 'object') module.exports = GT;

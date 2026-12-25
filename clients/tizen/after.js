@@ -6,7 +6,7 @@
   JSON.parse = function () {
     var result = inner.apply(this, arguments);
     try {
-      YTG.addEntries(result);
+      GT.addEntries(result);
     } catch (e) {
       window.guardianTube.totals.errors++;
       console.error('Guardian: cannot add menu entries', e);

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Visible ways into the parent panel: an entry in a video's hold-OK menu and a button in the player.
 // Both only open the PIN panel; neither changes anything by itself. ES5.
-var YTG = typeof YTG === 'object' ? YTG : require('../../core/youtube-tv.js');
+var GT = typeof GT === 'object' ? GT : require('../../core/youtube-tv.js');
 
 (function () {
   var LABEL = 'GuardianTube';
@@ -21,19 +21,19 @@ var YTG = typeof YTG === 'object' ? YTG : require('../../core/youtube-tv.js');
 
   function addToTile(tile) {
     var items = menuItems(tile);
-    var id = items && YTG.findChannelId(tile), name = items && YTG.tileName(tile);
+    var id = items && GT.findChannelId(tile), name = items && GT.tileName(tile);
     if ((!id && !name) || items.some(function (item) {
       var endpoint = item.menuNavigationItemRenderer && item.menuNavigationItemRenderer.navigationEndpoint;
       return endpoint && endpoint.guardianCommand;
     })) return;
     // A navigation entry: the TV does not show unknown "service" entries. The signal closes the menu if
     // our command handler is not installed.
-    var blocked = typeof window === 'object' && window.guardianTube && YTG.isBlocked && YTG.isBlocked(window.guardianTube.rules, id, name);
+    var blocked = typeof window === 'object' && window.guardianTube && GT.isBlocked && GT.isBlocked(window.guardianTube.rules, id, name);
     var who = name || 'this channel';
     items.push({ menuNavigationItemRenderer: { text: { runs: [{ text: (blocked ? 'Unblock ' : 'Block ') + who }] },
       icon: { iconType: 'EYE_OFF' }, trackingParams: null,
       navigationEndpoint: { clickTrackingParams: null, signalAction: { signal: 'POPUP_BACK' },
-        guardianCommand: { menu: true, id: id, name: name, video: YTG.tileVideoId(tile) } } } });
+        guardianCommand: { menu: true, id: id, name: name, video: GT.tileVideoId(tile) } } } });
     // Beside it, a way to block a word without going through the settings (asks for the PIN first).
     items.push({ menuNavigationItemRenderer: { text: { runs: [{ text: 'Block a word' }] },
       icon: { iconType: 'EYE_OFF' }, trackingParams: null,
@@ -64,7 +64,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('../../core/youtube-tv.js');
     var items = response.items, title = response.title && response.title.runs;
     if (!Array.isArray(items) || !title || !items.some(function (i) { return i && i.settingCategoryCollectionRenderer; })) return;
     if (items.some(function (i) { return i && i.settingCategoryCollectionRenderer && i.settingCategoryCollectionRenderer.categoryId === 'guardian_category'; })) return;
-    var version = typeof YTG_VERSION === 'string' ? YTG_VERSION : '';
+    var version = typeof GT_VERSION === 'string' ? GT_VERSION : '';
     var entry = { settingCategoryCollectionRenderer: { categoryId: 'guardian_category', focused: false, trackingParams: 'null', items: [
       { settingActionRenderer: { title: { runs: [{ text: LABEL + ' Settings' }] },
         serviceEndpoint: { clickTrackingParams: null, guardianCommand: { settings: true } },
@@ -78,7 +78,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('../../core/youtube-tv.js');
     items.splice(at, 0, entry);
   }
 
-  YTG.addEntries = function (response) {
+  GT.addEntries = function (response) {
     if (!response || typeof response !== 'object') return;
     walk(response);
     addToPlayer(response);
@@ -86,7 +86,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('../../core/youtube-tv.js');
   };
 
   // Answers our own command; everything else goes on to YouTube (and TizenTube) unchanged.
-  YTG.handleCommands = function (holder, open) {
+  GT.handleCommands = function (holder, open) {
     for (var key in holder || {}) {
       var instance = holder[key] && holder[key].instance;
       if (!instance || !instance.resolveCommand || instance.guardianCommands) continue;
@@ -108,4 +108,4 @@ var YTG = typeof YTG === 'object' ? YTG : require('../../core/youtube-tv.js');
   }
 })();
 
-if (typeof module === 'object') module.exports = YTG;
+if (typeof module === 'object') module.exports = GT;

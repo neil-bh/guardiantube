@@ -2,10 +2,10 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
-const YTG = require('../clients/tizen/panel.js');
+const GT = require('../clients/tizen/panel.js');
 
-new Function('YTG', 'window', fs.readFileSync(require.resolve('../clients/tizen/shortsmenu.js'), 'utf8'))(YTG, {});
-const menu = YTG.shortsMenu;
+new Function('GT', 'window', fs.readFileSync(require.resolve('../clients/tizen/shortsmenu.js'), 'utf8'))(GT, {});
+const menu = GT.shortsMenu;
 const store = () => ({ data: {}, getItem(k) { return this.data[k] ?? null; }, setItem(k, v) { this.data[k] = v; } });
 const guide = (...icons) => ({ items: [{ guideSectionRenderer: { items: icons.map((i) => ({ guideEntryRenderer: { icon: { iconType: i } } })) } }] });
 const BASE = ['SEARCH', 'WHAT_TO_WATCH', 'SUBSCRIPTIONS', 'BOOKMARK', 'GAMING'];
@@ -34,8 +34,8 @@ test('Shorts menu entry: locks a child only when another profile had it', () => 
 });
 
 test('a locked child row has a padlock and no tickbox', () => {
-  const rows = YTG.settingsRows({ own: {}, defaults: {}, shortsLocked: true }, { type: 'FULL_UNICORN', key: 'sammy' }, false, 0, 'own');
-  assert.ok(rows.some((r) => r.title === YTG.strike('Enable Shorts') && r.icon === 'LOCK' && r.id === 'parentonly' && !r.box));
+  const rows = GT.settingsRows({ own: {}, defaults: {}, shortsLocked: true }, { type: 'FULL_UNICORN', key: 'sammy' }, false, 0, 'own');
+  assert.ok(rows.some((r) => r.title === GT.strike('Enable Shorts') && r.icon === 'LOCK' && r.id === 'parentonly' && !r.box));
   assert.ok(!rows.some((r) => r.id === 'shorts'));
 });
 
@@ -59,12 +59,12 @@ test('a "no" sent but contradicted by the drawn menu does not lock', () => {
 
 test('the page reading is saved only after two identical reads in a row', () => {
   const s = store();
-  s.setItem(YTG.identityKey, JSON.stringify({ data: { identityType: 'FULL_UNICORN', effectiveObfuscatedGaiaId: 'sammy' } }));
+  s.setItem(GT.identityKey, JSON.stringify({ data: { identityType: 'FULL_UNICORN', effectiveObfuscatedGaiaId: 'sammy' } }));
   let tick, titles = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
   const win = { localStorage: s, setInterval: (f) => { tick = f; },
     document: { querySelectorAll: () => titles.map((t) => ({ textContent: t })) } };
-  new Function('YTG', 'window', fs.readFileSync(require.resolve('../clients/tizen/shortsmenu.js'), 'utf8'))(YTG, win);
-  const key = YTG.who(s).key;
+  new Function('GT', 'window', fs.readFileSync(require.resolve('../clients/tizen/shortsmenu.js'), 'utf8'))(GT, win);
+  const key = GT.who(s).key;
   tick();
   assert.strictEqual(s.getItem('yt-guardian-shortsmenu'), null);
   tick();

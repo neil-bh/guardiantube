@@ -1,63 +1,63 @@
 // SPDX-License-Identifier: GPL-3.0-only
 const test = require('node:test');
 const assert = require('node:assert');
-const YTG = require('../clients/tizen/panel.js');
+const GT = require('../clients/tizen/panel.js');
 
 const ID = 'UC' + 'a'.repeat(22);
 
 test('pause lasts two hours, then filtering returns by itself', () => {
   const store = { data: {}, getItem(k) { return this.data[k] ?? null; }, setItem(k, v) { this.data[k] = v; } };
-  YTG.saveDevice(store, YTG.applyAction({ mode: 'approved', block: [ID] }, 'pause', null, 1000));
-  assert.equal(YTG.decide(ID, YTG.loadRules(store, null, 2000)), 'allow');
-  assert.equal(YTG.decide(ID, YTG.loadRules(store, null, 1000 + 2 * 3600 * 1000 + 1)), 'block');
+  GT.saveDevice(store, GT.applyAction({ mode: 'approved', block: [ID] }, 'pause', null, 1000));
+  assert.equal(GT.decide(ID, GT.loadRules(store, null, 2000)), 'allow');
+  assert.equal(GT.decide(ID, GT.loadRules(store, null, 1000 + 2 * 3600 * 1000 + 1)), 'block');
 });
 
 test('TV changes sit on top of built-in settings, so a rebuilt app still adds blocks', () => {
   const store = { data: {}, getItem(k) { return this.data[k] ?? null; }, setItem(k, v) { this.data[k] = v; } };
   const OTHER = 'UC' + 'o'.repeat(22);
-  YTG.saveDevice(store, YTG.applyAction({}, 'block', { id: ID }, 0));
-  const rules = YTG.loadRules(store, { block: [OTHER], pin: '1111' }, 1);
+  GT.saveDevice(store, GT.applyAction({}, 'block', { id: ID }, 0));
+  const rules = GT.loadRules(store, { block: [OTHER], pin: '1111' }, 1);
   assert.deepEqual([rules.allow, rules.block.slice().sort()], [[], [ID, OTHER].sort()]);
-  YTG.saveDevice(store, { pin: '2222' });
-  assert.equal(YTG.loadSettings(store, { pin: '1111' }).pin, '2222');
-  assert.equal(YTG.loadSettings(store, null).pin, '2222');
+  GT.saveDevice(store, { pin: '2222' });
+  assert.equal(GT.loadSettings(store, { pin: '1111' }).pin, '2222');
+  assert.equal(GT.loadSettings(store, null).pin, '2222');
 });
 
 test('toggling follows the settings in force, not only what the TV stored', () => {
-  assert.equal(YTG.applyAction({}, 'mode', null, 0, { mode: 'approved' }).mode, 'blocklist');
+  assert.equal(GT.applyAction({}, 'mode', null, 0, { mode: 'approved' }).mode, 'blocklist');
 });
 
 const stored = (type, id = '123456789') => JSON.stringify({ data: { identityType: type, effectiveObfuscatedGaiaId: id, identityCredentials: 'SECRET' } });
 
 test('identity takes type and fingerprint, never the tokens', () => {
-  const who = YTG.identity(stored('CORE_ID'));
+  const who = GT.identity(stored('CORE_ID'));
   assert.equal(who.type, 'CORE_ID');
   assert.match(who.key, /^[0-9a-f]{64}$/);
   assert.ok(!JSON.stringify(who).includes('SECRET'));
-  for (const bad of [null, 'SECRET{', '{"data":{"identityType":"SECRET value"}}']) assert.deepEqual(YTG.identity(bad), { type: 'unknown', key: null });
+  for (const bad of [null, 'SECRET{', '{"data":{"identityType":"SECRET value"}}']) assert.deepEqual(GT.identity(bad), { type: 'unknown', key: null });
 });
 
 const session = () => { const d = {}; return { getItem: (k) => d[k] ?? null, setItem: (k, v) => { d[k] = v; }, removeItem: (k) => { delete d[k]; } }; };
 
 test('a grown-up grant names one ordinary account, expires and can be dropped', () => {
-  const adult = YTG.identity(stored('CORE_ID')), child = YTG.identity(stored('FULL_UNICORN', '999'));
+  const adult = GT.identity(stored('CORE_ID')), child = GT.identity(stored('FULL_UNICORN', '999'));
   const s = session();
-  assert.equal(YTG.isUnfiltered(adult, s, 0), false);
-  YTG.grant(s, child, 0);
-  assert.equal(YTG.isUnfiltered(child, s, 1), false);
-  YTG.grant(s, adult, 0);
-  assert.equal(YTG.isUnfiltered(adult, s, 1), true);
-  assert.equal(YTG.isUnfiltered(YTG.identity(stored('CORE_ID', '555')), s, 1), false);
-  assert.equal(YTG.isUnfiltered(adult, s, YTG.GRANT_MS), false);
-  YTG.revoke(s);
-  assert.equal(YTG.isUnfiltered(adult, s, 1), false);
-  assert.equal(YTG.isUnfiltered(adult, undefined, 1), false);
+  assert.equal(GT.isUnfiltered(adult, s, 0), false);
+  GT.grant(s, child, 0);
+  assert.equal(GT.isUnfiltered(child, s, 1), false);
+  GT.grant(s, adult, 0);
+  assert.equal(GT.isUnfiltered(adult, s, 1), true);
+  assert.equal(GT.isUnfiltered(GT.identity(stored('CORE_ID', '555')), s, 1), false);
+  assert.equal(GT.isUnfiltered(adult, s, GT.GRANT_MS), false);
+  GT.revoke(s);
+  assert.equal(GT.isUnfiltered(adult, s, 1), false);
+  assert.equal(GT.isUnfiltered(adult, undefined, 1), false);
 });
 
 test('only the parent account is offered the PIN and its timer', () => {
-  const all = (s, parent) => Object.keys(YTG.MENUS).flatMap((m) => YTG.settingsRows(s, { type: 'CORE_ID' }, parent, 0, m));
+  const all = (s, parent) => Object.keys(GT.MENUS).flatMap((m) => GT.settingsRows(s, { type: 'CORE_ID' }, parent, 0, m));
   const ids = (parent) => all({}, parent).map((r) => r.id);
-  assert.equal(YTG.settingsRows({}, {}, true, 0).length, 5, 'a short first page (four menus, support)');
+  assert.equal(GT.settingsRows({}, {}, true, 0).length, 5, 'a short first page (four menus, support)');
   assert.ok(ids(true).includes('setpin') && ids(true).includes('sub-timer'));
   assert.ok(!ids(false).includes('setpin') && !ids(false).includes('sub-timer') && ids(false).includes('parentonly'));
   for (const gone of ['mode', 'sub-allow']) assert.ok(!ids(true).includes(gone), gone);
@@ -67,90 +67,90 @@ test('only the parent account is offered the PIN and its timer', () => {
 });
 
 test('PINs may be arrows and numbers', () => {
-  for (const ok of ['1234', 'UUDD', '12LR9', '12345678']) assert.ok(YTG.validPin(ok), ok);
-  for (const bad of ['123', '123456789', 'ABCD', '12 4', '']) assert.ok(!YTG.validPin(bad), bad);
+  for (const ok of ['1234', 'UUDD', '12LR9', '12345678']) assert.ok(GT.validPin(ok), ok);
+  for (const bad of ['123', '123456789', 'ABCD', '12 4', '']) assert.ok(!GT.validPin(bad), bad);
 });
 
 test('block with a category, unblock, and categories switched off', () => {
-  const blocked = YTG.applyAction({}, 'block', { id: ID, name: 'Bad One' }, 0, {}, 'violence_horror');
+  const blocked = GT.applyAction({}, 'block', { id: ID, name: 'Bad One' }, 0, {}, 'violence_horror');
   assert.deepEqual([blocked.block, blocked.blockNames, blocked.tags[ID], blocked.tags['bad one']], [[ID], ['bad one'], 'violence_horror', 'violence_horror']);
-  assert.equal(YTG.isBlocked({ block: [ID], allow: [] }, ID, null), true);
-  const off = YTG.toggleCategory(blocked, {}, 'violence_horror');
+  assert.equal(GT.isBlocked({ block: [ID], allow: [] }, ID, null), true);
+  const off = GT.toggleCategory(blocked, {}, 'violence_horror');
   const store = { data: {}, getItem(k) { return this.data[k] ?? null; }, setItem(k, v) { this.data[k] = v; } };
-  YTG.saveDevice(store, blocked);
-  assert.equal(YTG.loadRules(store, null, 1).block.length, 1);
-  YTG.saveDevice(store, off);
-  assert.equal(YTG.loadRules(store, null, 1).block.length, 1, 'own blocks do not depend on categories');
-  const gone = YTG.applyAction(blocked, 'unblock', { id: ID, name: 'Bad One' }, 0, {});
+  GT.saveDevice(store, blocked);
+  assert.equal(GT.loadRules(store, null, 1).block.length, 1);
+  GT.saveDevice(store, off);
+  assert.equal(GT.loadRules(store, null, 1).block.length, 1, 'own blocks do not depend on categories');
+  const gone = GT.applyAction(blocked, 'unblock', { id: ID, name: 'Bad One' }, 0, {});
   assert.deepEqual([gone.block, gone.blockNames, gone.tags], [[], [], {}]);
-  const builtIn = YTG.applyAction({}, 'unblock', { id: ID }, 0, { block: [ID] });
+  const builtIn = GT.applyAction({}, 'unblock', { id: ID }, 0, { block: [ID] });
   assert.deepEqual(builtIn.allow, [ID]);
 });
 
 test('the PIN stays in force for its minutes, for one profile only', () => {
   const s = (() => { const d = {}; return { getItem: (k) => (k in d ? d[k] : null), setItem: (k, v) => { d[k] = v; }, removeItem: (k) => { delete d[k]; } }; })();
-  assert.equal(YTG.unlockedFor(s, 'CORE_ID:1', 0), 0);
-  YTG.unlock(s, 'CORE_ID:1', 0, 10);
-  assert.equal(YTG.unlockedFor(s, 'CORE_ID:1', 60 * 1000), 9);
-  assert.equal(YTG.unlockedFor(s, 'FULL_UNICORN:2', 60 * 1000), 0);
-  assert.equal(YTG.unlockedFor(s, 'CORE_ID:1', 10 * 60 * 1000), 0);
-  YTG.unlock(s, 'CORE_ID:1', 0, 10);
-  YTG.lock(s);
-  assert.equal(YTG.unlockedFor(s, 'CORE_ID:1', 1), 0);
+  assert.equal(GT.unlockedFor(s, 'CORE_ID:1', 0), 0);
+  GT.unlock(s, 'CORE_ID:1', 0, 10);
+  assert.equal(GT.unlockedFor(s, 'CORE_ID:1', 60 * 1000), 9);
+  assert.equal(GT.unlockedFor(s, 'FULL_UNICORN:2', 60 * 1000), 0);
+  assert.equal(GT.unlockedFor(s, 'CORE_ID:1', 10 * 60 * 1000), 0);
+  GT.unlock(s, 'CORE_ID:1', 0, 10);
+  GT.lock(s);
+  assert.equal(GT.unlockedFor(s, 'CORE_ID:1', 1), 0);
 });
 
 test('lists: parent entries can be removed, built-in ones cannot', () => {
   const settings = { block: [ID, 'UC' + 'b'.repeat(22)], blockNames: ['bad one'] };
   const device = { block: [ID], blockNames: ['bad one'] };
-  const entries = YTG.listEntries(settings, device, 'block', { [ID]: 'Known' });
+  const entries = GT.listEntries(settings, device, 'block', { [ID]: 'Known' });
   assert.deepEqual(entries.map((e) => [e.label, e.removable]), [['Known', true], ['Channel UCbbbb…', false], ['bad one', true]]);
-  const left = YTG.applyRemove(device, 'block', ID);
+  const left = GT.applyRemove(device, 'block', ID);
   assert.deepEqual(left.block, []);
-  assert.deepEqual(YTG.applyRemove(device, 'block', 'bad one').blockNames, []);
-  assert.equal(YTG.applyAction({}, 'timer', null, 0, {}).unlockMinutes, 30);
+  assert.deepEqual(GT.applyRemove(device, 'block', 'bad one').blockNames, []);
+  assert.equal(GT.applyAction({}, 'timer', null, 0, {}).unlockMinutes, 30);
 });
 
 test('age presets set categories and never turn off violence or adult themes', () => {
-  assert.equal(YTG.ageBand('young').id, 'young');
-  for (const band of YTG.AGE_BANDS) {
+  assert.equal(GT.ageBand('young').id, 'young');
+  for (const band of GT.AGE_BANDS) {
     for (const must of ['violence_horror', 'adult_themes', 'dangerous_behaviour', 'low_quality_synthetic']) {
       assert.ok(band.categories.includes(must), band.id + ' keeps ' + must);
     }
   }
-  assert.equal(YTG.ageBand('teen').categories.includes('adult_humour_language'), false);
-  assert.equal(YTG.ageBand('nope'), null);
-  const age = (s) => YTG.settingsRows({ defaults: s }, 'a', true, 0, 'default').find((r) => r.id === 'sub-age').subtitle;
+  assert.equal(GT.ageBand('teen').categories.includes('adult_humour_language'), false);
+  assert.equal(GT.ageBand('nope'), null);
+  const age = (s) => GT.settingsRows({ defaults: s }, 'a', true, 0, 'default').find((r) => r.id === 'sub-age').subtitle;
   assert.equal(age({ ageBand: 'middle', shorts: true }), '9 to 12');
   assert.equal(age({ ageBand: 'young', shorts: true }), 'Under 9 (changed)');
 });
 
 test('startup message row is on unless switched off', () => {
-  assert.equal(YTG.settingsRows({}, 'a', true, 0, 'pin').find(r => r.id === 'startmsg').box, 'on');
-  assert.equal(YTG.settingsRows({ startMessage: false }, 'a', true, 0, 'pin').find(r => r.id === 'startmsg').box, 'off');
+  assert.equal(GT.settingsRows({}, 'a', true, 0, 'pin').find(r => r.id === 'startmsg').box, 'on');
+  assert.equal(GT.settingsRows({ startMessage: false }, 'a', true, 0, 'pin').find(r => r.id === 'startmsg').box, 'off');
 });
 
 test('GuardianSupportBlock: one menu row, and a submenu with its switches and the shared list', () => {
   const list = { channels: 1, videos: 4, checked: new Date(2026, 11, 16, 9, 5).getTime() };
-  const row = YTG.settingsRows({ list }, 'a', false, 0).find((r) => r.id === 'menu-shared');
+  const row = GT.settingsRows({ list }, 'a', false, 0).find((r) => r.id === 'menu-shared');
   assert.deepEqual([row.title, row.box, row.subtitle], ['GuardianSupportBlock Settings', 'more', 'On: 1 channel, 4 videos']);
-  const rows = YTG.settingsRows({ list, poolOn: true, share: true, shareNote: 'Sent 10:00' }, 'a', false, 0, 'shared');
+  const rows = GT.settingsRows({ list, poolOn: true, share: true, shareNote: 'Sent 10:00' }, 'a', false, 0, 'shared');
   assert.deepEqual(rows.map((r) => r.id), ['useshared', 'share', 'shareWords', 'check']);
   assert.equal(rows[0].subtitle, 'On: 1 channel, 4 videos');
   assert.equal(rows[1].subtitle, 'On: sent 10:00');
   assert.equal(rows[2].subtitle, 'Off. Only the video ID is sent, never your word');
   assert.equal(rows[3].subtitle, 'Checked 16 Dec 2026 at 09:05');
-  assert.equal(YTG.settingsRows({ useShared: false }, 'a', false, 0).find((r) => r.id === 'menu-shared').subtitle, 'Off');
+  assert.equal(GT.settingsRows({ useShared: false }, 'a', false, 0).find((r) => r.id === 'menu-shared').subtitle, 'Off');
   const data = { 'yt-guardian-list': JSON.stringify({ schema: 1, version: 'v', channels: { [ID]: { categories: ['adult_themes'] } }, videos: {} }) };
   const store = { getItem: (k) => data[k] ?? null, setItem: (k, v) => { data[k] = v; } };
-  assert.equal(Object.keys(YTG.loadRules(store, null, 1).channels).length, 1);
-  YTG.saveDevice(store, { useShared: false });
-  assert.equal(Object.keys(YTG.loadRules(store, null, 1).channels).length, 0);
+  assert.equal(Object.keys(GT.loadRules(store, null, 1).channels).length, 1);
+  GT.saveDevice(store, { useShared: false });
+  assert.equal(Object.keys(GT.loadRules(store, null, 1).channels).length, 0);
 });
 
 test('a restart only when something on screen must be hidden, or a pause starts or ends', () => {
   const rules = (over) => ({ categories: ['adult_themes'], channels: {}, videos: {}, ...over });
   const entry = { categories: ['adult_themes'] };
-  const need = (a, b, sa = true, sb = true) => YTG.needsReload({ rules: a, shorts: sa }, { rules: b, shorts: sb });
+  const need = (a, b, sa = true, sb = true) => GT.needsReload({ rules: a, shorts: sa }, { rules: b, shorts: sb });
   assert.equal(need(rules(), rules({ block: [ID], blockNames: ['x'] })), false, 'own block is hidden in place');
   assert.equal(need(rules({ videos: { abcdefghijk: entry } }), rules()), false, 'loosening waits');
   assert.equal(need(rules(), rules({ videos: { abcdefghijk: entry } })), true);
@@ -161,16 +161,16 @@ test('a restart only when something on screen must be hidden, or a pause starts 
 });
 
 test('unblocking your own block leaves no approval behind; a channel known two ways is one row', () => {
-  const blocked = YTG.applyAction({}, 'block', { id: ID, name: 'Bad One' }, 0, {});
-  const gone = YTG.applyAction(blocked, 'unblock', { id: ID, name: 'Bad One' }, 0, { block: [ID] });
+  const blocked = GT.applyAction({}, 'block', { id: ID, name: 'Bad One' }, 0, {});
+  const gone = GT.applyAction(blocked, 'unblock', { id: ID, name: 'Bad One' }, 0, { block: [ID] });
   assert.deepEqual([gone.allow, gone.block, gone.blockNames, gone.pairs], [[], [], [], {}]);
-  assert.deepEqual(YTG.listEntries(blocked, blocked, 'block', {}).map((e) => e.value), [ID]);
-  assert.equal(YTG.partner(blocked, ID), 'bad one');
-  assert.equal(YTG.partner(blocked, 'bad one'), ID);
+  assert.deepEqual(GT.listEntries(blocked, blocked, 'block', {}).map((e) => e.value), [ID]);
+  assert.equal(GT.partner(blocked, ID), 'bad one');
+  assert.equal(GT.partner(blocked, 'bad one'), ID);
 });
 
 test('menu wording: one On/Off style, renamed rows, parent rows show child values, the support entry', () => {
-  const sh = YTG.settingsRows({ list: { channels: 7, videos: 9 }, poolOn: true, share: true, shareNote: 'paused until 14:20 (service busy)', shareWords: true, wordLine: 'seen 213, sent 0, waiting 50' }, 'a', false, 0, 'shared');
+  const sh = GT.settingsRows({ list: { channels: 7, videos: 9 }, poolOn: true, share: true, shareNote: 'paused until 14:20 (service busy)', shareWords: true, wordLine: 'seen 213, sent 0, waiting 50' }, 'a', false, 0, 'shared');
   const by = (id) => sh.find((r) => r.id === id);
   assert.equal(by('useshared').title, 'Enable GuardianSupportBlock');
   assert.equal(by('useshared').subtitle, 'On: 7 channels, 9 videos');
@@ -179,9 +179,9 @@ test('menu wording: one On/Off style, renamed rows, parent rows show child value
   assert.equal(by('shareWords').title, 'Share word-hidden videos');
   assert.equal(by('shareWords').subtitle, 'On: seen 213, sent 0, waiting 50');
   assert.equal(by('check').title, 'Check for block list updates');
-  assert.equal(YTG.settingsRows({ list: {}, poolOn: true }, 'a', false, 0, 'shared').find((r) => r.id === 'share').subtitle, 'Off');
-  assert.equal(YTG.settingsRows({}, 'a', true, 0, 'pin').find((r) => r.id === 'startmsg').title, 'Show GT Welcome Message');
-  const main = YTG.settingsRows({ defaults: { ageBand: 'middle', shorts: true }, defaultWords: ['a', 'b'], hasPin: true, list: {} }, 'a', true, 0);
+  assert.equal(GT.settingsRows({ list: {}, poolOn: true }, 'a', false, 0, 'shared').find((r) => r.id === 'share').subtitle, 'Off');
+  assert.equal(GT.settingsRows({}, 'a', true, 0, 'pin').find((r) => r.id === 'startmsg').title, 'Show GT Welcome Message');
+  const main = GT.settingsRows({ defaults: { ageBand: 'middle', shorts: true }, defaultWords: ['a', 'b'], hasPin: true, list: {} }, 'a', true, 0);
   assert.equal(main.find((r) => r.id === 'menu-default').subtitle, 'Default profile: 9 to 12, 2 words');
   assert.equal(main.find((r) => r.id === 'menu-pin').subtitle, 'On: PIN set');
   assert.ok(main.some((r) => r.id === 'menu-support' && r.title === 'Support GuardianTube'));
@@ -190,32 +190,32 @@ test('menu wording: one On/Off style, renamed rows, parent rows show child value
 
 test('a text-only info popup shows each line as a message and no QR', () => {
   const items = [{ text: 'one' }, { text: 'two' }];
-  const rows = YTG.settingsRows({}, {}, true, 0);
+  const rows = GT.settingsRows({}, {}, true, 0);
   assert.equal(rows.find((r) => r.id === 'menu-support').subtitle, 'Sponsor page and QR code');
-  const popup = YTG.infoPopup('t', 's', items);
+  const popup = GT.infoPopup('t', 's', items);
   const list = popup.openPopupAction.popup.overlaySectionRenderer.overlay.overlayTwoPanelRenderer.actionPanel.overlayPanelRenderer.content.overlayPanelItemListRenderer.items;
   assert.equal(list.filter((i) => i.qrCodeRenderer).length, 0);
   assert.equal(list.filter((i) => i.overlayMessageRenderer).length, 2);
 });
 
 test('keypad: letters show lowercase until Shift or Caps is on; code mode stays capitals', () => {
-  const letters = (st) => YTG.keypadView(st).rows.slice(1, 4).flat().map((k) => k.label).join('');
-  const text = YTG.keypadNew('', 'text');
+  const letters = (st) => GT.keypadView(st).rows.slice(1, 4).flat().map((k) => k.label).join('');
+  const text = GT.keypadNew('', 'text');
   assert.equal(letters(text), 'qwertyuiopasdfghjklzxcvbnm');
   assert.equal(letters({ ...text, shift: 1 }), 'QWERTYUIOPASDFGHJKLZXCVBNM');
   assert.equal(letters({ ...text, shift: 2 }), 'QWERTYUIOPASDFGHJKLZXCVBNM');
-  assert.equal(YTG.keypadView({ ...text, shift: 2 }).rows[4][0].label, 'Caps');
-  assert.equal(letters(YTG.keypadNew('', 'code')), 'QWERTYUIOPASDFGHJKLZXCVBNM');
+  assert.equal(GT.keypadView({ ...text, shift: 2 }).rows[4][0].label, 'Caps');
+  assert.equal(letters(GT.keypadNew('', 'code')), 'QWERTYUIOPASDFGHJKLZXCVBNM');
 });
 
 // ---- Menus and settings ----
 const sess = () => ({ data: {}, getItem(k) { return this.data[k] ?? null; }, setItem(k, v) { this.data[k] = String(v); }, removeItem(k) { delete this.data[k]; } });
 
 test('a new PIN must be 4 to 8 presses, not all the same and not a run; old PINs keep their shape rule', () => {
-  for (const ok of ['2597', '1397', 'UDLR', 'UUDL', '1235', '13579', '8642', '12LR9', '2581', '1213']) assert.equal(YTG.pinProblem(ok), '', ok);
-  for (const bad of ['123', '1111', 'UUUU', '1234', '4321', '0123', '7890', '9012', '2109', '12345678', '123456789', 'ABCD', '1212', '1122', '2580', '0852', '5802', 'UUDD', 'UDUD', '112211', '25802']) assert.notEqual(YTG.pinProblem(bad), '', bad);
-  assert.ok(YTG.validPin('1234') && YTG.validPin('0000'), 'a PIN chosen before the rule is still accepted at the pad');
-  assert.match(YTG.PIN_RULE, /4 to 8/);
+  for (const ok of ['2597', '1397', 'UDLR', 'UUDL', '1235', '13579', '8642', '12LR9', '2581', '1213']) assert.equal(GT.pinProblem(ok), '', ok);
+  for (const bad of ['123', '1111', 'UUUU', '1234', '4321', '0123', '7890', '9012', '2109', '12345678', '123456789', 'ABCD', '1212', '1122', '2580', '0852', '5802', 'UUDD', 'UDUD', '112211', '25802']) assert.notEqual(GT.pinProblem(bad), '', bad);
+  assert.ok(GT.validPin('1234') && GT.validPin('0000'), 'a PIN chosen before the rule is still accepted at the pad');
+  assert.match(GT.PIN_RULE, /4 to 8/);
 });
 
 test('wrong PINs: five tries, then waits of 1, 5, 15 and 60 minutes that keep growing until the right PIN', () => {
@@ -223,34 +223,34 @@ test('wrong PINs: five tries, then waits of 1, 5, 15 and 60 minutes that keep gr
   const waits = [];
   for (let round = 0; round < 6; round++) {
     for (let i = 1; i <= 5; i++) {
-      state = YTG.pinWrong(state, 1e6);
+      state = GT.pinWrong(state, 1e6);
       if (i < 5) { assert.equal(state.until, 0); assert.equal(state.left, 5 - i); }
     }
     waits.push((state.until - 1e6) / 60000);
   }
   assert.deepEqual(waits, [1, 5, 15, 60, 60, 60]);
-  assert.deepEqual(YTG.pinWrong({ wrong: '3', level: '2' }, 0), { wrong: 4, level: 2, until: 0, left: 1 }, 'read back from storage as text');
+  assert.deepEqual(GT.pinWrong({ wrong: '3', level: '2' }, 0), { wrong: 4, level: 2, until: 0, left: 1 }, 'read back from storage as text');
 });
 
 test('only the settings door opens the menus; a PIN for one block is a short task grant', () => {
   const s = sess(), now = 1e9;
-  YTG.unlock(s, 'me', now, 15, true);
-  assert.equal(YTG.unlockedFor(s, 'me', now), 0, 'the menus stay locked');
-  assert.equal(YTG.unlockedUntil(s, 'me', now), 0);
-  assert.equal(YTG.taskAllowed(s, 'me', now + 60e3), true);
-  assert.equal(YTG.taskAllowed(s, 'me', now + YTG.TASK_MINUTES * 60e3 + 1), false);
-  assert.equal(YTG.taskAllowed(s, 'someone else', now), false);
-  YTG.unlock(s, 'me', now, 15);
-  assert.equal(YTG.unlockedFor(s, 'me', now), 15);
-  assert.equal(YTG.unlockedUntil(s, 'me', now), now + 15 * 60e3);
-  assert.equal(YTG.unlockedFor(s, 'me', now - 3 * 3600e3), 0, 'longer left than any grant lasts: the clock was changed');
-  YTG.lock(s);
-  assert.equal(YTG.taskAllowed(s, 'me', now), false);
+  GT.unlock(s, 'me', now, 15, true);
+  assert.equal(GT.unlockedFor(s, 'me', now), 0, 'the menus stay locked');
+  assert.equal(GT.unlockedUntil(s, 'me', now), 0);
+  assert.equal(GT.taskAllowed(s, 'me', now + 60e3), true);
+  assert.equal(GT.taskAllowed(s, 'me', now + GT.TASK_MINUTES * 60e3 + 1), false);
+  assert.equal(GT.taskAllowed(s, 'someone else', now), false);
+  GT.unlock(s, 'me', now, 15);
+  assert.equal(GT.unlockedFor(s, 'me', now), 15);
+  assert.equal(GT.unlockedUntil(s, 'me', now), now + 15 * 60e3);
+  assert.equal(GT.unlockedFor(s, 'me', now - 3 * 3600e3), 0, 'longer left than any grant lasts: the clock was changed');
+  GT.lock(s);
+  assert.equal(GT.taskAllowed(s, 'me', now), false);
 });
 
 test('main menu: Lock now says until when, Pause says until when and can be ended, errors and the set-up guide show', () => {
   const at = new Date(2026, 11, 17, 14, 20).getTime(), now = at - 3600e3;
-  const rows = (s) => YTG.settingsRows({ hasPin: true, list: {}, ...s }, { type: 'CORE_ID' }, true, now);
+  const rows = (s) => GT.settingsRows({ hasPin: true, list: {}, ...s }, { type: 'CORE_ID' }, true, now);
   const lock = rows({ unlocked: true, unlockedUntil: at }).find((r) => r.id === 'lock');
   assert.deepEqual([lock.title, lock.subtitle], ['Lock now', 'Unlocked until 14:20']);
   assert.equal(rows({ unlocked: true, unlockedUntil: at })[0].id, 'lock', 'first row');
@@ -265,30 +265,30 @@ test('main menu: Lock now says until when, Pause says until when and can be ende
   assert.equal(f.title, 'Filter errors: 3 since 17 Dec 2026');
   const g = rows({ guide: true, unlocked: true });
   assert.deepEqual([g[0].id, g[0].title, g[0].subtitle], ['guide', 'Finish setting up', 'New or reset install: a few short steps']);
-  assert.equal(YTG.applyAction({}, 'pause', null, now, {}).pausedUntil, now + 2 * 3600e3, 'a pause is still two hours');
+  assert.equal(GT.applyAction({}, 'pause', null, now, {}).pausedUntil, now + 2 * 3600e3, 'a pause is still two hours');
 });
 
 test('the greeting names whose rules apply, never a made-up name; a pause is announced with its end time', () => {
   const at = new Date(2026, 11, 17, 16, 20).getTime();
-  assert.equal(YTG.startText({ known: true, child: true, own: true, name: 'Sam' }, 0, 1), 'Rules for Sam');
-  assert.equal(YTG.startText({ known: true, child: true, own: true, name: '' }, 0, 1), 'Rules for this child profile');
-  assert.equal(YTG.startText({ known: true, child: true, own: false, name: 'Alex' }, 0, 1), 'Default rules for Alex');
-  assert.equal(YTG.startText({ known: true, child: false }, 0, 1), 'Default rules');
-  assert.equal(YTG.startText({ known: false }, 0, 1), 'Strictest rules: no profile chosen');
-  assert.equal(YTG.startText({ known: true }, at, at - 1000), 'Blocks are paused until 16:20');
-  assert.equal(YTG.clock(new Date(2026, 0, 5, 9, 5).getTime()), '09:05');
-  assert.equal(YTG.dateText(new Date(2026, 0, 5).getTime()), '5 Jan 2026');
+  assert.equal(GT.startText({ known: true, child: true, own: true, name: 'Sam' }, 0, 1), 'Rules for Sam');
+  assert.equal(GT.startText({ known: true, child: true, own: true, name: '' }, 0, 1), 'Rules for this child profile');
+  assert.equal(GT.startText({ known: true, child: true, own: false, name: 'Alex' }, 0, 1), 'Default rules for Alex');
+  assert.equal(GT.startText({ known: true, child: false }, 0, 1), 'Default rules');
+  assert.equal(GT.startText({ known: false }, 0, 1), 'Strictest rules: no profile chosen');
+  assert.equal(GT.startText({ known: true }, at, at - 1000), 'Blocks are paused until 16:20');
+  assert.equal(GT.clock(new Date(2026, 0, 5, 9, 5).getTime()), '09:05');
+  assert.equal(GT.dateText(new Date(2026, 0, 5).getTime()), '5 Jan 2026');
 });
 
 test('Check for block list updates says when a smaller list is held back or the list does not fit; Categories says what it acts on', () => {
   const at = new Date(2026, 11, 18, 9, 30).getTime();
-  const row = (s, id, menu) => YTG.settingsRows({ hasPin: true, list: { channels: 1, videos: 0, checked: 1 }, ...s }, { type: 'CORE_ID' }, true, 0, menu).find((r) => r.id === id);
+  const row = (s, id, menu) => GT.settingsRows({ hasPin: true, list: { channels: 1, videos: 0, checked: 1 }, ...s }, { type: 'CORE_ID' }, true, 0, menu).find((r) => r.id === id);
   assert.equal(row({ listState: { held: at } }, 'check', 'shared').subtitle, 'Much smaller list held back until 18 Dec 2026 at 09:30');
   assert.equal(row({ listState: { tooBig: at } }, 'check', 'shared').subtitle, 'List too big for this TV. Next try 18 Dec 2026, 09:30', 'not today (the clock here says 1970), so the date shows');
   assert.match(row({}, 'check', 'shared').subtitle, /^Checked /);
-  assert.equal(row({ defaults: { categories: ['adult_themes'] } }, 'sub-cats', 'default').subtitle, 'From the shared list: 1 of ' + YTG.CATEGORIES.length + ' on');
+  assert.equal(row({ defaults: { categories: ['adult_themes'] } }, 'sub-cats', 'default').subtitle, 'From the shared list: 1 of ' + GT.CATEGORIES.length + ' on');
   assert.equal(row({ useShared: false }, 'sub-cats', 'default').subtitle, 'Shared list is off');
-  for (const b of YTG.AGE_BANDS) assert.match(b.note, /[Ss]hared.list/);
+  for (const b of GT.AGE_BANDS) assert.match(b.note, /[Ss]hared.list/);
 });
 
 // The menus themselves, driven as the TV drives them: a stand-in window, real key presses, the commands the
@@ -305,9 +305,9 @@ function tv(stored, now0, who) {
     addEventListener(type, fn) { (handlers[type] = handlers[type] || []).push(fn); },
     setTimeout(fn) { timers.push(fn); }, setInterval(fn, ms) { every.push([fn, ms]); }, innerWidth: 1920 };
   const me = who === undefined ? { identityType: 'CORE_ID', gaiaId: 'parent-1' } : who;
-  if (me) window.localStorage.setItem(YTG.identityKey, JSON.stringify(me));
-  const ctx = { window, YTG, Date: FakeDate, console, JSON, Math, Object, Array, String, Number, RegExp, parseInt, Uint8Array, Int32Array, module: undefined };
-  window.guardianTube = { names: {}, last: null, rules: YTG.loadRules(window.localStorage, null, clock.now), totals: {} };
+  if (me) window.localStorage.setItem(GT.identityKey, JSON.stringify(me));
+  const ctx = { window, GT, Date: FakeDate, console, JSON, Math, Object, Array, String, Number, RegExp, parseInt, Uint8Array, Int32Array, module: undefined };
+  window.guardianTube = { names: {}, last: null, rules: GT.loadRules(window.localStorage, null, clock.now), totals: {} };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../clients/tizen/panel.js'), 'utf8'), ctx);
   const flush = () => { for (let i = 0; i < 50 && timers.length; i++) timers.splice(0).forEach((fn) => fn()); };
   const key = (code) => handlers.keydown.forEach((fn) => fn({ keyCode: code, isTrusted: true, preventDefault() {}, stopImmediatePropagation() {} }));
@@ -335,7 +335,7 @@ test('on the TV: an old plain PIN still opens the door, is then kept only as a h
   assert.match(t.text(t.last()), /Unlocked until 14:10/);
   const d = t.device();
   assert.equal(d.pin, undefined);
-  assert.ok(YTG.pinRecordOk(d.pinHash) && YTG.pinCheck(d.pinHash, '0000'));
+  assert.ok(GT.pinRecordOk(d.pinHash) && GT.pinCheck(d.pinHash, '0000'));
   assert.deepEqual(d.block, [ID], 'nothing else changed');
   assert.equal(t.window.localStorage.getItem('yt-guardian-wrong-pins'), null);
 });
@@ -364,7 +364,7 @@ test('on the TV: a PIN given for one block from a video does not open the settin
   t.window.guardianTube.open({ menu: true, id: BAD, name: 'Bad One' });
   t.type('2580');
   assert.match(t.text(t.last()), /Why\? Pick a category/);
-  assert.equal(YTG.unlockedFor(t.window.sessionStorage, 'CORE_ID:parent-1', t.clock.now), 0);
+  assert.equal(GT.unlockedFor(t.window.sessionStorage, 'CORE_ID:parent-1', t.clock.now), 0);
   t.cmd({ act: 'pause', from: 'main' });
   assert.equal(t.device().pausedUntil, undefined, 'a settings command is refused');
   t.window.guardianTube.open({ menu: true, id: BAD, name: 'Bad One' });
@@ -389,7 +389,7 @@ test('on the TV: Pause all blocks asks for the PIN again, then to confirm with t
   t.cmd({ act: 'pause', from: 'main' });
   t.type('2580');
   assert.match(t.text(t.last()), /Pause all blocks for/);
-  assert.deepEqual(YTG.PAUSES.map(YTG.pauseText), ['15 minutes', '30 minutes', '1 hour', '2 hours']);
+  assert.deepEqual(GT.PAUSES.map(GT.pauseText), ['15 minutes', '30 minutes', '1 hour', '2 hours']);
   t.cmd({ pause: 'yes' });
   assert.equal(t.device().pausedUntil, undefined, 'no pause before a length is chosen');
   t.cmd({ act: 'pause', from: 'main' });
@@ -429,7 +429,7 @@ test('on the TV: Change PIN asks for the old one and refuses a weak new one; a n
   t.type('1111');
   assert.match(t.text(t.last()), /Not the same press every time/);
   t.type('1397'); t.type('1397');
-  assert.ok(YTG.pinCheck(t.device().pinHash, '1397') && !YTG.pinCheck(t.device().pinHash, '2580'));
+  assert.ok(GT.pinCheck(t.device().pinHash, '1397') && !GT.pinCheck(t.device().pinHash, '2580'));
   // Nothing stored at all: a new or reset install.
   const n = tv({});
   assert.ok(n.sent.length === 0 || true);
@@ -453,7 +453,7 @@ test('on the TV: Change PIN asks for the old one and refuses a weak new one; a n
 
 test('too-big list note adds the date when the next try is not today', () => {
   const at = (y, m, d, h) => new Date(y, m, d, h, 10).getTime();
-  const row = (tooBig) => YTG.settingsRows({ list: {}, listState: { tooBig } }, 'a', true, at(2026, 11, 18, 9), 'shared').find((r) => r.id === 'check').subtitle;
+  const row = (tooBig) => GT.settingsRows({ list: {}, listState: { tooBig } }, 'a', true, at(2026, 11, 18, 9), 'shared').find((r) => r.id === 'check').subtitle;
   assert.equal(row(at(2026, 11, 18, 21)), 'List too big for this TV. Next try 21:10');
   assert.equal(row(at(2026, 11, 19, 9)), 'List too big for this TV. Next try 19 Dec 2026, 09:10');
 });
@@ -508,7 +508,7 @@ test('no PIN yet, on a child account or signed out: the message says how to get 
     assert.equal(t.last(), undefined);
     assert.ok(t.toasts().some((x) => /New or reset install/.test(x)), 'and the first-run notice shows');
   }
-  assert.ok(YTG.NO_PIN_TEXT.length <= 110);
+  assert.ok(GT.NO_PIN_TEXT.length <= 110);
 });
 
 test('the parent is told once, after the next right PIN, how many wrong PINs were tried', () => {
@@ -519,12 +519,12 @@ test('the parent is told once, after the next right PIN, how many wrong PINs wer
   assert.ok(t.toasts().some((x) => x.includes('3 wrong PIN tries since you last unlocked')));
   assert.equal(t.window.localStorage.getItem('yt-guardian-pin-fails'), null);
   assert.equal(t.toasts().filter((x) => /wrong PIN tr/.test(x)).length, 1);
-  assert.equal(YTG.wrongTriesText(1), '1 wrong PIN try since you last unlocked');
-  assert.equal(YTG.wrongTriesText(0), '');
+  assert.equal(GT.wrongTriesText(1), '1 wrong PIN try since you last unlocked');
+  assert.equal(GT.wrongTriesText(0), '');
 });
 
 test('a child profile\'s word row opens the list once the menus are unlocked; the guide has the lock-down steps', () => {
-  const key = YTG.sha256('kid-1');
+  const key = GT.sha256('kid-1');
   const t = tv({ 'yt-guardian-settings': JSON.stringify({ pin: '2597', profiles: { [key]: { categories: [], shorts: false } } }) }, undefined, KID);
   t.cmd({ word: 'review' });
   assert.equal(t.last(), undefined, 'not while locked');
@@ -536,22 +536,22 @@ test('a child profile\'s word row opens the list once the menus are unlocked; th
   t.cmd({ word: 'review' });
   assert.match(t.text(t.last()), /guardiantube-wordlist/);
   assert.match(t.text(t.last()), /Select to remove/);
-  const guide = JSON.stringify(YTG.guideRows());
+  const guide = JSON.stringify(GT.guideRows());
   for (const part of ['Use Lock now when you finish', 'Turn on backup', "Lock the TV's own YouTube app", 'see the set-up guide on the website']) assert.ok(guide.includes(part), part);
-  assert.ok(!JSON.stringify(YTG.settingsRows({ hasPin: true, list: {}, backup: { supported: true } }, { type: 'CORE_ID' }, true, 0, 'backup')).includes('approvals'));
+  assert.ok(!JSON.stringify(GT.settingsRows({ hasPin: true, list: {}, backup: { supported: true } }, { type: 'CORE_ID' }, true, 0, 'backup')).includes('approvals'));
 });
 
 test('PIN to switch to a less strict profile: on the TV the stricter rules stay, a label says so, and the PIN at the door lifts it', () => {
-  const kid = YTG.sha256('kid-1');
+  const kid = GT.sha256('kid-1');
   const stored = { 'yt-guardian-settings': JSON.stringify({ pin: '2597', switchPin: true, autoNames: { [kid]: 'Sam' }, categories: [], shorts: true, ageBand: 'teen',
-    profiles: { [kid]: { categories: YTG.CATEGORIES.map((c) => c[0]), shorts: false, ageBand: 'young' } } }),
+    profiles: { [kid]: { categories: GT.CATEGORIES.map((c) => c[0]), shorts: false, ageBand: 'young' } } }),
     'yt-guardian-switch': JSON.stringify({ actual: { type: 'UNICORN_CHILD', key: kid }, as: { type: 'UNICORN_CHILD', key: kid } }) };
   const t = tv(stored, undefined, ADULT);
   const made = [];
   t.window.document.body = { appendChild(n) { made.push(n); n.parentNode = this; }, removeChild(n) { made.splice(made.indexOf(n), 1); } };
   t.window.document.createElement = () => ({ style: {} });
   t.flush();
-  assert.equal(YTG.loadSettings(t.window.localStorage, null).shorts, false, 'the adult is still on the child\'s rules');
+  assert.equal(GT.loadSettings(t.window.localStorage, null).shorts, false, 'the adult is still on the child\'s rules');
   assert.equal(made.length, 1);
   assert.ok(t.toasts().some((x) => x.includes("Still using Sam's rules.")) && !t.toasts().some((x) => /Default rules/.test(x)), 'the greeting says it too');
   t.window.location.hash = '#/watch?v=abc'; t.tick(3000);
@@ -562,33 +562,33 @@ test('PIN to switch to a less strict profile: on the TV the stricter rules stay,
   assert.ok(!/flex/.test(made[0].style.cssText));
   t.window.guardianTube.settings();
   t.type('2597');
-  assert.equal(YTG.loadSettings(t.window.localStorage, null).shorts, true, 'the PIN at the door gives this profile its own rules');
+  assert.equal(GT.loadSettings(t.window.localStorage, null).shorts, true, 'the PIN at the door gives this profile its own rules');
   assert.equal(made.length, 0, 'the label goes');
   assert.equal(t.window.reloads, 0);
   t.key(10009); t.flush();
   assert.equal(t.window.reloads, 1, 'one restart when the menus close, so nothing drawn under the old rules stays');
-  const rows = YTG.settingsRows({ hasPin: true, switchPin: true, list: {} }, { type: 'CORE_ID' }, true, 0, 'pin');
-  const offRow = YTG.settingsRows({ hasPin: true, list: {} }, { type: 'CORE_ID' }, true, 0, 'pin').find((r) => r.id === 'switchpin');
+  const rows = GT.settingsRows({ hasPin: true, switchPin: true, list: {} }, { type: 'CORE_ID' }, true, 0, 'pin');
+  const offRow = GT.settingsRows({ hasPin: true, list: {} }, { type: 'CORE_ID' }, true, 0, 'pin').find((r) => r.id === 'switchpin');
   assert.deepEqual([offRow.box, offRow.subtitle], ['off', 'Off'], 'off until a parent turns it on');
   const row = rows.find((r) => r.id === 'switchpin');
   assert.deepEqual([row.title, row.box, row.subtitle], ['PIN to relax a profile', 'on', 'On: the stricter rules stay until the PIN']);
-  assert.equal(YTG.settingsRows({ hasPin: true, switchPin: false, list: {} }, { type: 'CORE_ID' }, true, 0, 'pin').find((r) => r.id === 'switchpin').subtitle, 'Off');
-  assert.ok(!YTG.settingsRows({ hasPin: true, list: {} }, { type: 'X' }, false, 0, 'pin').some((r) => r.id === 'switchpin'), 'only the parent can turn it off');
+  assert.equal(GT.settingsRows({ hasPin: true, switchPin: false, list: {} }, { type: 'CORE_ID' }, true, 0, 'pin').find((r) => r.id === 'switchpin').subtitle, 'Off');
+  assert.ok(!GT.settingsRows({ hasPin: true, list: {} }, { type: 'X' }, false, 0, 'pin').some((r) => r.id === 'switchpin'), 'only the parent can turn it off');
 });
 
 // ---- Profiles and backup ----
 test('first words: a new install says the strictest rules apply; a child profile is told how to get a PIN; the guide names the profile guard', () => {
-  assert.equal(YTG.startText({ known: true, fresh: true }, 0, 1), 'New install: strictest rules until a PIN is set');
-  assert.equal(YTG.startText({ known: true }, 0, 1), 'Default rules');
+  assert.equal(GT.startText({ known: true, fresh: true }, 0, 1), 'New install: strictest rules until a PIN is set');
+  assert.equal(GT.startText({ known: true }, 0, 1), 'Default rules');
   const adult = tv({});
   adult.flush();
   assert.ok(adult.toasts().some((x) => x.includes('New install: strictest rules until a PIN is set')) && !adult.toasts().some((x) => /Default rules/.test(x)));
   assert.ok(adult.toasts().some((x) => x.includes('New or reset install: set a PIN and restore your backup.')));
   const kid = tv({}, undefined, KID);
   kid.flush();
-  assert.ok(kid.toasts().some((x) => x.includes('New or reset install. ' + YTG.NO_PIN_TEXT)));
+  assert.ok(kid.toasts().some((x) => x.includes('New or reset install. ' + GT.NO_PIN_TEXT)));
   assert.ok(!kid.toasts().some((x) => /set a PIN and restore/.test(x)));
-  const many = YTG.guideRows();
+  const many = GT.guideRows();
   assert.equal(many[4].subtitle, 'The Lock now row of GuardianTube Settings');
   assert.deepEqual([many[6].title, many[6].subtitle, many[6].command.guide], ['7. Turn on PIN to relax a profile', 'A child who picks your profile keeps their own rules until the PIN', 'pin']);
   assert.equal(many[7].title, 'Finished: hide this guide');
@@ -623,28 +623,28 @@ test('the Default\'s age presets show their count', () => {
   t.window.guardianTube.settings();
   t.type('2597');
   t.cmd({ act: 'sub-age', from: 'default' });
-  assert.ok(t.text(t.last()).includes(YTG.STARTER_WORDS.young.length + ' starter words'));
-  assert.ok(!YTG.STARTER_WORDS.young.includes('nude') && !YTG.STARTER_WORDS.teen.includes('nude') && YTG.STARTER_WORDS.young.includes('nudity'));
+  assert.ok(t.text(t.last()).includes(GT.STARTER_WORDS.young.length + ' starter words'));
+  assert.ok(!GT.STARTER_WORDS.young.includes('nude') && !GT.STARTER_WORDS.teen.includes('nude') && GT.STARTER_WORDS.young.includes('nudity'));
 });
 
 test('stored settings that did not load are never written over', () => {
   const text = '{"pin":"2597","block":["UC' + 'b'.repeat(22) + '"]';
-  const saved = YTG.loadDevice, t0 = tv({ 'yt-guardian-settings': text });
+  const saved = GT.loadDevice, t0 = tv({ 'yt-guardian-settings': text });
   assert.equal(t0.window.localStorage.getItem('yt-guardian-settings'), text, 'no PIN can be read: nothing is told or written');
   // The app was built with a PIN, but this TV's own settings cannot be read.
   const fs = require('node:fs'), vm = require('node:vm'), path = require('node:path');
-  const data = { 'yt-guardian-settings': text, [YTG.identityKey]: JSON.stringify({ identityType: 'CORE_ID', gaiaId: 'parent-1' }) };
+  const data = { 'yt-guardian-settings': text, [GT.identityKey]: JSON.stringify({ identityType: 'CORE_ID', gaiaId: 'parent-1' }) };
   const local = { getItem: (k) => data[k] ?? null, setItem: (k, v) => { data[k] = String(v); }, removeItem: (k) => { delete data[k]; } };
   const sent = [];
   const window = { document: { addEventListener() {}, querySelectorAll: () => [], getElementById: () => null, body: null, visibilityState: 'visible' },
     localStorage: local, sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} }, location: { hash: '#/', reload() {} },
     _yttv: { a: { instance: { resolveCommand(c) { sent.push(c); } } } }, addEventListener() {}, setTimeout(fn) { fn(); }, setInterval() {}, innerWidth: 1920 };
-  window.guardianTube = { names: {}, last: null, rules: YTG.loadRules(local, { pin: '2597' }, 1), totals: {} };
-  vm.runInNewContext('var YTG_FAMILY = { pin: "2597" };\n' + fs.readFileSync(path.join(__dirname, '../clients/tizen/panel.js'), 'utf8'),
-    { window, YTG, Date, console: { error() {}, log() {} }, JSON, Math, Object, Array, String, Number, RegExp, parseInt, Uint8Array, Int32Array, module: undefined });
+  window.guardianTube = { names: {}, last: null, rules: GT.loadRules(local, { pin: '2597' }, 1), totals: {} };
+  vm.runInNewContext('var GT_FAMILY = { pin: "2597" };\n' + fs.readFileSync(path.join(__dirname, '../clients/tizen/panel.js'), 'utf8'),
+    { window, GT, Date, console: { error() {}, log() {} }, JSON, Math, Object, Array, String, Number, RegExp, parseInt, Uint8Array, Int32Array, module: undefined });
   assert.equal(data['yt-guardian-settings'], text, 'left exactly as it was');
   assert.ok(JSON.stringify(sent).includes('New or reset install'), 'unreadable settings read as a reset install, which writes nothing');
-  assert.equal(YTG.loadDevice, saved);
+  assert.equal(GT.loadDevice, saved);
 });
 
 test('turning the profile guard on or off says what it does; page 1 has no dead Previous page; backup says when it cannot work', () => {
@@ -660,6 +660,6 @@ test('turning the profile guard on or off says what it does; page 1 has no dead 
   t.cmd({ act: 'sub-words', from: 'default' });
   t.cmd({ word: 'review' });
   assert.ok(!t.text(t.last()).includes('Previous page') && /Page 1 of \d+/.test(t.text(t.last())), 'the first page');
-  const rows = YTG.settingsRows({ hasPin: true, list: {}, poolOn: true, backup: { supported: false } }, { type: 'CORE_ID' }, true, 0, 'main');
+  const rows = GT.settingsRows({ hasPin: true, list: {}, poolOn: true, backup: { supported: false } }, { type: 'CORE_ID' }, true, 0, 'main');
   assert.equal(rows.find((r) => r.id === 'menu-backup').subtitle, 'Not available on this TV');
 });

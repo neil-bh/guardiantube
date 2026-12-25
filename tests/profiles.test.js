@@ -1,36 +1,36 @@
 // SPDX-License-Identifier: GPL-3.0-only
 const test = require('node:test');
 const assert = require('node:assert');
-const YTG = require('../clients/tizen/panel.js');
+const GT = require('../clients/tizen/panel.js');
 
 const store = () => ({ data: {}, getItem(k) { return this.data[k] ?? null; }, setItem(k, v) { this.data[k] = v; } });
-const pick = (s, type, id) => s.setItem(YTG.identityKey, JSON.stringify({ data: { identityType: type, effectiveObfuscatedGaiaId: id } }));
-const ALL = YTG.CATEGORIES.map((c) => c[0]);
+const pick = (s, type, id) => s.setItem(GT.identityKey, JSON.stringify({ data: { identityType: type, effectiveObfuscatedGaiaId: id } }));
+const ALL = GT.CATEGORIES.map((c) => c[0]);
 
 const ID = 'UC' + 'n'.repeat(22), OTHER = 'UC' + 's'.repeat(22);
-const who = (s) => YTG.who(s);
+const who = (s) => GT.who(s);
 // The Default is left as it comes; Sammy's profile is given 13 and over.
 const setUp = () => {
   const s = store();
   pick(s, 'FULL_UNICORN', 'sammy');
-  const band = YTG.ageBand('teen');
-  YTG.saveDevice(s, YTG.saveViewing(YTG.loadDevice(s), null, who(s).key, { ageBand: 'teen', categories: band.categories, shorts: true }));
+  const band = GT.ageBand('teen');
+  GT.saveDevice(s, GT.saveViewing(GT.loadDevice(s), null, who(s).key, { ageBand: 'teen', categories: band.categories, shorts: true }));
   return s;
 };
-const block = (s, channel, key) => YTG.saveDevice(s, YTG.applyAction(YTG.loadDevice(s), 'block', channel, 0, YTG.loadSettings(s, null), '', key));
-const unblock = (s, channel, key) => YTG.saveDevice(s, YTG.applyAction(YTG.loadDevice(s), 'unblock', channel, 0, YTG.loadSettings(s, null), '', key));
-const sees = (s, type, id, channel) => { pick(s, type, id); return YTG.decide(channel, YTG.loadRules(s, null, 1)); };
+const block = (s, channel, key) => GT.saveDevice(s, GT.applyAction(GT.loadDevice(s), 'block', channel, 0, GT.loadSettings(s, null), '', key));
+const unblock = (s, channel, key) => GT.saveDevice(s, GT.applyAction(GT.loadDevice(s), 'unblock', channel, 0, GT.loadSettings(s, null), '', key));
+const sees = (s, type, id, channel) => { pick(s, type, id); return GT.decide(channel, GT.loadRules(s, null, 1)); };
 
 test('the Default is strict with nothing set up, and a child profile has its own rules', () => {
   const s = setUp();
-  let now = YTG.loadSettings(s, null);
+  let now = GT.loadSettings(s, null);
   assert.deepEqual([now.ageBand, now.shorts, now.ownProfile], ['teen', true, true]);
   for (const [type, id] of [['FULL_UNICORN', 'alex'], ['CORE_ID', 'dad'], ['CORE_ID', 'sammy']]) {
     pick(s, type, id);
-    now = YTG.loadSettings(s, null);
+    now = GT.loadSettings(s, null);
     assert.deepEqual([now.ageBand, now.shorts, now.ownProfile], [undefined, false, false], type + ' ' + id);
     assert.equal(now.categories.length, ALL.length);
-    assert.equal(YTG.ageText(now), 'No age preset (most restrictive)');
+    assert.equal(GT.ageText(now), 'No age preset (most restrictive)');
   }
 });
 
@@ -61,11 +61,11 @@ test('unblocking for all clears every profile; what was kept about a channel goe
   const s = setUp();
   pick(s, 'FULL_UNICORN', 'sammy');
   const key = who(s).key;
-  YTG.saveDevice(s, YTG.applyAction(YTG.loadDevice(s), 'block', { id: ID }, 0, {}, 'adult_themes', key));
-  assert.equal(YTG.loadDevice(s).tags[ID], 'adult_themes');
+  GT.saveDevice(s, GT.applyAction(GT.loadDevice(s), 'block', { id: ID }, 0, {}, 'adult_themes', key));
+  assert.equal(GT.loadDevice(s).tags[ID], 'adult_themes');
   unblock(s, { id: ID });
   assert.equal(sees(s, 'FULL_UNICORN', 'sammy', ID), 'allow');
-  assert.equal(YTG.loadDevice(s).tags[ID], undefined);
+  assert.equal(GT.loadDevice(s).tags[ID], undefined);
 });
 
 test('the list shows whose each block is', () => {
@@ -74,7 +74,7 @@ test('the list shows whose each block is', () => {
   const key = who(s).key;
   block(s, { id: ID }, key);
   block(s, { id: OTHER });
-  const scopes = (k) => YTG.blockEntries(YTG.loadDevice(s), null, k, {}).map((e) => e.scope);
+  const scopes = (k) => GT.blockEntries(GT.loadDevice(s), null, k, {}).map((e) => e.scope);
   assert.deepEqual(scopes(key), ['all', 'this']);
   assert.deepEqual(scopes(null), ['all', 'one']);
   assert.deepEqual(scopes('f'.repeat(64)), ['all']);
@@ -83,51 +83,51 @@ test('the list shows whose each block is', () => {
 test('an identity that cannot be read gets the strictest of everything', () => {
   const s = setUp();
   block(s, { id: ID }, who(s).key);
-  s.setItem(YTG.identityKey, 'nonsense');
-  const now = YTG.loadSettings(s, null);
+  s.setItem(GT.identityKey, 'nonsense');
+  const now = GT.loadSettings(s, null);
   assert.deepEqual([now.categories.length, now.shorts], [ALL.length, false]);
-  assert.equal(YTG.decide(ID, YTG.loadRules(s, null, 1)), 'block');
+  assert.equal(GT.decide(ID, GT.loadRules(s, null, 1)), 'block');
 });
 
 test('going back to the Default keeps the profile\'s own blocks', () => {
   const s = setUp();
   const key = who(s).key;
   block(s, { id: ID }, key);
-  YTG.saveDevice(s, YTG.dropViewing(YTG.loadDevice(s), key));
-  const now = YTG.loadSettings(s, null);
+  GT.saveDevice(s, GT.dropViewing(GT.loadDevice(s), key));
+  const now = GT.loadSettings(s, null);
   assert.deepEqual([now.ownProfile, now.shorts, now.block], [false, false, [ID]]);
 });
 
 test('profiles go into a backup and come back; an older backup leaves them; bad records are dropped', () => {
   const s = setUp();
   const key = who(s).key;
-  YTG.saveDevice(s, YTG.applyAction(YTG.loadDevice(s), 'block', { id: ID, name: 'Loud Cats' }, 0, {}, 'adult_themes', key));
-  const device = YTG.loadDevice(s);
-  const payload = YTG.backupPayload(device, false);
-  const restored = YTG.backupMerge({}, payload);
+  GT.saveDevice(s, GT.applyAction(GT.loadDevice(s), 'block', { id: ID, name: 'Loud Cats' }, 0, {}, 'adult_themes', key));
+  const device = GT.loadDevice(s);
+  const payload = GT.backupPayload(device, false);
+  const restored = GT.backupMerge({}, payload);
   assert.deepEqual(restored.device.profiles, device.profiles);
   assert.equal(restored.device.tags[ID], 'adult_themes');
   assert.equal(restored.device.pairs[ID], 'loud cats');
   const bad = 'f'.repeat(64);
   payload.s.profiles[bad] = { categories: 'all', block: ['x'] };
-  assert.equal(YTG.backupMerge({}, payload).device.profiles[bad], undefined);
-  assert.deepEqual(YTG.backupMerge(device, YTG.backupPayload({}, true)).device.profiles, device.profiles);
+  assert.equal(GT.backupMerge({}, payload).device.profiles[bad], undefined);
+  assert.deepEqual(GT.backupMerge(device, GT.backupPayload({}, true)).device.profiles, device.profiles);
 });
 
 test('Content filters opens the rules of whoever is using the TV', () => {
-  const row = (s) => YTG.settingsRows(s, {}, true, 0, 'main').find((r) => r.title === 'Content filters');
+  const row = (s) => GT.settingsRows(s, {}, true, 0, 'main').find((r) => r.title === 'Content filters');
   assert.deepEqual([row({ defaults: {} }).id, row({ defaults: {} }).subtitle], ['menu-default', 'Default profile: most restrictive']);
   assert.deepEqual([row({ own: {} }).id, row({ own: {} }).subtitle], ['menu-own', 'This profile: same as Default']);
   assert.equal(row({ own: { own: true, ageBand: 'middle', shorts: true } }).subtitle, 'This profile: 9 to 12');
-  const ids = (s, m) => YTG.settingsRows(s, {}, true, 0, m).map((r) => r.id);
+  const ids = (s, m) => GT.settingsRows(s, {}, true, 0, m).map((r) => r.id);
   assert.deepEqual(ids({ own: { own: true } }, 'own'), ['sub-age', 'sub-cats', 'sub-words', 'sub-block', 'shorts']);
   assert.deepEqual(ids({ defaults: {} }, 'default'), ['sub-age', 'sub-cats', 'sub-words', 'sub-block', 'shorts']);
 });
 
 test('a cleared Default preset beats the one the app was built with', () => {
   const built = { ageBand: 'teen' };
-  assert.equal(YTG.viewing({}, built, null).ageBand, 'teen');
-  assert.equal(YTG.viewing({ ageBand: '' }, built, null).ageBand, '');
+  assert.equal(GT.viewing({}, built, null).ageBand, 'teen');
+  assert.equal(GT.viewing({ ageBand: '' }, built, null).ageBand, '');
 });
 
 // Runs the hook as the app would start on profile `id`.
@@ -139,7 +139,7 @@ const start = (id, shorts) => {
   const window = { localStorage: s, sessionStorage: store(), location: { hash: '', reload: () => { run.reloads++; } },
     setTimeout: (f) => run.later.push(f) };
   let owner = null;
-  const context = { window, console, YTG: Object.assign({}, YTG, { filterResponse: () => ({}), findOwner: () => owner }) };
+  const context = { window, console, GT: Object.assign({}, GT, { filterResponse: () => ({}), findOwner: () => owner }) };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../clients/tizen/hook.js'), 'utf8'), context);
   run.load = () => vm.runInContext('JSON.parse("{}")', context);
   run.learn = (channel) => {
@@ -159,13 +159,13 @@ test('a profile with more Shorts restarts the app, so that they appear', () => {
 
 test('a lost identity restarts the app only if it is still lost shortly after', () => {
   const lost = start('sammy', true);
-  lost.s.setItem(YTG.identityKey, 'nonsense');
+  lost.s.setItem(GT.identityKey, 'nonsense');
   lost.load();
   assert.equal(lost.reloads, 0, 'not at once');
   lost.later.forEach((f) => f());
   assert.equal(lost.reloads, 1);
   const passing = start('sammy', true);
-  passing.s.setItem(YTG.identityKey, 'nonsense');
+  passing.s.setItem(GT.identityKey, 'nonsense');
   passing.load();
   pick(passing.s, 'FULL_UNICORN', 'sammy');
   passing.load();
@@ -176,10 +176,10 @@ test('a lost identity restarts the app only if it is still lost shortly after', 
 
 test('a channel blocked for one child restarts the app when switching to that child', () => {
   const run = start('sammy', true);
-  const key = YTG.identity(JSON.stringify({ data: { identityType: 'FULL_UNICORN', effectiveObfuscatedGaiaId: 'alex' } })).key;
-  const d = YTG.loadDevice(run.s);
-  d.profiles[key] = { categories: YTG.ageBand('teen').categories, shorts: true, block: [ID] };
-  YTG.saveDevice(run.s, d);
+  const key = GT.identity(JSON.stringify({ data: { identityType: 'FULL_UNICORN', effectiveObfuscatedGaiaId: 'alex' } })).key;
+  const d = GT.loadDevice(run.s);
+  d.profiles[key] = { categories: GT.ageBand('teen').categories, shorts: true, block: [ID] };
+  GT.saveDevice(run.s, d);
   pick(run.s, 'FULL_UNICORN', 'alex');
   run.load();
   assert.equal(run.reloads, 1);
@@ -192,7 +192,7 @@ test('switching profile in the running app', () => {
   pick(s, 'FULL_UNICORN', 'sammy');
   let reloads = 0;
   const window = { localStorage: s, sessionStorage: store(), location: { hash: '', reload: () => { reloads++; } } };
-  const context = { window, console, YTG: Object.assign({}, YTG, { filterResponse: () => ({}), findOwner: () => null }) };
+  const context = { window, console, GT: Object.assign({}, GT, { filterResponse: () => ({}), findOwner: () => null }) };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../clients/tizen/hook.js'), 'utf8'), context);
   const shorts = () => JSON.parse(s.getItem('ytaf-configuration') || '{}').enableShorts;
   const load = () => vm.runInContext('JSON.parse("{}")', context);
@@ -213,7 +213,7 @@ test('neither unblocking a one-child block nor an exception gets past the shared
   const key = who(s).key;
   block(s, { id: ID, name: 'Loud Cats' }, key);
   unblock(s, { id: ID, name: 'Loud Cats' }, key);
-  assert.deepEqual(YTG.loadDevice(s).profiles[key].allow || [], []);
+  assert.deepEqual(GT.loadDevice(s).profiles[key].allow || [], []);
   block(s, { id: ID, name: 'Loud Cats' });
   unblock(s, { id: ID, name: 'Loud Cats' }, key);
   assert.equal(sees(s, 'FULL_UNICORN', 'sammy', ID), 'allow');
@@ -226,7 +226,7 @@ test('unblocking for all from the list ends a profile\'s exception', () => {
   const key = who(s).key;
   block(s, { id: ID });
   unblock(s, { id: ID }, key);
-  assert.deepEqual(YTG.applyRemove(YTG.loadDevice(s), 'block', ID).profiles[key].allow, []);
+  assert.deepEqual(GT.applyRemove(GT.loadDevice(s), 'block', ID).profiles[key].allow, []);
 });
 
 test('restoring an older backup does not bring back an exception to a later block', () => {
@@ -234,23 +234,23 @@ test('restoring an older backup does not bring back an exception to a later bloc
   const key = who(s).key;
   block(s, { id: ID });
   unblock(s, { id: ID }, key);
-  const older = YTG.backupPayload(YTG.loadDevice(s), true);
-  assert.deepEqual(YTG.backupMerge({}, older).device.profiles[key].allow, [ID]);
+  const older = GT.backupPayload(GT.loadDevice(s), true);
+  assert.deepEqual(GT.backupMerge({}, older).device.profiles[key].allow, [ID]);
   block(s, { id: ID });
-  assert.deepEqual(YTG.backupMerge(YTG.loadDevice(s), older).device.profiles[key].allow || [], []);
+  assert.deepEqual(GT.backupMerge(GT.loadDevice(s), older).device.profiles[key].allow || [], []);
 });
 
 test('a name blocked for one child stays that child\'s when its ID is learnt by an unknown account', () => {
   const run = start('sammy', true);
-  const key = YTG.identity(run.s.getItem(YTG.identityKey)).key;
-  const d = YTG.loadDevice(run.s);
+  const key = GT.identity(run.s.getItem(GT.identityKey)).key;
+  const d = GT.loadDevice(run.s);
   d.profiles[key].blockNames = ['loud cats'];
   d.share = true;
-  YTG.saveDevice(run.s, d);
-  run.s.setItem(YTG.identityKey, 'nonsense');
+  GT.saveDevice(run.s, d);
+  run.s.setItem(GT.identityKey, 'nonsense');
   run.load();
   run.learn({ id: ID, name: 'Loud Cats' });
-  const after = YTG.loadDevice(run.s);
+  const after = GT.loadDevice(run.s);
   assert.equal(after.block, undefined);
   assert.deepEqual(after.profiles[key].block, [ID]);
 });
@@ -260,8 +260,8 @@ test('unblocking from a tile that gives only the ID also lifts the block by name
   const s = run.s, key = who(s).key;
   block(s, { id: ID, name: 'Loud Cats' });
   unblock(s, { id: ID }, key);
-  assert.deepEqual(YTG.loadDevice(s).profiles[key].allowNames, ['loud cats']);
-  assert.equal(YTG.decide(ID, YTG.loadRules(s, null, 1), 'Loud Cats'), 'allow');
+  assert.deepEqual(GT.loadDevice(s).profiles[key].allowNames, ['loud cats']);
+  assert.equal(GT.decide(ID, GT.loadRules(s, null, 1), 'Loud Cats'), 'allow');
   const before = s.getItem('yt-guardian-settings');
   run.load();
   run.learn({ id: ID, name: 'Loud Cats' });
@@ -269,24 +269,24 @@ test('unblocking from a tile that gives only the ID also lifts the block by name
 });
 
 test('names come from the Who\'s watching list when an account matches a known profile; typed names win', () => {
-  const YTG = require('../clients/tizen/loader.js');
+  const GT = require('../clients/tizen/loader.js');
   require('../core/youtube-tv.js');
-  const kid = YTG.sha256('GAIA-SAMMY-123456');
+  const kid = GT.sha256('GAIA-SAMMY-123456');
   const store = { getItem: (k) => k === 'yt.leanback.default::available-identities'
     ? JSON.stringify({ data: [{ identityType: 'UNICORN_LITE_PROFILE', effectiveObfuscatedGaiaId: 'GAIA-SAMMY-123456', identityCredentials: 'SECRET-TOKEN' }] }) : null };
-  const known = YTG.knownIdentities(store);
+  const known = GT.knownIdentities(store);
   assert.deepEqual(known, [{ key: kid, name: null }], 'only the fingerprint is read, never the credentials');
-  YTG.accountItems.length = 0;
-  YTG.filterResponse({ contents: [{ accountItem: { accountName: { simpleText: 'Sammy' }, serviceEndpoint: { x: { id: 'GAIA-SAMMY-123456', token: 'a'.repeat(200) } } } },
+  GT.accountItems.length = 0;
+  GT.filterResponse({ contents: [{ accountItem: { accountName: { simpleText: 'Sammy' }, serviceEndpoint: { x: { id: 'GAIA-SAMMY-123456', token: 'a'.repeat(200) } } } },
     { accountItem: { accountName: { simpleText: 'Stranger' }, serviceEndpoint: { id: 'OTHER-ID-9999999' } } }] },
     { mode: 'blocklist', block: [], blockNames: [], allow: [], allowNames: [], words: [], videos: {}, channels: {} });
-  const seen = YTG.accountItems.splice(0);
+  const seen = GT.accountItems.splice(0);
   assert.equal(seen.length, 2);
   assert.ok(!JSON.stringify(seen).includes('aaaa'), 'long tokens are never kept');
-  assert.deepEqual(YTG.nameProbe(known, seen), { listed: 2, known: 1, matched: 1 });
-  const learned = YTG.learnNames({}, known, seen);
+  assert.deepEqual(GT.nameProbe(known, seen), { listed: 2, known: 1, matched: 1 });
+  const learned = GT.learnNames({}, known, seen);
   assert.deepEqual(learned.autoNames, { [kid]: 'Sammy' });
-  assert.equal(YTG.learnNames(learned, known, seen), null, 'nothing new, nothing saved');
-  assert.deepEqual(YTG.learnNames({ names: { [kid]: 'Sammi' } }, known, seen).names, { [kid]: 'Sammi' }, 'a typed name is never replaced');
-  assert.equal(YTG.learnNames({ names: { [kid]: 'Sammi' } }, known, seen).autoNames[kid], 'Sammy', 'but the automatic one is still learned');
+  assert.equal(GT.learnNames(learned, known, seen), null, 'nothing new, nothing saved');
+  assert.deepEqual(GT.learnNames({ names: { [kid]: 'Sammi' } }, known, seen).names, { [kid]: 'Sammi' }, 'a typed name is never replaced');
+  assert.equal(GT.learnNames({ names: { [kid]: 'Sammi' } }, known, seen).autoNames[kid], 'Sammy', 'but the automatic one is still learned');
 });
