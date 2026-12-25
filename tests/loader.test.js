@@ -366,7 +366,7 @@ test('the hook still filters when stored settings are damaged, and counts it for
   for (const text of ['{', '[]', '{"profiles":"x","block":7,"words":{"a":1}}', '{"block":["' + BAD + '"],"profiles":{"k":null},"categories":"x"}']) {
     const h = hooked({ 'yt-guardian-settings': text, 'yt-guardian-list': JSON.stringify({ schema: 1, version: 'v1',
       channels: { [BAD]: { categories: ['violence_horror'], action: 'block' } }, videos: {} }) });
-    assert.equal(typeof h.window.ytGuardian, 'object', 'the hook installed: ' + text);
+    assert.equal(typeof h.window.guardianTube, 'object', 'the hook installed: ' + text);
     assert.equal(h.parse(tilePage(BAD)).contents.items.length, 0, 'a listed channel is still hidden: ' + text);
     const fine = h.parse(tilePage(OK));
     assert.equal(fine.contents.items.length, 1);
@@ -381,7 +381,7 @@ test('the hook still filters when stored settings are damaged, and counts it for
   YTG.loadRules = () => { throw new Error('broken'); };
   let h;
   try { h = hooked({}); } finally { YTG.loadRules = real; }
-  assert.equal(h.window.ytGuardian.rules.strict, true);
+  assert.equal(h.window.guardianTube.rules.strict, true);
   assert.ok(YTG.faults(h.window.localStorage).n >= 1, 'shown as Filter errors');
   assert.equal(h.parse(rude).contents.items.length, 0);
 });
@@ -485,10 +485,10 @@ test('the hook: strict rules from one failed read are retried; names are not sav
   const real = YTG.loadRules;
   YTG.loadRules = () => { throw new Error('once'); };
   try { vm.runInContext(fs.readFileSync(path.join(__dirname, '../clients/tizen/hook.js'), 'utf8'), ctx); } finally { YTG.loadRules = real; }
-  assert.equal(window.ytGuardian.rules.strict, true);
+  assert.equal(window.guardianTube.rules.strict, true);
   assert.equal(ticks.length, 1);
   for (let i = 0; i < 30; i++) ticks[0]();
-  assert.ok(!window.ytGuardian.rules.strict && window.ytGuardian.rules.words.includes('zebra'), 'the real rules are back within half a minute');
+  assert.ok(!window.guardianTube.rules.strict && window.guardianTube.rules.words.includes('zebra'), 'the real rules are back within half a minute');
   // Names learnt while the stored settings cannot be read.
   const text = '{"pin":"2597","block":["UC' + 'b'.repeat(22) + '"]';
   const h = hooked({ 'yt-guardian-settings': text });
@@ -624,8 +624,8 @@ test('a pause ends when the app starts afresh, not on a page restart in the same
   assert.equal(YTG.pauseAtStart(mem(), mem()), false);
   // Through the hook: a fresh start filters at once.
   const h = hooked({ 'yt-guardian-settings': JSON.stringify(dev) });
-  assert.ok(!h.window.ytGuardian.rules.paused);
-  assert.equal(hooked({ 'yt-guardian-settings': JSON.stringify(dev) }, null, { 'yt-guardian-pause-run': '1' }).window.ytGuardian.rules.paused, true);
+  assert.ok(!h.window.guardianTube.rules.paused);
+  assert.equal(hooked({ 'yt-guardian-settings': JSON.stringify(dev) }, null, { 'yt-guardian-pause-run': '1' }).window.guardianTube.rules.paused, true);
 });
 
 test('restarts the app makes itself carry the PIN for the same profile only, never across a profile change', () => {
@@ -692,13 +692,13 @@ test('waking after more than five minutes ends a pause and holds a looser profil
   // A pause.
   const paused = { pin: '2597', pausedUntil: Date.now() + 60 * 60e3 };
   let h = waking({ 'yt-guardian-settings': JSON.stringify(paused), ...adult }, { 'yt-guardian-pause-run': '1' });
-  assert.equal(h.window.ytGuardian.rules.paused, true);
+  assert.equal(h.window.guardianTube.rules.paused, true);
   h.away(2 * 60e3);
   assert.ok(YTG.loadDevice(h.local).pausedUntil && h.window.reloads === 0, 'two minutes: nothing');
   h.away(6 * 60e3);
   assert.equal(YTG.loadDevice(h.local).pausedUntil, undefined, 'six minutes: the pause is over');
   assert.equal(h.window.reloads, 1);
-  assert.ok(!h.window.ytGuardian.rules.paused);
+  assert.ok(!h.window.guardianTube.rules.paused);
   assert.equal(h.local.getItem('yt-guardian-pause-once'), null, 'no mark is carried: a fresh sitting');
   h.away(6 * 60e3);
   assert.equal(h.window.reloads, 1, 'nothing more to do on the next wake');
@@ -745,7 +745,7 @@ test('a clock set forward is not a wake; a stall seen only by the beat never res
   h.window.location.hash = '#/watch?v=abc';
   h.clock.now += 6 * 60e3; h.clock.steady += 6 * 60e3; h.beat();
   assert.equal(YTG.loadDevice(h.local).pausedUntil, undefined);
-  assert.ok(!h.window.ytGuardian.rules.paused, 'filtering is back on for the next response');
+  assert.ok(!h.window.guardianTube.rules.paused, 'filtering is back on for the next response');
   assert.equal(h.window.reloads, 0, 'not during the video');
   h.clock.steady += 5000; h.beat();
   assert.equal(h.window.reloads, 0);
