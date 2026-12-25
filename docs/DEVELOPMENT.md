@@ -41,7 +41,7 @@ and lists into the app. As shipped it is approved-only with one placeholder chan
 ## `pool.url`: the service address
 
 The app learns where the service is from a one-line file, `pool.url`, in the repository root (git-ignored). If it
-exists and holds an `https://` address, `tools/build` bakes it into the bundle as `YTG_POOL`; the app then offers
+exists and holds an `https://` address, `tools/build` bakes it into the bundle as `GT_POOL`; the app then offers
 the shared list, sharing and backup. **Without `pool.url` those features are absent**: a fresh clone builds a
 filter with no shared list. To try your own service, put its address there (the build accepts only `https`). Take the address from the GuardianSupportBlock project. A built-in address is a long-term commitment to every TV that installs that build, so choose a
 stable domain for a service others will use.

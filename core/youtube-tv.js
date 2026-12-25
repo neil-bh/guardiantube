@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Applies Guardian rules to one parsed YouTube TV (TVHTML5) response, in place. ES5.
-var YTG = typeof YTG === 'object' ? YTG : require('./rules.js');
+var GT = typeof GT === 'object' ? GT : require('./rules.js');
 
 (function () {
   var UC = /^UC[0-9A-Za-z_-]{22}$/;
@@ -29,9 +29,9 @@ var YTG = typeof YTG === 'object' ? YTG : require('./rules.js');
     })(node, 0);
     return out;
   }
-  YTG.channelIds = channelIds;
+  GT.channelIds = channelIds;
   // The first of them (what the hold-OK menu entry names).
-  YTG.findChannelId = function (node) { return channelIds(node)[0] || null; };
+  GT.findChannelId = function (node) { return channelIds(node)[0] || null; };
 
   function textOf(t) {
     if (!t) return null;
@@ -47,21 +47,21 @@ var YTG = typeof YTG === 'object' ? YTG : require('./rules.js');
 
   // ---- Blocked words. A word or phrase matches whole words only, any case: "fancy" does not match "fancy dress"
   // unless the phrase "fancy dress" is the one listed, and "class" never matches "ass". Before matching, the
-  // text is folded (YTG.fold: accents, unseen characters, full-width and look-alike letters), and three more
+  // text is folded (GT.fold: accents, unseen characters, full-width and look-alike letters), and three more
   // readings of it are tried: letters split by single separators joined up ("g.u.n", "s e x y"), common digit
   // and symbol swaps (0 1 3 4 5 7 @ $), and both together. A listed word also matches with s added, or es after
   // ch, sh or ss ("witches", "kisses"): not after x, so "sex" does not hide "Battle of the Sexes". ----
-  var GAPS = new RegExp('[^' + YTG.LETTERS + ']+', 'g');
-  var SPLIT = new RegExp('(^|[^' + YTG.LETTERS + '])([' + YTG.LETTERS + '](?:[^' + YTG.LETTERS + '][' + YTG.LETTERS + ']){2,})(?![' + YTG.LETTERS + '])', 'g');
+  var GAPS = new RegExp('[^' + GT.LETTERS + ']+', 'g');
+  var SPLIT = new RegExp('(^|[^' + GT.LETTERS + '])([' + GT.LETTERS + '](?:[^' + GT.LETTERS + '][' + GT.LETTERS + ']){2,})(?![' + GT.LETTERS + '])', 'g');
   var SWAPS = { '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '@': 'a', '$': 's' };
   function swap(folded) {
     return folded.replace(/[^ ]+/g, function (t) { return /^[0-9]+$/.test(t) ? t : t.replace(/[013457@$]/g, function (c) { return SWAPS[c]; }); }).replace(/([a-z])[!|]([a-z])/g, '$1i$2');
   }
   function spaced(folded) { return folded.replace(GAPS, ' ').replace(/^ | $/g, ''); }
-  YTG.wordNorm = function (text) { return spaced(YTG.fold(text)); };
+  GT.wordNorm = function (text) { return spaced(GT.fold(text)); };
   // The readings of a text, each as ' word word '.
   function readings(text) {
-    var f = YTG.fold(text), out = [];
+    var f = GT.fold(text), out = [];
     var add = function (s) { s = ' ' + spaced(s) + ' '; if (s.length > 2 && out.indexOf(s) === -1) out.push(s); };
     var joined = f.replace(SPLIT, function (all, before, run) { return before + run.replace(GAPS, ''); });
     add(f);
@@ -77,7 +77,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./rules.js');
     if (key === readyKey) return ready;
     var out = [];
     for (var i = 0; i < words.length; i++) {
-      var f = YTG.fold(words[i]), plain = spaced(f), swapped = spaced(swap(f));
+      var f = GT.fold(words[i]), plain = spaced(f), swapped = spaced(swap(f));
       if (plain && out.indexOf(plain) === -1) out.push(plain);
       if (swapped && out.indexOf(swapped) === -1) out.push(swapped);
     }
@@ -86,7 +86,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./rules.js');
     return out;
   }
   // words = list of strings; text = a title or a tag. True when any listed word or phrase is in it.
-  YTG.wordHit = function (words, text) {
+  GT.wordHit = function (words, text) {
     if (!Array.isArray(words) || !words.length || text == null || text === '') return false;
     var want = prepare(words), hays = readings(text);
     for (var h = 0; h < hays.length; h++) {
@@ -119,7 +119,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./rules.js');
     return textOf(item && item.text) || textOf(part && part.text);
   }
 
-  YTG.tileName = tileName;
+  GT.tileName = tileName;
 
   // The video ID a command plays, however deeply it is wrapped.
   function watchedId(command, depth) {
@@ -134,7 +134,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./rules.js');
   }
 
   // The video a tile (tileRenderer or lockupViewModel) stands for; null for channels, playlists and mixes.
-  YTG.tileVideoId = function (tile) {
+  GT.tileVideoId = function (tile) {
     if (tile.contentId) return VIDEO.test(tile.contentId) ? tile.contentId : null;
     return watchedId(tile.onSelectCommand);
   };
@@ -202,13 +202,13 @@ var YTG = typeof YTG === 'object' ? YTG : require('./rules.js');
       var isChannel = lockup.contentType === 'LOCKUP_CONTENT_TYPE_CHANNEL', ids = channelIds(lockup);
       if (isChannel && UC.test(lockup.contentId)) ids = [lockup.contentId].concat(ids.filter(function (x) { return x !== lockup.contentId; }));
       var shown = tileTitle(lockup);
-      return { title: shown, name: isChannel ? shown : tileName(lockup), texts: tileTexts(lockup), video: YTG.tileVideoId(lockup),
+      return { title: shown, name: isChannel ? shown : tileName(lockup), texts: tileTexts(lockup), video: GT.tileVideoId(lockup),
         ids: ids, body: lockup };
     }
     var tile = item.tileRenderer;
     if (tile && typeof tile === 'object') {
       if (!leadsToVideo(tile.onSelectCommand || {})) return null;
-      return { title: tileTitle(tile), name: tileName(tile), texts: tileTexts(tile), video: YTG.tileVideoId(tile),
+      return { title: tileTitle(tile), name: tileName(tile), texts: tileTexts(tile), video: GT.tileVideoId(tile),
         ids: channelIds(tile), body: tile };
     }
     // A wrapper round one of the above.
@@ -250,20 +250,20 @@ var YTG = typeof YTG === 'object' ? YTG : require('./rules.js');
   }
 
   // Videos a blocked word just hid, for the app to report if a parent opted in. Only the ID, at most 50 waiting.
-  YTG.wordVideos = [];
+  GT.wordVideos = [];
   function noteWord(video) {
-    if (/^[0-9A-Za-z_-]{11}$/.test(String(video)) && YTG.wordVideos.indexOf(video) === -1 && YTG.wordVideos.length < 50) YTG.wordVideos.push(video);
+    if (/^[0-9A-Za-z_-]{11}$/.test(String(video)) && GT.wordVideos.indexOf(video) === -1 && GT.wordVideos.length < 50) GT.wordVideos.push(video);
   }
 
   // Shapes that carry a video but are not judged as tiles, by name and how often: kept on the TV only, so a
   // capture can show what the TV really sends. At most 20 names.
-  YTG.unknownKinds = {};
+  GT.unknownKinds = {};
   function noteUnknown(item) {
     for (var key in item) {
       var v = item[key];
       if (/(Renderer|ViewModel)$/.test(key) && v && typeof v === 'object' && VIDEO.test(v.videoId)) {
-        if (has(YTG.unknownKinds, key)) YTG.unknownKinds[key]++;
-        else if (Object.keys(YTG.unknownKinds).length < 20) YTG.unknownKinds[key] = 1;
+        if (has(GT.unknownKinds, key)) GT.unknownKinds[key]++;
+        else if (Object.keys(GT.unknownKinds).length < 20) GT.unknownKinds[key] = 1;
       }
       return; // the first key says what the item is
     }
@@ -281,12 +281,12 @@ var YTG = typeof YTG === 'object' ? YTG : require('./rules.js');
 
   // Accounts the "Who's watching" list shows: each one's name and any short ID-like strings in it, for the app to
   // match against the profiles it knows. Nothing else of the item is kept (it also holds sign-in tokens).
-  YTG.accountItems = [];
+  GT.accountItems = [];
   function textOf2(t) {
     return t && (t.simpleText || (t.runs && t.runs[0] && t.runs[0].text)) || null;
   }
   function noteAccount(item) {
-    if (!item || typeof item !== 'object' || YTG.accountItems.length >= 20) return;
+    if (!item || typeof item !== 'object' || GT.accountItems.length >= 20) return;
     var name = textOf2(item.accountName), ids = [];
     if (!name || String(name).length > 40) return;
     (function walk(node, depth) {
@@ -298,23 +298,23 @@ var YTG = typeof YTG === 'object' ? YTG : require('./rules.js');
       if (typeof node !== 'object') return;
       for (var k in node) walk(node[k], depth + 1);
     })(item, 0);
-    YTG.accountItems.push({ name: String(name), ids: ids });
+    GT.accountItems.push({ name: String(name), ids: ids });
   }
 
   // The watched video's channel as the watch page names it: the player response carries only the ID on TV.
-  YTG.findOwner = function (node, depth) {
+  GT.findOwner = function (node, depth) {
     if (!node || typeof node !== 'object' || (depth || 0) > 12) return null;
     var owner = node.videoOwnerRenderer;
     if (owner) {
       // Signed-in TVs may link the name to a panel, not the channel: the Subscribe button still carries the ID.
       var subscribe = owner.subscribeButton && owner.subscribeButton.subscribeButtonRenderer;
-      var id = (subscribe && subscribe.channelId) || YTG.findChannelId(owner);
+      var id = (subscribe && subscribe.channelId) || GT.findChannelId(owner);
       var title = owner.title || {};
       var name = title.simpleText || (title.runs && title.runs[0] && title.runs[0].text);
       if (UC.test(id) && name) return { id: id, name: String(name) };
     }
     for (var key in node) {
-      var found = YTG.findOwner(node[key], (depth || 0) + 1);
+      var found = GT.findOwner(node[key], (depth || 0) + 1);
       if (found) return found;
     }
     return null;
@@ -327,13 +327,13 @@ var YTG = typeof YTG === 'object' ? YTG : require('./rules.js');
     var hidden = false, i;
     if (!ids.length) {
       stats.noId++;
-      hidden = YTG.decide(null, rules, tile.name) !== 'allow';
+      hidden = GT.decide(null, rules, tile.name) !== 'allow';
     }
-    for (i = 0; i < ids.length && !hidden; i++) hidden = YTG.decide(ids[i], rules, tile.name) !== 'allow';
-    if (!hidden) hidden = YTG.videoBlocked(tile.video, ids[0] || null, rules, tile.name);
-    for (i = 0; i < list(tile.texts).length && !hidden; i++) hidden = YTG.nameListed(rules.blockNames, tile.texts[i]);
+    for (i = 0; i < ids.length && !hidden; i++) hidden = GT.decide(ids[i], rules, tile.name) !== 'allow';
+    if (!hidden) hidden = GT.videoBlocked(tile.video, ids[0] || null, rules, tile.name);
+    for (i = 0; i < list(tile.texts).length && !hidden; i++) hidden = GT.nameListed(rules.blockNames, tile.texts[i]);
     // A blocked word in the title hides any kind of tile: a video, a Short, a playlist, a mix or a channel.
-    if (tile.title && YTG.wordHit(rules.words, tile.title)) {
+    if (tile.title && GT.wordHit(rules.words, tile.title)) {
       hidden = true;
       if (tile.video) noteWord(tile.video);
     }
@@ -343,13 +343,13 @@ var YTG = typeof YTG === 'object' ? YTG : require('./rules.js');
   // A played video whose title or any tag holds a blocked word.
   function wordsHit(details, rules) {
     if (!rules.words || !rules.words.length) return false;
-    if (YTG.wordHit(rules.words, details.title)) return true;
+    if (GT.wordHit(rules.words, details.title)) return true;
     var tags = list(details.keywords);
-    for (var i = 0; i < tags.length; i++) if (YTG.wordHit(rules.words, tags[i])) return true;
+    for (var i = 0; i < tags.length; i++) if (GT.wordHit(rules.words, tags[i])) return true;
     return false;
   }
 
-  YTG.COULD_NOT_CHECK = 'GuardianTube could not check this video';
+  GT.COULD_NOT_CHECK = 'GuardianTube could not check this video';
   function refuse(node, stats, reason) {
     node.playabilityStatus = { status: 'ERROR', reason: reason };
     delete node.streamingData;
@@ -363,13 +363,13 @@ var YTG = typeof YTG === 'object' ? YTG : require('./rules.js');
     try {
       var words = wordsHit(details, rules);
       // Without an ID a name may block playback but never allow it.
-      blocked = YTG.decide(details.channelId, rules, details.author) !== 'allow' ||
+      blocked = GT.decide(details.channelId, rules, details.author) !== 'allow' ||
         (!details.channelId && rules.mode === 'approved') ||
-        YTG.videoBlocked(details.videoId, details.channelId, rules, details.author) || words;
+        GT.videoBlocked(details.videoId, details.channelId, rules, details.author) || words;
       if (words) noteWord(details.videoId);
     } catch (e) {
       ctx.stats.faults++;
-      if (ctx.closed) return refuse(node, ctx.stats, YTG.COULD_NOT_CHECK);
+      if (ctx.closed) return refuse(node, ctx.stats, GT.COULD_NOT_CHECK);
     }
     if (blocked) refuse(node, ctx.stats, 'Blocked by GuardianTube');
   }
@@ -404,7 +404,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./rules.js');
               drop = judge(tile, ctx);
             } else if (!Array.isArray(item)) {
               var said = ctx.rules.words && ctx.rules.words.length ? suggestion(item) : null;
-              if (said) drop = YTG.wordHit(ctx.rules.words, said);
+              if (said) drop = GT.wordHit(ctx.rules.words, said);
               else noteUnknown(item);
             }
           } catch (e) {
@@ -463,7 +463,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./rules.js');
   // The last line of defence, used when the walk above fails as a whole: no judging, no recursion. Everything
   // that looks like a video, Short, playlist, mix or channel is taken out and every player response refused;
   // menus, buttons and settings stay, so the app can still be used (and the parent can get to our settings).
-  YTG.dropTiles = function (response, stats) {
+  GT.dropTiles = function (response, stats) {
     stats = stats || { removed: 0 };
     var stack = [response], seen = 0;
     var content = function (item) {
@@ -491,7 +491,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./rules.js');
           }
           continue;
         }
-        if (isPlayer(node)) refuse(node, stats, YTG.COULD_NOT_CHECK);
+        if (isPlayer(node)) refuse(node, stats, GT.COULD_NOT_CHECK);
         for (var key in node) {
           var v = node[key];
           if (!v || typeof v !== 'object') continue;
@@ -517,7 +517,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./rules.js');
     var rows = response[1];
     for (var i = rows.length - 1; i >= 0; i--) {
       var text = Array.isArray(rows[i]) ? rows[i][0] : rows[i];
-      if (typeof text === 'string' && YTG.wordHit(ctx.rules.words, text)) {
+      if (typeof text === 'string' && GT.wordHit(ctx.rules.words, text)) {
         rows.splice(i, 1);
         ctx.stats.removed++;
       }
@@ -525,8 +525,8 @@ var YTG = typeof YTG === 'object' ? YTG : require('./rules.js');
   }
 
   // Never throws. stats.faults counts what could not be judged (each was hidden or refused, unless paused);
-  // stats.failed is 1 when the whole walk failed and YTG.dropTiles took over.
-  YTG.filterResponse = function (response, rules) {
+  // stats.failed is 1 when the whole walk failed and GT.dropTiles took over.
+  GT.filterResponse = function (response, rules) {
     var stats = { tiles: 0, noId: 0, removed: 0, playbackBlocked: false, faults: 0, failed: 0 };
     if (!response || typeof response !== 'object') return stats;
     rules = rules || {};
@@ -540,11 +540,11 @@ var YTG = typeof YTG === 'object' ? YTG : require('./rules.js');
       stats.faults++;
       stats.failed = 1;
       if (ctx.closed) {
-        try { YTG.dropTiles(response, stats); } catch (e2) { /* nothing more can be done here */ }
+        try { GT.dropTiles(response, stats); } catch (e2) { /* nothing more can be done here */ }
       }
     }
     return stats;
   };
 })();
 
-if (typeof module === 'object') module.exports = YTG;
+if (typeof module === 'object') module.exports = GT;

@@ -4,10 +4,10 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const nodeCrypto = require('node:crypto');
-const YTG = require('../clients/tizen/panel.js');
+const GT = require('../clients/tizen/panel.js');
 
 const crypto = nodeCrypto.webcrypto;
-const CODE = '7K3M9QXA2B4' + YTG.backupCheck('7K3M9QXA2B4');
+const CODE = '7K3M9QXA2B4' + GT.backupCheck('7K3M9QXA2B4');
 const ID = 'UC' + 'a'.repeat(22);
 const DEVICE = { block: [ID], blockNames: ['loud one'], pairs: { [ID]: 'loud one' }, tags: { [ID]: 'violence_horror' },
   evidence: { [ID]: 'abcdefghijk' }, categories: ['adult_themes'], unlockMinutes: 30 };
@@ -35,7 +35,7 @@ function service() {
 }
 
 test('plain-script SHA-256, HMAC and PBKDF2 give the published answers', () => {
-  const P = YTG.pure, b = (t) => Buffer.from(t);
+  const P = GT.pure, b = (t) => Buffer.from(t);
   assert.equal(hexOf(P.sha256(b('abc'))), 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
   assert.equal(hexOf(P.sha256(b(''))), 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855');
   assert.equal(hexOf(P.sha256(b('abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq'))),
@@ -57,7 +57,7 @@ test('plain-script SHA-256, HMAC and PBKDF2 give the published answers', () => {
 });
 
 test('plain-script AES-256-GCM gives the published answers and refuses changed text', () => {
-  const P = YTG.pure, h = (t) => Buffer.from(t, 'hex');
+  const P = GT.pure, h = (t) => Buffer.from(t, 'hex');
   // The GCM specification's test cases 13, 14 and 15 (256-bit key, 96-bit IV, no extra data).
   assert.equal(hexOf(P.gcmEncrypt(Buffer.alloc(32), Buffer.alloc(12), Buffer.alloc(0))), '530f8afbc74536b9a963b4f1c4cb738b');
   assert.equal(hexOf(P.gcmEncrypt(Buffer.alloc(32), Buffer.alloc(12), Buffer.alloc(16))),
@@ -83,9 +83,9 @@ test('plain-script AES-256-GCM gives the published answers and refuses changed t
 
 test('with no crypto.subtle the ID and key are byte for byte the same; a failing or throwing one falls back too', async () => {
   const want = nodeCrypto.pbkdf2Sync(CODE, 'guardiantube-backup-v1', 100000, 64, 'sha256');
-  const own = await YTG.backupDerive(crypto, CODE);
+  const own = await GT.backupDerive(crypto, CODE);
   for (const [name, c] of [['none', random], ['rejects', failing], ['throws', throwing], ['no random', {}]]) {
-    const made = await YTG.backupDerive(c, CODE);
+    const made = await GT.backupDerive(c, CODE);
     assert.equal(made.id, want.subarray(0, 32).toString('hex'), name);
     assert.equal(hexOf(made.key), want.subarray(32).toString('hex'), name);
     assert.equal(made.id + hexOf(made.key), own.id + hexOf(own.key), name);
@@ -95,22 +95,22 @@ test('with no crypto.subtle the ID and key are byte for byte the same; a failing
 test('the 100000 rounds run in short turns, so the screen is never frozen', async () => {
   let turns = 0, longest = 0, last = Date.now();
   const defer = (fn) => { turns++; longest = Math.max(longest, Date.now() - last); setTimeout(() => { last = Date.now(); fn(); }, 0); };
-  const made = await YTG.backupDerive(random, CODE, defer);
+  const made = await GT.backupDerive(random, CODE, defer);
   assert.match(made.id, /^[0-9a-f]{64}$/);
   assert.ok(turns >= 2, 'yielded ' + turns + ' times');
   assert.ok(longest < 250, 'longest turn ' + longest + ' ms');
 });
 
 test('a backup made without crypto.subtle opens with it, and the other way round', async () => {
-  const payload = YTG.backupPayload(DEVICE, true);
-  const k = await YTG.backupDerive(crypto, CODE);
-  const pureMade = await YTG.backupEncrypt(random, k.key, payload), ownMade = await YTG.backupEncrypt(crypto, k.key, payload);
+  const payload = GT.backupPayload(DEVICE, true);
+  const k = await GT.backupDerive(crypto, CODE);
+  const pureMade = await GT.backupEncrypt(random, k.key, payload), ownMade = await GT.backupEncrypt(crypto, k.key, payload);
   assert.equal(pureMade.length, ownMade.length);
-  assert.deepEqual(await YTG.backupDecrypt(crypto, k.key, pureMade), payload);
-  assert.deepEqual(await YTG.backupDecrypt(random, k.key, ownMade), payload);
-  assert.deepEqual(await YTG.backupDecrypt({}, k.key, ownMade), payload, 'opening needs no random numbers');
-  assert.deepEqual(await YTG.backupDecrypt(failing, k.key, ownMade), payload);
-  assert.deepEqual(await YTG.backupDecrypt(throwing, k.key, pureMade), payload);
+  assert.deepEqual(await GT.backupDecrypt(crypto, k.key, pureMade), payload);
+  assert.deepEqual(await GT.backupDecrypt(random, k.key, ownMade), payload);
+  assert.deepEqual(await GT.backupDecrypt({}, k.key, ownMade), payload, 'opening needs no random numbers');
+  assert.deepEqual(await GT.backupDecrypt(failing, k.key, ownMade), payload);
+  assert.deepEqual(await GT.backupDecrypt(throwing, k.key, pureMade), payload);
   // And straight against node's WebCrypto, with none of our code on the other side.
   const key = await crypto.subtle.importKey('raw', k.key, 'AES-GCM', false, ['encrypt', 'decrypt']);
   const bytes = Buffer.from(pureMade, 'base64');
@@ -118,54 +118,54 @@ test('a backup made without crypto.subtle opens with it, and the other way round
   assert.deepEqual(JSON.parse(Buffer.from(plain).toString('utf8')), payload);
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const theirs = Buffer.concat([iv, Buffer.from(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, Buffer.from(JSON.stringify(payload))))]);
-  assert.deepEqual(await YTG.backupDecrypt(random, k.key, theirs.toString('base64')), payload);
+  assert.deepEqual(await GT.backupDecrypt(random, k.key, theirs.toString('base64')), payload);
   // Another code, or one changed byte, still will not open.
-  const other = await YTG.backupDerive(random, YTG.backupNewCode(random));
-  await assert.rejects(YTG.backupDecrypt(random, other.key, ownMade), { outcome: 'damaged' });
+  const other = await GT.backupDerive(random, GT.backupNewCode(random));
+  await assert.rejects(GT.backupDecrypt(random, other.key, ownMade), { outcome: 'damaged' });
   bytes[40] ^= 1;
-  await assert.rejects(YTG.backupDecrypt(random, k.key, bytes.toString('base64')), { outcome: 'damaged' });
+  await assert.rejects(GT.backupDecrypt(random, k.key, bytes.toString('base64')), { outcome: 'damaged' });
 });
 
 test('our own base64 matches the standard one at every length', async () => {
-  const k = await YTG.backupDerive(crypto, CODE);
+  const k = await GT.backupDerive(crypto, CODE);
   for (const text of ['', 'a', 'ab', 'abc', 'abcd', 'x'.repeat(301)]) {
-    const data = await YTG.backupEncrypt(random, k.key, { v: 1, t: text });
+    const data = await GT.backupEncrypt(random, k.key, { v: 1, t: text });
     assert.equal(Buffer.from(data, 'base64').toString('base64'), data);
-    assert.deepEqual(await YTG.backupDecrypt(random, k.key, data), { v: 1, t: text });
+    assert.deepEqual(await GT.backupDecrypt(random, k.key, data), { v: 1, t: text });
   }
 });
 
 test('whole round trip between two kinds of TV through the service, both ways', async () => {
-  const s = service(), payload = YTG.backupPayload(DEVICE, false);
+  const s = service(), payload = GT.backupPayload(DEVICE, false);
   const old = { fetch: s.env.fetch, url: s.env.url, crypto: random }, modern = s.env;
-  assert.equal(await YTG.backupSave(old, CODE, payload), 'saved');
-  assert.deepEqual((await YTG.backupLoad(modern, CODE)).payload, payload);
-  const second = YTG.backupNewCode(random);
-  assert.equal(await YTG.backupSave(modern, second, payload), 'saved');
-  assert.deepEqual((await YTG.backupLoad(old, second)).payload, payload);
-  assert.equal(await YTG.backupRemove(old, second), 'deleted');
-  assert.deepEqual(await YTG.backupLoad(modern, second), { outcome: 'not-found' });
+  assert.equal(await GT.backupSave(old, CODE, payload), 'saved');
+  assert.deepEqual((await GT.backupLoad(modern, CODE)).payload, payload);
+  const second = GT.backupNewCode(random);
+  assert.equal(await GT.backupSave(modern, second, payload), 'saved');
+  assert.deepEqual((await GT.backupLoad(old, second)).payload, payload);
+  assert.equal(await GT.backupRemove(old, second), 'deleted');
+  assert.deepEqual(await GT.backupLoad(modern, second), { outcome: 'not-found' });
 });
 
 test('no safe random numbers: this TV can restore a backup but never makes one (no Math.random)', async () => {
-  const s = service(), payload = YTG.backupPayload(DEVICE, true);
-  assert.equal(YTG.backupCan(crypto), 'all');
-  assert.equal(YTG.backupCan(random), 'all');
-  assert.equal(YTG.backupCan({}), 'restore');
-  assert.equal(YTG.backupCan(null), 'restore');
-  assert.equal(await YTG.backupSave(s.env, CODE, payload), 'saved');
+  const s = service(), payload = GT.backupPayload(DEVICE, true);
+  assert.equal(GT.backupCan(crypto), 'all');
+  assert.equal(GT.backupCan(random), 'all');
+  assert.equal(GT.backupCan({}), 'restore');
+  assert.equal(GT.backupCan(null), 'restore');
+  assert.equal(await GT.backupSave(s.env, CODE, payload), 'saved');
   const none = { fetch: s.env.fetch, url: s.env.url, crypto: null }, calls = s.calls.length;
   const real = Math.random;
   Math.random = () => { throw new Error('Math.random must not be used'); };
   try {
-    assert.equal(await YTG.backupSave(none, CODE, payload), 'no-random');
+    assert.equal(await GT.backupSave(none, CODE, payload), 'no-random');
     assert.equal(s.calls.length, calls, 'nothing is sent');
-    assert.deepEqual((await YTG.backupLoad(none, CODE)).payload, payload);
-    assert.throws(() => YTG.backupNewCode(null));
+    assert.deepEqual((await GT.backupLoad(none, CODE)).payload, payload);
+    assert.throws(() => GT.backupNewCode(null));
   } finally {
     Math.random = real;
   }
-  assert.match(YTG.backupMessage('no-random', 'save'), /cannot create a backup.*can still restore/);
+  assert.match(GT.backupMessage('no-random', 'save'), /cannot create a backup.*can still restore/);
 });
 
 test('without fetch the same calls go over XMLHttpRequest; with neither there is a clear answer, not a crash', async () => {
@@ -180,20 +180,20 @@ test('without fetch the same calls go over XMLHttpRequest; with neither there is
       }));
     }
   }
-  const env = { fetch: YTG.backupFetch({ XMLHttpRequest: XHR }), url: 'https://pool.test', crypto: random };
-  const payload = YTG.backupPayload(DEVICE, true);
-  assert.equal(await YTG.backupSave(env, CODE, payload), 'saved');
+  const env = { fetch: GT.backupFetch({ XMLHttpRequest: XHR }), url: 'https://pool.test', crypto: random };
+  const payload = GT.backupPayload(DEVICE, true);
+  assert.equal(await GT.backupSave(env, CODE, payload), 'saved');
   assert.equal(s.calls[0].init.headers['content-type'], 'application/json');
   assert.equal(s.calls[0].init.method, 'POST');
-  assert.deepEqual((await YTG.backupLoad(env, CODE)).payload, payload);
-  assert.deepEqual(await YTG.backupLoad(env, YTG.backupNewCode(random)), { outcome: 'not-found' });
+  assert.deepEqual((await GT.backupLoad(env, CODE)).payload, payload);
+  assert.deepEqual(await GT.backupLoad(env, GT.backupNewCode(random)), { outcome: 'not-found' });
   XHR.offline = true;
-  assert.equal(await YTG.backupSave(env, CODE, payload), 'offline');
-  assert.equal(YTG.backupFetch({}), null);
-  assert.equal(YTG.backupFetch(null), null);
-  assert.equal(await YTG.backupSave({ fetch: null, url: 'https://pool.test', crypto }, CODE, payload), 'unsupported');
+  assert.equal(await GT.backupSave(env, CODE, payload), 'offline');
+  assert.equal(GT.backupFetch({}), null);
+  assert.equal(GT.backupFetch(null), null);
+  assert.equal(await GT.backupSave({ fetch: null, url: 'https://pool.test', crypto }, CODE, payload), 'unsupported');
   let seen = null;
-  const own = YTG.backupFetch({ fetch(url, init) { seen = [url, init]; return Promise.resolve('r'); } });
+  const own = GT.backupFetch({ fetch(url, init) { seen = [url, init]; return Promise.resolve('r'); } });
   assert.equal(await own('u', { a: 1 }), 'r');
   assert.deepEqual(seen, ['u', { a: 1 }]);
 });
@@ -205,14 +205,14 @@ test('an engine with no Promise or typed arrays: the files still load and say "n
     .map((f) => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n;');
   const bare = vm.createContext({ console });
   vm.runInContext('Promise = undefined; Uint8Array = undefined; Int32Array = undefined;\n' + source, bare);
-  assert.equal(vm.runInContext('YTG.backupCan({ getRandomValues: function () {} })', bare), 'none');
-  assert.equal(vm.runInContext('YTG.backupFetch({ fetch: function () {} })', bare), null);
-  assert.equal(vm.runInContext('var got; YTG.backupSave({}, "X", {}).then(function (o) { got = o; }); got', bare), 'unsupported');
-  assert.equal(vm.runInContext('YTG.backupLoad({}, "X").then(function (o) { got = o.outcome; }); got', bare), 'unsupported');
-  assert.equal(vm.runInContext('YTG.backupRemove({}, "X").then(function (o) { got = o + "!"; }); got', bare), 'unsupported!');
+  assert.equal(vm.runInContext('GT.backupCan({ getRandomValues: function () {} })', bare), 'none');
+  assert.equal(vm.runInContext('GT.backupFetch({ fetch: function () {} })', bare), null);
+  assert.equal(vm.runInContext('var got; GT.backupSave({}, "X", {}).then(function (o) { got = o; }); got', bare), 'unsupported');
+  assert.equal(vm.runInContext('GT.backupLoad({}, "X").then(function (o) { got = o.outcome; }); got', bare), 'unsupported');
+  assert.equal(vm.runInContext('GT.backupRemove({}, "X").then(function (o) { got = o + "!"; }); got', bare), 'unsupported!');
   // Typed arrays but no Promise.
   const half = vm.createContext({ console });
   vm.runInContext('Promise = undefined;\n' + source, half);
-  assert.equal(vm.runInContext('YTG.backupCan({ getRandomValues: function () {} })', half), 'none');
-  assert.equal(vm.runInContext('YTG.backupValid(YTG.backupNewCode({ getRandomValues: function (a) { return a; } }))', half), true);
+  assert.equal(vm.runInContext('GT.backupCan({ getRandomValues: function () {} })', half), 'none');
+  assert.equal(vm.runInContext('GT.backupValid(GT.backupNewCode({ getRandomValues: function (a) { return a; } }))', half), true);
 });

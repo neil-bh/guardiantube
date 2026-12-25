@@ -8,11 +8,11 @@ const path = require('node:path');
 const root = path.join(__dirname, '..');
 
 test('published data passes the client loader unchanged', () => {
-  const YTG = require('../clients/tizen/loader.js');
+  const GT = require('../clients/tizen/loader.js');
   execFileSync(path.join(root, 'tools/data-build'));
   const file = fs.readFileSync(path.join(root, 'dist/data/rules-v1.json'), 'utf8');
   const published = JSON.parse(file);
-  const rules = YTG.loadRules({ getItem: (k) => (k === 'yt-guardian-list' ? file : null) }, null);
+  const rules = GT.loadRules({ getItem: (k) => (k === 'yt-guardian-list' ? file : null) }, null);
   assert.equal(rules.listVersion, published.version);
   assert.deepEqual(Object.keys(rules.channels), Object.keys(published.channels));
 });
