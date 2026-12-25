@@ -62,7 +62,7 @@
   // the switch only now.
   applyShorts();
   var shortsAtStart = config().enableShorts !== false;
-  window.ytGuardian = { names: {}, last: last, rules: load(), unknown: YTG.unknownKinds,
+  window.guardianTube = { names: {}, last: last, rules: load(), unknown: YTG.unknownKinds,
     totals: { tiles: 0, noId: 0, removed: 0, playbackBlocked: 0, faults: 0, failed: 0, errors: 0 } };
   // What the filter could not check is hidden or refused, and counted where the parent can see it (the main
   // menu shows the count). Written at most every ten seconds, so a bad day at YouTube is not a write per response.
@@ -79,7 +79,7 @@
   // Who the rules in force were loaded for.
   var loadedFor = YTG.who(window.localStorage).key;
   // Every set of rules used since the app started: something shown under any of them may still be on screen.
-  var used = [window.ytGuardian.rules];
+  var used = [window.guardianTube.rules];
   // Another profile was picked: take its rules, and restart if something shown earlier is now too loose, or if
   // Shorts must change (TizenTube reads that switch only when it starts).
   var follow = function (who) {
@@ -89,9 +89,9 @@
     // A PIN given for the profile before is not carried to this one, nor back to that one later.
     YTG.liftedNow = null;
     switched();
-    window.ytGuardian.rules = load();
+    window.guardianTube.rules = load();
     applyShorts();
-    var after = { rules: window.ytGuardian.rules, shorts: config().enableShorts !== false };
+    var after = { rules: window.guardianTube.rules, shorts: config().enableShorts !== false };
     // Something blocked now that was not under rules used earlier may still be on screen.
     var newly = function (rules) {
       return ['block', 'blockNames'].some(function (name) {
@@ -125,13 +125,13 @@
     }
   };
   var remember = function (channel) {
-    window.ytGuardian.last = channel;
+    window.guardianTube.last = channel;
     window.localStorage.setItem('yt-guardian-last', JSON.stringify(channel));
   };
   // A channel blocked by name (from a tile with no ID) now shows its ID: block that too, and reload if it
   // is being watched, so the player is refused. The ID is then known, so this happens once.
   var learn = function (channel) {
-    var rules = window.ytGuardian.rules;
+    var rules = window.guardianTube.rules;
     if ((rules.blockNames || []).indexOf(YTG.norm(channel.name)) === -1) return;
     if (rules.block.indexOf(channel.id) !== -1 || rules.allow.indexOf(channel.id) !== -1) return;
     var device = YTG.loadDevice(window.localStorage);
@@ -162,9 +162,9 @@
         YTG.poolQueue(window.localStorage, channel.id, category, 1, evidence)) {
       YTG.poolFlushPaced();
     }
-    window.ytGuardian.rules = load();
+    window.guardianTube.rules = load();
     // Reload only once the ID has really been stored, or this would repeat for ever.
-    if (window.ytGuardian.rules.block.indexOf(channel.id) !== -1 &&
+    if (window.guardianTube.rules.block.indexOf(channel.id) !== -1 &&
         window.location && String(window.location.hash).indexOf('#/watch') === 0) restart();
   };
   var wordFlush = 0;
@@ -182,20 +182,20 @@
     var judged = false;
     try {
       var free = unfiltered(); // first: it notices a change of profile and loads that profile's rules
-      var rules = window.ytGuardian.rules;
-      if (rules.paused && Date.now() >= rules.pausedUntil) window.ytGuardian.rules = load();
+      var rules = window.guardianTube.rules;
+      if (rules.paused && Date.now() >= rules.pausedUntil) window.guardianTube.rules = load();
       var blocked = false;
       if (!free) {
         var stats;
         try {
-          stats = YTG.filterResponse(result, window.ytGuardian.rules);
+          stats = YTG.filterResponse(result, window.guardianTube.rules);
         } catch (failed) {
           // filterResponse does not throw; if it ever does, nothing it was given is passed on as it came.
           stats = { faults: 1, failed: 1, removed: 0, playbackBlocked: false };
-          try { if (!window.ytGuardian.rules.paused) YTG.dropTiles(result, stats); } catch (worse) { /* counted below */ }
+          try { if (!window.guardianTube.rules.paused) YTG.dropTiles(result, stats); } catch (worse) { /* counted below */ }
           console.error('Guardian: filter failed, content dropped', failed);
         }
-        for (var key in stats) window.ytGuardian.totals[key] = (Number(window.ytGuardian.totals[key]) || 0) + Number(stats[key]);
+        for (var key in stats) window.guardianTube.totals[key] = (Number(window.guardianTube.totals[key]) || 0) + Number(stats[key]);
         blocked = stats.playbackBlocked;
         if (stats.faults) noteFaults(stats.faults);
         if (loadFailed) { noteFaults(loadFailed); loadFailed = 0; }
@@ -205,7 +205,7 @@
       try {
         var hidden = YTG.wordVideos ? YTG.wordVideos.splice(0) : [];
         if (hidden.length && YTG.poolWordSeen) YTG.poolWordSeen(window.localStorage, hidden.length);
-        if (hidden.length && (window.ytGuardian.rules.shareWords === true || (YTG.poolSwitches && YTG.poolSwitches(window.localStorage).words)) && typeof YTG_POOL === 'string' && window.fetch &&
+        if (hidden.length && (window.guardianTube.rules.shareWords === true || (YTG.poolSwitches && YTG.poolSwitches(window.localStorage).words)) && typeof YTG_POOL === 'string' && window.fetch &&
             YTG.poolQueueWords && YTG.poolQueueWords(window.localStorage, hidden) && !wordFlush) {
           wordFlush = window.setTimeout(function () {
             wordFlush = 0;
@@ -243,25 +243,25 @@
       // Fallback for the watched channel, only on a watch page: previews elsewhere also load players.
       var details = result && result.videoDetails;
       if (details && details.videoId && window.location && String(window.location.hash).indexOf('#/watch') === 0) {
-        window.ytGuardian.playing = details.videoId;
+        window.guardianTube.playing = details.videoId;
       }
       if (details && details.channelId && window.location && String(window.location.hash).indexOf('#/watch') === 0) {
         remember({ id: details.channelId,
-          name: String(window.ytGuardian.names[details.channelId] || details.author || details.channelId) });
+          name: String(window.guardianTube.names[details.channelId] || details.author || details.channelId) });
       }
       if (result && result.contents && result.contents.singleColumnWatchNextResults) {
         var owner = YTG.findOwner(result.contents.singleColumnWatchNextResults);
         if (owner) {
-          window.ytGuardian.names[owner.id] = owner.name;
+          window.guardianTube.names[owner.id] = owner.name;
           remember(owner);
           if (!unfiltered()) learn(owner);
         }
       }
     } catch (e) {
-      window.ytGuardian.totals.errors++;
+      window.guardianTube.totals.errors++;
       console.error('Guardian: filter failed', e);
       // It failed before the response was judged: nothing in it is passed on unchecked.
-      if (!judged && !free && !(window.ytGuardian.rules && window.ytGuardian.rules.paused)) {
+      if (!judged && !free && !(window.guardianTube.rules && window.guardianTube.rules.paused)) {
         try {
           YTG.dropTiles(result, { removed: 0 });
           noteFaults(1);
@@ -272,8 +272,8 @@
   };
   if (window.setTimeout) {
     // A pause ends even if nothing new is loaded: restart the app with filtering on.
-    if (window.ytGuardian.rules.paused) {
-      window.setTimeout(function () { restart(); }, window.ytGuardian.rules.pausedUntil - Date.now());
+    if (window.guardianTube.rules.paused) {
+      window.setTimeout(function () { restart(); }, window.guardianTube.rules.pausedUntil - Date.now());
     }
   }
   // The grant ends (profile changed, or expired): drop it and reload, so nothing fetched unfiltered stays on
@@ -291,15 +291,15 @@
       if (++ticks % 30 === 0) {
         if (faultsWaiting) noteFaults(0);
         // One failed read at the start must not mean the strictest rules for the whole session: try again.
-        if (window.ytGuardian.rules.strict) {
+        if (window.guardianTube.rules.strict) {
           try {
             var again = YTG.loadRulesSafe(window.localStorage, family);
-            if (!again.failed) window.ytGuardian.rules = again.rules;
+            if (!again.failed) window.guardianTube.rules = again.rules;
           } catch (e) { /* the strictest rules stay */ }
         }
-        var paused = !!window.ytGuardian.rules.paused;
+        var paused = !!window.guardianTube.rules.paused;
         if (guard()) {
-          window.ytGuardian.rules = load();
+          window.guardianTube.rules = load();
           if (paused) restart();
         }
       }
@@ -331,7 +331,7 @@
   // is playing, so a stall of the app never throws anyone out of a video.
   var woke = function (away, byBeat) {
     if (!(away > YTG.AWAY_MS)) return;
-    var before = fingerprint(window.ytGuardian.rules), shortsBefore = config().enableShorts !== false;
+    var before = fingerprint(window.guardianTube.rules), shortsBefore = config().enableShorts !== false;
     try {
       if (YTG.wake(window.localStorage, window.sessionStorage, family, Date.now()).held) {
         try { YTG.revoke(window.sessionStorage); } catch (e1) { /* the menus lock on their own timer */ }
@@ -340,9 +340,9 @@
     } catch (e) {
       console.error('Guardian: cannot check the profile on waking', e);
     }
-    window.ytGuardian.rules = load();
+    window.guardianTube.rules = load();
     applyShorts();
-    if (fingerprint(window.ytGuardian.rules) !== before || (config().enableShorts !== false) !== shortsBefore) {
+    if (fingerprint(window.guardianTube.rules) !== before || (config().enableShorts !== false) !== shortsBefore) {
       if (byBeat && watching()) restartDue = true;
       else restart();
     }
@@ -375,16 +375,16 @@
   }
   // The shared list: checked on start, then every quarter hour while the app runs (and on coming back from
   // standby, where timers may not have run). A pause has no list address: it ends with a restart.
-  var url = window.ytGuardian.rules.listUrl;
+  var url = window.guardianTube.rules.listUrl;
   var checkList = function (force, done) {
     YTG.updateList(url, { store: window.localStorage, fetch: window.fetch.bind(window),
       now: Date.now(), parse: parse, force: force }).then(function (outcome) {
-      if (outcome === 'updated') window.ytGuardian.rules = load();
+      if (outcome === 'updated') window.guardianTube.rules = load();
       if (done) done(outcome);
     });
   };
   if (url && window.fetch) {
-    window.ytGuardian.checkList = checkList;
+    window.guardianTube.checkList = checkList;
     checkList(true);
     if (window.setInterval) window.setInterval(function () { checkList(false); }, YTG.LIST_TICK);
     if (window.document && window.document.addEventListener) {

@@ -8,7 +8,7 @@
     try {
       YTG.addEntries(result);
     } catch (e) {
-      window.ytGuardian.totals.errors++;
+      window.guardianTube.totals.errors++;
       console.error('Guardian: cannot add menu entries', e);
     }
     return result;

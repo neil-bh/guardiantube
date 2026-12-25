@@ -307,7 +307,7 @@ function tv(stored, now0, who) {
   const me = who === undefined ? { identityType: 'CORE_ID', gaiaId: 'parent-1' } : who;
   if (me) window.localStorage.setItem(YTG.identityKey, JSON.stringify(me));
   const ctx = { window, YTG, Date: FakeDate, console, JSON, Math, Object, Array, String, Number, RegExp, parseInt, Uint8Array, Int32Array, module: undefined };
-  window.ytGuardian = { names: {}, last: null, rules: YTG.loadRules(window.localStorage, null, clock.now), totals: {} };
+  window.guardianTube = { names: {}, last: null, rules: YTG.loadRules(window.localStorage, null, clock.now), totals: {} };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../clients/tizen/panel.js'), 'utf8'), ctx);
   const flush = () => { for (let i = 0; i < 50 && timers.length; i++) timers.splice(0).forEach((fn) => fn()); };
   const key = (code) => handlers.keydown.forEach((fn) => fn({ keyCode: code, isTrusted: true, preventDefault() {}, stopImmediatePropagation() {} }));
@@ -315,7 +315,7 @@ function tv(stored, now0, who) {
   const popups = () => sent.filter((c) => c.openPopupAction && c.openPopupAction.popupType !== 'TOAST');
   const last = () => popups()[popups().length - 1];
   const text = (c) => JSON.stringify(c);
-  const cmd = (ours) => { window.ytGuardian.testCommand(ours); flush(); };
+  const cmd = (ours) => { window.guardianTube.testCommand(ours); flush(); };
   const toasts = () => sent.filter((c) => c.openPopupAction && c.openPopupAction.popupType === 'TOAST').map(text);
   const tick = (ms) => every.filter((e) => e[1] === ms).forEach((e) => e[0]());
   return { window, sent, clock, flush, key, type, last, text, cmd, toasts, tick, device: () => JSON.parse(window.localStorage.getItem('yt-guardian-settings') || '{}') };
@@ -323,7 +323,7 @@ function tv(stored, now0, who) {
 
 test('on the TV: an old plain PIN still opens the door, is then kept only as a hash, and wrong tries are counted', () => {
   const t = tv({ 'yt-guardian-settings': JSON.stringify({ pin: '0000', block: [ID] }) });
-  t.window.ytGuardian.settings();
+  t.window.guardianTube.settings();
   assert.match(t.text(t.last()), /Enter your GuardianTube PIN/);
   assert.equal((t.text(t.last()).match(/○/g) || []).length, 8, 'always eight places');
   for (const ch of '0000') t.key(48);
@@ -331,7 +331,7 @@ test('on the TV: an old plain PIN still opens the door, is then kept only as a h
   t.key(48); t.key(13); t.flush();
   assert.match(t.text(t.last()), /Wrong PIN\. 4 tries left/);
   t.type('0000');
-  assert.match(t.text(t.last()), /yt-guardian-menu-main/);
+  assert.match(t.text(t.last()), /guardiantube-menu-main/);
   assert.match(t.text(t.last()), /Unlocked until 14:10/);
   const d = t.device();
   assert.equal(d.pin, undefined);
@@ -342,44 +342,44 @@ test('on the TV: an old plain PIN still opens the door, is then kept only as a h
 
 test('on the TV: five wrong PINs lock the pad until a stated time, and the next lock is longer', () => {
   const t = tv({ 'yt-guardian-settings': JSON.stringify({ pin: '2580' }) });
-  t.window.ytGuardian.settings();
+  t.window.guardianTube.settings();
   for (let i = 0; i < 5; i++) t.type('1111');
   assert.match(t.text(t.sent[t.sent.length - 1]), /Too many wrong PINs\. Try again at 14:01\./);
-  t.window.ytGuardian.settings(); t.flush();
+  t.window.guardianTube.settings(); t.flush();
   assert.match(t.text(t.sent[t.sent.length - 1]), /Try again at 14:01/);
   t.clock.now += 61e3;
-  t.window.ytGuardian.settings();
+  t.window.guardianTube.settings();
   for (let i = 0; i < 5; i++) t.type('1111');
   assert.match(t.text(t.sent[t.sent.length - 1]), /Try again at 14:06\./);
   t.clock.now += 5 * 60e3 + 1000;
-  t.window.ytGuardian.settings();
+  t.window.guardianTube.settings();
   t.type('2580');
-  assert.match(t.text(t.last()), /yt-guardian-menu-main/);
+  assert.match(t.text(t.last()), /guardiantube-menu-main/);
   assert.equal(t.window.localStorage.getItem('yt-guardian-pin-level'), null, 'the right PIN starts the count again');
 });
 
 test('on the TV: a PIN given for one block from a video does not open the settings', () => {
   const t = tv({ 'yt-guardian-settings': JSON.stringify({ pin: '2580' }) });
   const BAD = 'UC' + 'z'.repeat(22);
-  t.window.ytGuardian.open({ menu: true, id: BAD, name: 'Bad One' });
+  t.window.guardianTube.open({ menu: true, id: BAD, name: 'Bad One' });
   t.type('2580');
   assert.match(t.text(t.last()), /Why\? Pick a category/);
   assert.equal(YTG.unlockedFor(t.window.sessionStorage, 'CORE_ID:parent-1', t.clock.now), 0);
   t.cmd({ act: 'pause', from: 'main' });
   assert.equal(t.device().pausedUntil, undefined, 'a settings command is refused');
-  t.window.ytGuardian.open({ menu: true, id: BAD, name: 'Bad One' });
+  t.window.guardianTube.open({ menu: true, id: BAD, name: 'Bad One' });
   t.type('2580');
   t.cmd({ cat: 'adult_themes' });
   assert.deepEqual(t.device().block, [BAD], 'the block itself goes through');
   t.flush();
   assert.equal(t.window.sessionStorage.getItem('yt-guardian-unlocked'), null, 'and the grant ends with it');
-  t.window.ytGuardian.settings();
+  t.window.guardianTube.settings();
   assert.match(t.text(t.last()), /Enter your GuardianTube PIN/, 'the settings door still asks');
 });
 
 test('on the TV: Pause all blocks asks for the PIN again, then to confirm with the end time; it can be ended at once', () => {
   const t = tv({ 'yt-guardian-settings': JSON.stringify({ pin: '2580' }) });
-  t.window.ytGuardian.settings();
+  t.window.guardianTube.settings();
   t.type('2580');
   t.cmd({ act: 'pause', from: 'main' });
   assert.match(t.text(t.last()), /Enter your PIN to pause all blocks/);
@@ -418,7 +418,7 @@ test('on the TV: Pause all blocks asks for the PIN again, then to confirm with t
 
 test('on the TV: Change PIN asks for the old one and refuses a weak new one; a new install is guided', () => {
   const t = tv({ 'yt-guardian-settings': JSON.stringify({ pin: '2580' }) });
-  t.window.ytGuardian.settings();
+  t.window.guardianTube.settings();
   t.type('2580');
   t.cmd({ act: 'setpin', from: 'pin' });
   assert.match(t.text(t.last()), /Enter your current PIN/);
@@ -435,7 +435,7 @@ test('on the TV: Change PIN asks for the old one and refuses a weak new one; a n
   assert.ok(n.sent.length === 0 || true);
   n.flush();
   assert.ok(n.sent.some((c) => /New or reset install: set a PIN and restore your backup/.test(n.text(c))));
-  n.window.ytGuardian.settings();
+  n.window.guardianTube.settings();
   assert.match(n.text(n.last()), /First step\. Choose a PIN/);
   n.type('2580');
   assert.match(n.text(n.last()), /Not a run like 2580/);
@@ -462,16 +462,16 @@ test('on the TV: a full storage does not stop a correct plain PIN, and the main 
   const t = tv({ 'yt-guardian-settings': JSON.stringify({ pin: '0000', block: [ID] }) });
   const real = t.window.localStorage.setItem.bind(t.window.localStorage);
   t.window.localStorage.setItem = (k, v) => { if (k === 'yt-guardian-settings') throw new Error('full'); return real(k, v); };
-  t.window.ytGuardian.settings();
+  t.window.guardianTube.settings();
   t.type('0000');
-  assert.match(t.text(t.last()), /yt-guardian-menu-main/);
+  assert.match(t.text(t.last()), /guardiantube-menu-main/);
   assert.equal(t.device().pin, '0000', 'stays plain');
   assert.match(t.text(t.last()), /"selectedIndex":\d+/);
 });
 
 test('on the TV: an empty OK after a wrong PIN keeps the wrong-PIN note', () => {
   const t = tv({ 'yt-guardian-settings': JSON.stringify({ pin: '0000', block: [ID] }) });
-  t.window.ytGuardian.settings();
+  t.window.guardianTube.settings();
   t.type('1111');
   assert.match(t.text(t.last()), /Wrong PIN\. 4 tries left/);
   t.key(13); t.flush();
@@ -480,7 +480,7 @@ test('on the TV: an empty OK after a wrong PIN keeps the wrong-PIN note', () => 
 
 test('on the TV: the main menu opens highlighting GuardianSupportBlock, not Lock now', () => {
   const t = tv({ 'yt-guardian-settings': JSON.stringify({ pin: '0000', block: [ID] }) });
-  t.window.ytGuardian.settings();
+  t.window.guardianTube.settings();
   t.type('0000');
   const c = JSON.parse(t.text(t.last()));
   const items = JSON.stringify(c).match(/"selectedIndex":(\d+)/);
@@ -499,12 +499,12 @@ const ADULT = { identityType: 'CORE_ID', effectiveObfuscatedGaiaId: 'adult-1' };
 test('no PIN yet, on a child account or signed out: the message says how to get one chosen', () => {
   for (const who of [KID, null]) {
     const t = tv({}, undefined, who);
-    t.window.ytGuardian.settings(); t.flush();
+    t.window.guardianTube.settings(); t.flush();
     const said = t.toasts().find((x) => /No PIN yet/.test(x));
     assert.ok(said, 'a message, not a PIN pad');
     assert.ok(said.includes("Switch to a parent's YouTube profile (Who's watching), then open GuardianTube Settings to choose the PIN."));
     assert.equal(t.last(), undefined, 'no pad and no menu');
-    t.window.ytGuardian.open({ menu: true, id: 'UC' + 'q'.repeat(22), name: 'Some Channel' }); t.flush();
+    t.window.guardianTube.open({ menu: true, id: 'UC' + 'q'.repeat(22), name: 'Some Channel' }); t.flush();
     assert.equal(t.last(), undefined);
     assert.ok(t.toasts().some((x) => /New or reset install/.test(x)), 'and the first-run notice shows');
   }
@@ -513,7 +513,7 @@ test('no PIN yet, on a child account or signed out: the message says how to get 
 
 test('the parent is told once, after the next right PIN, how many wrong PINs were tried', () => {
   const t = tv({ 'yt-guardian-settings': JSON.stringify({ pin: '2580' }) });
-  t.window.ytGuardian.settings();
+  t.window.guardianTube.settings();
   for (let i = 0; i < 3; i++) t.type('1111');
   t.type('2580');
   assert.ok(t.toasts().some((x) => x.includes('3 wrong PIN tries since you last unlocked')));
@@ -528,13 +528,13 @@ test('a child profile\'s word row opens the list once the menus are unlocked; th
   const t = tv({ 'yt-guardian-settings': JSON.stringify({ pin: '2597', profiles: { [key]: { categories: [], shorts: false } } }) }, undefined, KID);
   t.cmd({ word: 'review' });
   assert.equal(t.last(), undefined, 'not while locked');
-  t.window.ytGuardian.settings();
+  t.window.guardianTube.settings();
   t.type('2597');
   t.cmd({ act: 'sub-words', from: 'own' });
   assert.match(t.text(t.last()), /Review and remove words/);
   assert.match(t.text(t.last()), /Blocking \d+ words/);
   t.cmd({ word: 'review' });
-  assert.match(t.text(t.last()), /yt-guardian-wordlist/);
+  assert.match(t.text(t.last()), /guardiantube-wordlist/);
   assert.match(t.text(t.last()), /Select to remove/);
   const guide = JSON.stringify(YTG.guideRows());
   for (const part of ['Use Lock now when you finish', 'Turn on backup', "Lock the TV's own YouTube app", 'see the set-up guide on the website']) assert.ok(guide.includes(part), part);
@@ -560,7 +560,7 @@ test('PIN to switch to a less strict profile: on the TV the stricter rules stay,
   assert.equal(made.length, 1, 'and back afterwards');
   assert.equal(made[0].textContent, "Still using Sam's rules. Enter the PIN in GuardianTube Settings to use this profile's.");
   assert.ok(!/flex/.test(made[0].style.cssText));
-  t.window.ytGuardian.settings();
+  t.window.guardianTube.settings();
   t.type('2597');
   assert.equal(YTG.loadSettings(t.window.localStorage, null).shorts, true, 'the PIN at the door gives this profile its own rules');
   assert.equal(made.length, 0, 'the label goes');
@@ -599,7 +599,7 @@ test('a pause shows a lasting label, away from the player, and marks the sitting
   const made = [];
   t.window.document.body = { appendChild(n) { made.push(n); n.parentNode = this; }, removeChild(n) { made.splice(made.indexOf(n), 1); } };
   t.window.document.createElement = () => ({ style: {} });
-  t.window.ytGuardian.settings();
+  t.window.guardianTube.settings();
   t.type('2597');
   t.cmd({ act: 'pause', from: 'main' });
   t.type('2597');
@@ -620,7 +620,7 @@ test('the Default\'s age presets show their count', () => {
   const t = tv({ 'yt-guardian-settings': JSON.stringify({ pin: '2597' }) });
   t.flush();
   // The Default's age presets say how many starter words each brings.
-  t.window.ytGuardian.settings();
+  t.window.guardianTube.settings();
   t.type('2597');
   t.cmd({ act: 'sub-age', from: 'default' });
   assert.ok(t.text(t.last()).includes(YTG.STARTER_WORDS.young.length + ' starter words'));
@@ -639,7 +639,7 @@ test('stored settings that did not load are never written over', () => {
   const window = { document: { addEventListener() {}, querySelectorAll: () => [], getElementById: () => null, body: null, visibilityState: 'visible' },
     localStorage: local, sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} }, location: { hash: '#/', reload() {} },
     _yttv: { a: { instance: { resolveCommand(c) { sent.push(c); } } } }, addEventListener() {}, setTimeout(fn) { fn(); }, setInterval() {}, innerWidth: 1920 };
-  window.ytGuardian = { names: {}, last: null, rules: YTG.loadRules(local, { pin: '2597' }, 1), totals: {} };
+  window.guardianTube = { names: {}, last: null, rules: YTG.loadRules(local, { pin: '2597' }, 1), totals: {} };
   vm.runInNewContext('var YTG_FAMILY = { pin: "2597" };\n' + fs.readFileSync(path.join(__dirname, '../clients/tizen/panel.js'), 'utf8'),
     { window, YTG, Date, console: { error() {}, log() {} }, JSON, Math, Object, Array, String, Number, RegExp, parseInt, Uint8Array, Int32Array, module: undefined });
   assert.equal(data['yt-guardian-settings'], text, 'left exactly as it was');
@@ -649,7 +649,7 @@ test('stored settings that did not load are never written over', () => {
 
 test('turning the profile guard on or off says what it does; page 1 has no dead Previous page; backup says when it cannot work', () => {
   const t = tv({ 'yt-guardian-settings': JSON.stringify({ pin: '2597' }) });
-  t.window.ytGuardian.settings();
+  t.window.guardianTube.settings();
   t.type('2597');
   t.cmd({ act: 'switchpin', from: 'pin' });
   assert.equal(t.device().switchPin, true);
