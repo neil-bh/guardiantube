@@ -3,7 +3,7 @@
 // on. What leaves the TV is only { random install ID, channel ID and/or video ID, category, vote, app name and
 // version }: no names, titles, profile or watch history.
 // Reports wait in a small outbox and are retried, so being offline loses nothing. ES5 plus promises.
-var YTG = typeof YTG === 'object' ? YTG : require('./purecrypto.js');
+var GT = typeof GT === 'object' ? GT : require('./purecrypto.js');
 
 (function () {
   var INSTALL = 'yt-guardian-install', OUTBOX = 'yt-guardian-outbox';
@@ -11,15 +11,15 @@ var YTG = typeof YTG === 'object' ? YTG : require('./purecrypto.js');
   var VIDEO = /^[0-9A-Za-z_-]{11}$/;
 
   // A random private ID, made once and kept. The server stores only its hash.
-  YTG.installId = function (store) {
+  GT.installId = function (store) {
     var id = store.getItem(INSTALL);
     if (/^[0-9a-f]{32}$/.test(String(id))) return id;
     // The ID is the only thing that lets this install change or withdraw its reports, so it must not be
-    // guessable: the TV's own random numbers, else our generator fed from several sources (YTG.randomBytes).
+    // guessable: the TV's own random numbers, else our generator fed from several sources (GT.randomBytes).
     // Math.random is never the answer by itself.
     var crypto = typeof window === 'object' && window.crypto ? window.crypto : null;
     var more = typeof navigator === 'object' && navigator ? String(navigator.userAgent) : '';
-    if (YTG.randomBytes) id = YTG.hex(YTG.randomBytes(crypto, 16, more).bytes);
+    if (GT.randomBytes) id = GT.hex(GT.randomBytes(crypto, 16, more).bytes);
     else {
       // An engine with no typed arrays at all: the same mix, through the plain-text SHA-256.
       var seed = [more, String(new Date().getTime())];
@@ -28,7 +28,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./purecrypto.js');
         while (new Date().getTime() === t && turns < 200000) turns++;
         seed.push(String(turns), String(Math.random()));
       }
-      id = YTG.sha256(seed.join('|')).slice(0, 32);
+      id = GT.sha256(seed.join('|')).slice(0, 32);
     }
     store.setItem(INSTALL, id);
     return id;
@@ -36,7 +36,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./purecrypto.js');
 
   function outbox(store) {
     try {
-      var list = YTG.rawParse(store.getItem(OUTBOX));
+      var list = GT.rawParse(store.getItem(OUTBOX));
       return Array.isArray(list) ? list : [];
     } catch (e) {
       return [];
@@ -48,13 +48,13 @@ var YTG = typeof YTG === 'object' ? YTG : require('./purecrypto.js');
 
   // vote: 1 = block this, 0 = take my report back. A newer report about the same subject replaces an older one.
   // channel may be left out (null) when there is a video ID: the report is then about the video.
-  YTG.poolQueue = function (store, channel, category, vote, video) {
+  GT.poolQueue = function (store, channel, category, vote, video) {
     if (channel && !UC.test(String(channel))) return false;
     var report = {};
     if (channel) report.channel = channel;
     if (video && VIDEO.test(String(video))) report.video = video;
     if (!report.channel && !report.video) return false;
-    if (vote === 1 && !YTG.CATEGORIES.some(function (c) { return c[0] === category; })) return false;
+    if (vote === 1 && !GT.CATEGORIES.some(function (c) { return c[0] === category; })) return false;
     report.category = vote === 1 ? category : '';
     report.vote = vote;
     var list = outbox(store).filter(function (r) { return subject(r) !== subject(report); });
@@ -85,7 +85,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./purecrypto.js');
     } catch (e) { return 0; }
   }
   // kind: 'word' | 'block'.
-  YTG.poolPausedUntil = function (store, now, kind) {
+  GT.poolPausedUntil = function (store, now, kind) {
     var b = readJson(store, BACKOFF + kind, {});
     return Number(b.until) > now ? Number(b.until) : 0;
   };
@@ -118,7 +118,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./purecrypto.js');
   // the word, the profile or the title. Each video once (the last 300 are remembered); block reports are never pushed out.
   var WORDSENT = 'yt-guardian-word-sent', WORDCOUNT = 'yt-guardian-word-count';
   function readJson(store, key, fallback) {
-    try { var v = YTG.rawParse(store.getItem(key)); return v && typeof v === 'object' ? v : fallback; } catch (e) { return fallback; }
+    try { var v = GT.rawParse(store.getItem(key)); return v && typeof v === 'object' ? v : fallback; } catch (e) { return fallback; }
   }
   // A video counts as sent only once the service has answered (see poolFlush): a report dropped because its switch was
   // off, or one still waiting, is not remembered as done.
@@ -128,7 +128,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./purecrypto.js');
     if (sent.indexOf(video) === -1) sent.push(video);
     store.setItem(WORDSENT, JSON.stringify(sent.slice(-300)));
   }
-  YTG.poolQueueWords = function (store, videos) {
+  GT.poolQueueWords = function (store, videos) {
     var sent = readJson(store, WORDSENT, []);
     if (!Array.isArray(sent)) sent = [];
     var list = outbox(store), added = 0;
@@ -143,41 +143,41 @@ var YTG = typeof YTG === 'object' ? YTG : require('./purecrypto.js');
     return added;
   };
   // Counts only, for the sharing row: videos a word hid (seen), reports the service took (sent), and reports waiting.
-  YTG.poolWordSeen = function (store, n) {
+  GT.poolWordSeen = function (store, n) {
     var c = readJson(store, WORDCOUNT, {});
     c.seen = (Number(c.seen) || 0) + n;
     store.setItem(WORDCOUNT, JSON.stringify(c));
   };
-  YTG.poolWordLine = function (store) {
+  GT.poolWordLine = function (store) {
     var c = readJson(store, WORDCOUNT, {});
     var waiting = outbox(store).filter(function (r) { return r.kind === 'word'; }).length;
     var line = 'seen ' + (Number(c.seen) || 0) + ', sent ' + (Number(c.sent) || 0) + ', waiting ' + waiting;
-    var until = YTG.poolPausedUntil(store, Date.now(), 'word');
+    var until = GT.poolPausedUntil(store, Date.now(), 'word');
     return until ? pausedText(until) : line;
   };
 
   var STATUS = 'yt-guardian-share-status';
-  YTG.poolStatus = function (store, text) {
+  GT.poolStatus = function (store, text) {
     if (text === undefined) return store.getItem(STATUS) || '';
     store.setItem(STATUS, text);
   };
   function clock() { return hhmm(Date.now()); }
   // The block-sharing row's note: its own back-off, never the word queue's.
-  YTG.poolBlockNote = function (store) {
-    var until = YTG.poolPausedUntil(store, Date.now(), 'block');
-    return until ? pausedText(until) : YTG.poolStatus(store);
+  GT.poolBlockNote = function (store) {
+    var until = GT.poolPausedUntil(store, Date.now(), 'block');
+    return until ? pausedText(until) : GT.poolStatus(store);
   };
 
   // Which kinds of report a parent has switched on, as stored.
-  YTG.poolSwitches = function (store) {
-    var d = YTG.loadDevice(store);
+  GT.poolSwitches = function (store) {
+    var d = GT.loadDevice(store);
     return { blocks: d.share === true, words: d.shareWords === true };
   };
-  YTG.poolPending = function (store) { return outbox(store).length; };
+  GT.poolPending = function (store) { return outbox(store).length; };
 
   // env = { store, fetch, url, now?, again?(delayMs) }. Sends what is waiting, block reports and word reports each
   // under their own back-off and pace; a failure keeps the rest for next time.
-  YTG.poolFlush = function (env) {
+  GT.poolFlush = function (env) {
     var list = outbox(env.store);
     // A report whose switch is off is never sent, and is dropped.
     if (env.switches) {
@@ -187,9 +187,9 @@ var YTG = typeof YTG === 'object' ? YTG : require('./purecrypto.js');
     }
     if (!list.length || !env.url) return Promise.resolve('nothing');
     var now = env.now ? env.now() : Date.now();
-    var user = YTG.installId(env.store);
+    var user = GT.installId(env.store);
     var url = env.url.replace(/\/?$/, '/') + 'api/v1/report';
-    var version = typeof YTG_VERSION === 'string' ? YTG_VERSION.trim().slice(0, 16) : undefined;
+    var version = typeof GT_VERSION === 'string' ? GT_VERSION.trim().slice(0, 16) : undefined;
     var post = function (body) {
       return env.fetch(url, { method: 'POST', credentials: 'omit', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
     };
@@ -202,7 +202,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./purecrypto.js');
       var isWord = kind === 'word';
       var items = outbox(env.store).filter(function (r) { return (r.kind === 'word') === isWord; });
       if (!items.length) return Promise.resolve('nothing');
-      if (YTG.poolPausedUntil(env.store, now, kind)) return Promise.resolve('paused');
+      if (GT.poolPausedUntil(env.store, now, kind)) return Promise.resolve('paused');
       var limit = BATCH;
       if (isWord) {
         var pace = wordRoom(env.store, now);
@@ -222,10 +222,10 @@ var YTG = typeof YTG === 'object' ? YTG : require('./purecrypto.js');
           var prev = Number(readJson(env.store, BACKOFF + kind, {}).wait) || 0;
           var wait = retryAfter(res) || Math.min(prev ? prev * 2 : 300000, 3600000);
           env.store.setItem(BACKOFF + kind, JSON.stringify({ until: now + wait, wait: wait }));
-          if (!isWord) YTG.poolStatus(env.store, 'Waiting, service busy (429)');
+          if (!isWord) GT.poolStatus(env.store, 'Waiting, service busy (429)');
           again(wait + 1000);
         } else if (!isWord) {
-          YTG.poolStatus(env.store, 'Waiting, service said ' + (res ? res.status : 'no answer'));
+          GT.poolStatus(env.store, 'Waiting, service said ' + (res ? res.status : 'no answer'));
         }
         return 'kept';
       };
@@ -240,7 +240,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./purecrypto.js');
         if (i >= steps.length) {
           finish();
           if (env.store.removeItem) env.store.removeItem(BACKOFF + kind); else env.store.setItem(BACKOFF + kind, '{}');
-          if (!isWord) YTG.poolStatus(env.store, 'Sent ' + clock());
+          if (!isWord) GT.poolStatus(env.store, 'Sent ' + clock());
           if (isWord) {
             var log = paceLog(env.store, now);
             log.push([now, group.length]);
@@ -277,7 +277,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./purecrypto.js');
         });
       };
       return next(0).catch(function () {
-        if (!isWord) YTG.poolStatus(env.store, 'Waiting, no connection');
+        if (!isWord) GT.poolStatus(env.store, 'Waiting, no connection');
         return 'kept';
       });
     };
@@ -292,4 +292,4 @@ var YTG = typeof YTG === 'object' ? YTG : require('./purecrypto.js');
   };
 })();
 
-if (typeof module === 'object') module.exports = YTG;
+if (typeof module === 'object') module.exports = GT;

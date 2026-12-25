@@ -4,7 +4,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const path = require('node:path');
-const YTG = require('../core/youtube-tv.js');
+const GT = require('../core/youtube-tv.js');
 
 const GOOD = 'UC' + 'g'.repeat(22), BAD = 'UC' + 'b'.repeat(22);
 const go = (id) => ({ menuNavigationItemRenderer: { navigationEndpoint: { browseEndpoint: { browseId: id } } } });
@@ -16,17 +16,17 @@ const shelf = (...items) => ({ contents: { items } });
 test('decide: block, warn, allow, unclassified, parent exception', () => {
   const channels = { [BAD]: { categories: ['horror'], action: 'block' }, [GOOD]: { categories: ['horror'], action: 'warn' } };
   const r = rules({ block: [], categories: ['horror'], channels });
-  assert.equal(YTG.decide(BAD, r), 'block');
-  assert.equal(YTG.decide(GOOD, r), 'warn');
-  assert.equal(YTG.decide('UC' + 'x'.repeat(22), r), 'allow');
-  assert.equal(YTG.decide(BAD, { ...r, allow: [BAD] }), 'allow');
-  assert.equal(YTG.decide(BAD, { ...r, categories: [] }), 'allow');
+  assert.equal(GT.decide(BAD, r), 'block');
+  assert.equal(GT.decide(GOOD, r), 'warn');
+  assert.equal(GT.decide('UC' + 'x'.repeat(22), r), 'allow');
+  assert.equal(GT.decide(BAD, { ...r, allow: [BAD] }), 'allow');
+  assert.equal(GT.decide(BAD, { ...r, categories: [] }), 'allow');
 });
 
 test('approved mode: only allowed channels pass, unknown ID fails closed', () => {
   const r = rules({ mode: 'approved', allow: [GOOD] });
   const res = shelf(lockup(GOOD), lockup(BAD), lockup(null));
-  const stats = YTG.filterResponse(res, r);
+  const stats = GT.filterResponse(res, r);
   assert.equal(res.contents.items.length, 1);
   assert.deepEqual([stats.tiles, stats.removed, stats.noId], [3, 2, 1]);
 });
@@ -34,14 +34,14 @@ test('approved mode: only allowed channels pass, unknown ID fails closed', () =>
 test('blocklist mode removes only blocked tiles and keeps non-content items', () => {
   const button = { tileRenderer: { onSelectCommand: { signalAction: {} } } };
   const res = shelf(lockup(BAD), lockup(GOOD), lockup(null), button);
-  YTG.filterResponse(res, rules());
+  GT.filterResponse(res, rules());
   assert.equal(res.contents.items.length, 3);
 });
 
 test('TV tile renderer', () => {
   const tile = { tileRenderer: { onSelectCommand: { watchEndpoint: { videoId: 'v' } }, menu: [go(BAD)] } };
   const res = shelf(tile, lockup(GOOD));
-  YTG.filterResponse(res, rules());
+  GT.filterResponse(res, rules());
   assert.equal(res.contents.items.length, 1);
 });
 
@@ -50,7 +50,7 @@ test('a blocked name on any line of a tile hides it (history tiles)', () => {
   const tile = (...lines) => ({ tileRenderer: { onSelectCommand: { watchEndpoint: { videoId: 'v' } },
     metadata: { tileMetadataRenderer: { lines } } } });
   const res = shelf(tile(line('Watched 3 days ago'), line('Bad Channel · 1M views')), tile(line('Date'), line('Good One')));
-  YTG.filterResponse(res, rules({ blockNames: ['bad channel'] }));
+  GT.filterResponse(res, rules({ blockNames: ['bad channel'] }));
   assert.equal(res.contents.items.length, 1);
 });
 
@@ -58,8 +58,8 @@ test("a channel page judges its ID-less tiles by the page's channel", () => {
   const page = (id) => ({ responseContext: { serviceTrackingParams: [{ params: [{ key: 'browse_id', value: id }] }] }, ...shelf(lockup(null)) });
   const ok = page(GOOD), no = page(BAD);
   const r = rules({ mode: 'approved', allow: [GOOD] });
-  YTG.filterResponse(ok, r);
-  YTG.filterResponse(no, r);
+  GT.filterResponse(ok, r);
+  GT.filterResponse(no, r);
   assert.equal(ok.contents.items.length, 1);
   assert.equal(no.contents.items.length, 0);
 });
@@ -67,8 +67,8 @@ test("a channel page judges its ID-less tiles by the page's channel", () => {
 test('playback gate removes the streams of a blocked channel only', () => {
   const player = (id) => ({ playabilityStatus: { status: 'OK' }, videoDetails: { channelId: id }, streamingData: {} });
   const bad = player(BAD), good = player(GOOD);
-  YTG.filterResponse(bad, rules());
-  YTG.filterResponse(good, rules());
+  GT.filterResponse(bad, rules());
+  GT.filterResponse(good, rules());
   assert.equal(bad.playabilityStatus.status, 'ERROR');
   assert.equal(bad.streamingData, undefined);
   assert.equal(good.playabilityStatus.status, 'OK');
@@ -86,10 +86,10 @@ test('built hook filters before a later JSON.parse wrapper sees the data', () =>
 });
 
 test('the channel name is read from the watch page owner', () => {
-  const YTG = require('../core/youtube-tv.js');
+  const GT = require('../core/youtube-tv.js');
   const node = { a: [{ videoOwnerRenderer: { title: { simpleText: 'Name' }, navigationEndpoint: { browseEndpoint: { browseId: GOOD } } } }] };
-  assert.deepEqual(YTG.findOwner(node), { id: GOOD, name: 'Name' });
-  assert.equal(YTG.findOwner({ a: 1 }), null);
+  assert.deepEqual(GT.findOwner(node), { id: GOOD, name: 'Name' });
+  assert.equal(GT.findOwner({ a: 1 }), null);
 });
 
 test('mixes, playlists and Shorts marked by type are tiles too; warn is hidden', () => {
@@ -98,11 +98,11 @@ test('mixes, playlists and Shorts marked by type are tiles too; warn is hidden',
   const playlist = tile({ browseEndpoint: { browseId: 'VLPLx' } });
   const wrapped = tile({ commandExecutorCommand: { commands: [{ watchEndpoint: { videoId: 'x' } }] } });
   const approved = shelf(mix, playlist, wrapped);
-  YTG.filterResponse(approved, rules({ mode: 'approved', allow: [GOOD] }));
+  GT.filterResponse(approved, rules({ mode: 'approved', allow: [GOOD] }));
   assert.equal(approved.contents.items.length, 0);
 
   const warned = shelf(lockup(GOOD));
-  YTG.filterResponse(warned, rules({ categories: ['horror'], channels: { [GOOD]: { categories: ['horror'], action: 'warn' } } }));
+  GT.filterResponse(warned, rules({ categories: ['horror'], channels: { [GOOD]: { categories: ['horror'], action: 'warn' } } }));
   assert.equal(warned.contents.items.length, 0);
 });
 
@@ -158,15 +158,15 @@ test('a grant ends on a profile change: filtered again, grant dropped, one reloa
 });
 
 test('menu and player entries are added once, and only our command opens the panel', () => {
-  const YTGmenu = require('../clients/tizen/menu.js');
+  const GTmenu = require('../clients/tizen/menu.js');
   const response = { contents: { items: [lockup(GOOD)] }, transportControls: { transportControlsRenderer: {} } };
-  YTGmenu.addEntries(response);
-  YTGmenu.addEntries(response);
+  GTmenu.addEntries(response);
+  GTmenu.addEntries(response);
   const items = response.contents.items[0].lockupViewModel.rendererContext.commandContext.onLongPress.innertubeCommand.showMenuCommand.menu.menuRenderer.items;
   assert.deepEqual([items.length, response.transportControls.transportControlsRenderer.promotedActions.length], [3, 1]);
   const seen = [], opened = [];
   const holder = { a: { instance: { resolveCommand: (c) => { seen.push(c); return 'passed'; } } } };
-  YTGmenu.handleCommands(holder, (t) => opened.push(t));
+  GTmenu.handleCommands(holder, (t) => opened.push(t));
   holder.a.instance.resolveCommand(items[1].menuNavigationItemRenderer.navigationEndpoint);
   assert.equal(opened[0].id, GOOD);
   assert.equal(items[2].menuNavigationItemRenderer.text.runs[0].text, 'Block a word');
@@ -176,10 +176,10 @@ test('menu and player entries are added once, and only our command opens the pan
 });
 
 test('owner: the channel ID is found even when the name links to a panel', () => {
-  const YTG2 = require('../core/youtube-tv.js');
+  const GT2 = require('../core/youtube-tv.js');
   const owner = { videoOwnerRenderer: { title: { simpleText: 'N' }, navigationEndpoint: { showEngagementPanelEndpoint: {} },
     subscribeButton: { subscribeButtonRenderer: { channelId: GOOD } } } };
-  assert.deepEqual(YTG2.findOwner(owner), { id: GOOD, name: 'N' });
+  assert.deepEqual(GT2.findOwner(owner), { id: GOOD, name: 'N' });
 });
 
 test('tiles without an ID are judged by channel name; a name cannot allow a known ID', () => {
@@ -214,16 +214,16 @@ test('a channel blocked by name: its ID is learned from the watch page and it re
 });
 
 test('playback without a channel ID: a name never allows it', () => {
-  const YTG2 = require('../core/youtube-tv.js');
+  const GT2 = require('../core/youtube-tv.js');
   const player = () => ({ videoDetails: { author: 'Good One' }, playabilityStatus: { status: 'OK' } });
   const r = { mode: 'approved', allow: [], block: [], allowNames: ['good one'], blockNames: [] };
-  assert.equal(YTG2.filterResponse(player(), r).playbackBlocked, true);
+  assert.equal(GT2.filterResponse(player(), r).playbackBlocked, true);
 });
 
 test('a channel ID under a channel-ish key is found even without a go-to-channel link', () => {
   const id = 'UC' + 'q'.repeat(22);
-  assert.equal(YTG.findChannelId({ a: { b: { channelId: id } } }), id);
-  assert.equal(YTG.findChannelId({ a: { browseId: 'FEwhat_to_watch', title: id } }), null);
+  assert.equal(GT.findChannelId({ a: { b: { channelId: id } } }), id);
+  assert.equal(GT.findChannelId({ a: { browseId: 'FEwhat_to_watch', title: id } }), null);
 });
 
 const VID = 'abcDEF_-123', OTHER = 'zzzDEF_-123';
@@ -236,7 +236,7 @@ const videoTiles = () => shelf(
   { tileRenderer: { contentId: OTHER, onSelectCommand: { watchEndpoint: { videoId: OTHER } } } });
 
 test('listed videos lose their tiles, unless their category is off or the channel is allowed', () => {
-  const left = (r, page = videoTiles()) => { YTG.filterResponse(page, r); return page.contents.items.length; };
+  const left = (r, page = videoTiles()) => { GT.filterResponse(page, r); return page.contents.items.length; };
   assert.equal(left(listed()), 1);
   assert.equal(left(listed({ categories: [] })), 4);
   assert.equal(left(listed({ videos: undefined })), 4);
@@ -247,9 +247,9 @@ test('listed videos lose their tiles, unless their category is off or the channe
 test('a listed video is refused playback, unless its channel is allowed', () => {
   const player = (videoId) => ({ playabilityStatus: { status: 'OK' }, videoDetails: { videoId, channelId: GOOD }, streamingData: {} });
   const bad = player(VID), other = player(OTHER), allowed = player(VID);
-  YTG.filterResponse(bad, listed());
-  YTG.filterResponse(other, listed());
-  YTG.filterResponse(allowed, listed({ allow: [GOOD] }));
+  GT.filterResponse(bad, listed());
+  GT.filterResponse(other, listed());
+  GT.filterResponse(allowed, listed({ allow: [GOOD] }));
   assert.equal(bad.playabilityStatus.status, 'ERROR');
   assert.equal(bad.streamingData, undefined);
   assert.equal(other.playabilityStatus.status, 'OK');
@@ -257,10 +257,10 @@ test('a listed video is refused playback, unless its channel is allowed', () => 
 });
 
 test('the hold-OK entry carries the video ID, and none for a mix', () => {
-  const YTGmenu = require('../clients/tizen/menu.js');
+  const GTmenu = require('../clients/tizen/menu.js');
   const tile = (contentId) => ({ lockupViewModel: { ...lockup(GOOD).lockupViewModel, contentId } });
   const response = shelf(tile(VID), tile('RD' + VID));
-  YTGmenu.addEntries(response);
+  GTmenu.addEntries(response);
   const ids = response.contents.items.map((i) => i.lockupViewModel.rendererContext.commandContext.onLongPress
     .innertubeCommand.showMenuCommand.menu.menuRenderer.items[1].menuNavigationItemRenderer.navigationEndpoint.guardianCommand.video);
   assert.deepEqual(ids, [VID, null]);
@@ -277,7 +277,7 @@ test('when a name-blocked channel\'s ID is learned, the channel is shared with i
     localStorage: { getItem: (k) => data[k] ?? null, setItem: (k, v) => { data[k] = v; } },
     fetch: (url, init) => { if (init.body) sent.push(JSON.parse(init.body)); return new Promise(() => {}); } };
   const context = vm.createContext({ window, console });
-  vm.runInContext("var YTG_POOL = 'https://pool.test';\n" + src, context);
+  vm.runInContext("var GT_POOL = 'https://pool.test';\n" + src, context);
   const watch = { contents: { singleColumnWatchNextResults: { videoOwnerRenderer: { title: { simpleText: 'Bad One' },
     navigationEndpoint: { browseEndpoint: { browseId: BAD } } } } } };
   vm.runInContext('JSON.parse(' + JSON.stringify(JSON.stringify(watch)) + ')', context);
@@ -300,7 +300,7 @@ test('a tile hidden by a child\'s own blocked word is reported (video ID only) w
       setTimeout: (f) => { timers.push(f); return timers.length; },
       fetch: (url, init) => { if (!init || !init.body) return new Promise(() => {}); sent.push([url, JSON.parse(init.body)]); return Promise.resolve({ ok: true, status: 200 }); } };
     const context = vm.createContext({ window, console });
-    vm.runInContext("var YTG_POOL = 'https://pool.test'; var YTG_VERSION = '0.22.3';\n" + src, context);
+    vm.runInContext("var GT_POOL = 'https://pool.test'; var GT_VERSION = '0.22.3';\n" + src, context);
     const page = { items: [{ tileRenderer: { onSelectCommand: { watchEndpoint: { videoId: 'abcdefghijk' } },
       metadata: { tileMetadataRenderer: { title: { simpleText: 'Never say Die' }, lines: [] } } } }] };
     const out = vm.runInContext('JSON.parse(' + JSON.stringify(JSON.stringify(page)) + ')', context);
@@ -318,12 +318,12 @@ test('a tile hidden by a child\'s own blocked word is reported (video ID only) w
   assert.deepEqual([body.video, body.vote, body.kind, body.category, body.client], ['abcdefghijk', 1, 'word', '', 'guardiantube']);
   assert.match(body.user, /^[0-9a-f]{32}$/);
   assert.equal(on.data['yt-guardian-outbox'], '[]');
-  const line = vm.runInContext("YTG.poolWordLine(window.localStorage)", on.context);
+  const line = vm.runInContext("GT.poolWordLine(window.localStorage)", on.context);
   assert.equal(line, 'seen 1, sent 1, waiting 0');
   const off = run(false);
   assert.equal(off.timers.length, 0, 'sharing off: nothing queued');
   assert.equal(off.data['yt-guardian-outbox'], undefined);
-  assert.equal(vm.runInContext("YTG.poolWordLine(window.localStorage)", off.context), 'seen 1, sent 0, waiting 0', 'hits are still counted');
+  assert.equal(vm.runInContext("GT.poolWordLine(window.localStorage)", off.context), 'seen 1, sent 0, waiting 0', 'hits are still counted');
 });
 
 // ---- Filter edge cases ----
@@ -343,15 +343,15 @@ test('a player response is judged wherever it sits: wrapped, in an array, nested
   };
   for (const [name, wrap] of Object.entries(shapes)) {
     const bad = player(BAD), good = player(GOOD);
-    const stats = YTG.filterResponse(wrap(bad), rules());
+    const stats = GT.filterResponse(wrap(bad), rules());
     assert.ok(refused(bad), name + ': blocked channel refused');
     assert.ok(stats.playbackBlocked, name);
-    YTG.filterResponse(wrap(good), rules());
+    GT.filterResponse(wrap(good), rules());
     assert.ok(!refused(good), name + ': other channel plays');
   }
   const bare = player(BAD);
   delete bare.playabilityStatus;
-  YTG.filterResponse({ playerResponse: bare }, rules());
+  GT.filterResponse({ playerResponse: bare }, rules());
   assert.ok(!bare.streamingData, 'no playabilityStatus: still refused');
 });
 
@@ -360,28 +360,28 @@ test('every channel ID in a tile is judged, and generic tile kinds are filtered'
     { text: 'Good', navigationEndpoint: { browseEndpoint: { browseId: GOOD } } },
     { text: 'Bad', navigationEndpoint: { browseEndpoint: { browseId: BAD } } }] } } };
   const page = { contents: { items: [two, grid('y'.repeat(11), GOOD)] } };
-  const stats = YTG.filterResponse(page, rules());
+  const stats = GT.filterResponse(page, rules());
   assert.equal(page.contents.items.length, 1);
   assert.equal(stats.removed, 1);
   for (const kind of ['compactVideoRenderer', 'videoRenderer', 'reelItemRenderer', 'playlistVideoRenderer', 'endScreenVideoRenderer']) {
     const p = { contents: { items: [{ [kind]: grid('z'.repeat(11), BAD).gridVideoRenderer }] } };
-    YTG.filterResponse(p, rules());
+    GT.filterResponse(p, rules());
     assert.equal(p.contents.items.length, 0, kind);
   }
   const held = { contents: { autoplay: grid('q'.repeat(11), BAD), keep: { buttonRenderer: { text: 'Home' } } } };
-  YTG.filterResponse(held, rules());
+  GT.filterResponse(held, rules());
   assert.ok(!held.contents.autoplay.gridVideoRenderer && held.contents.keep.buttonRenderer, 'a tile held as a property goes; a button stays');
 });
 
 test('a name block also catches the name dressed up: case, spacing, unseen characters, look-alike letters', () => {
   const r = rules({ block: [], blockNames: ['bad one'] });
   for (const name of ['Bad One', 'BAD  ONE', 'Bad​One'.replace('​', '​ ') , 'Bаd One', 'Bad One ✓', 'Ｂａｄ Ｏｎｅ']) {
-    assert.equal(YTG.decide(null, r, name), 'block', JSON.stringify(name));
+    assert.equal(GT.decide(null, r, name), 'block', JSON.stringify(name));
   }
-  assert.notEqual(YTG.decide(null, r, 'Bad Ones United'), 'block');
+  assert.notEqual(GT.decide(null, r, 'Bad Ones United'), 'block');
   // An approval by name stays exact: a look-alike never earns the exception.
   const a = rules({ mode: 'approved', block: [], allowNames: ['good one'] });
-  assert.notEqual(YTG.decide(null, a, 'Gооd One'), 'allow');
+  assert.notEqual(GT.decide(null, a, 'Gооd One'), 'allow');
 });
 
 test('fail closed: a tile that cannot be judged is removed and counted; the rest of the page survives', () => {
@@ -389,14 +389,14 @@ test('fail closed: a tile that cannot be judged is removed and counted; the rest
   Object.defineProperty(odd.gridVideoRenderer, 'title', { enumerable: true, get() { throw new Error('boom'); } });
   const page = { contents: { items: [odd, grid('y'.repeat(11), GOOD), grid('n'.repeat(11), BAD)] } };
   let stats;
-  assert.doesNotThrow(() => { stats = YTG.filterResponse(page, rules()); });
+  assert.doesNotThrow(() => { stats = GT.filterResponse(page, rules()); });
   assert.equal(page.contents.items.length, 1, 'only the good tile is left');
   assert.ok(stats.faults >= 1);
   // Not arrays where arrays are expected, and a very deep page.
-  assert.doesNotThrow(() => YTG.filterResponse({ contents: { items: 'nope' }, runs: 7, x: [null, 3, 'a'] }, rules()));
+  assert.doesNotThrow(() => GT.filterResponse({ contents: { items: 'nope' }, runs: 7, x: [null, 3, 'a'] }, rules()));
   let deep = grid('n'.repeat(11), BAD), top = deep;
   for (let i = 0; i < 20000; i++) top = { content: top };
-  assert.doesNotThrow(() => YTG.filterResponse({ contents: { items: [top] } }, rules()));
+  assert.doesNotThrow(() => GT.filterResponse({ contents: { items: [top] } }, rules()));
 });
 
 test('fail closed: when the whole walk fails, tiles are dropped, players refused, navigation kept; not while paused', () => {
@@ -408,7 +408,7 @@ test('fail closed: when the whole walk fails, tiles are dropped, players refused
   };
   const page = make();
   let stats;
-  assert.doesNotThrow(() => { stats = YTG.filterResponse(page, rules()); });
+  assert.doesNotThrow(() => { stats = GT.filterResponse(page, rules()); });
   if (stats.failed) {
     assert.equal(page.contents.items.length, 0, 'no tile is passed on unchecked');
     assert.ok(refused(page.playerResponse));
@@ -417,18 +417,18 @@ test('fail closed: when the whole walk fails, tiles are dropped, players refused
   assert.ok(stats.faults >= 1);
   // dropTiles by itself (what the hook calls if the filter ever throws)
   const p2 = { nav: { buttonRenderer: { text: 'Home' } }, contents: { items: [grid('y'.repeat(11), GOOD)] }, playerResponse: player(GOOD) };
-  YTG.dropTiles(p2, { removed: 0 });
+  GT.dropTiles(p2, { removed: 0 });
   assert.equal(p2.contents.items.length, 0);
   assert.ok(refused(p2.playerResponse) && p2.nav.buttonRenderer);
-  assert.equal(p2.playerResponse.playabilityStatus.reason, YTG.COULD_NOT_CHECK);
+  assert.equal(p2.playerResponse.playabilityStatus.reason, GT.COULD_NOT_CHECK);
   const paused = make();
-  YTG.filterResponse(paused, { paused: true });
+  GT.filterResponse(paused, { paused: true });
   assert.equal(paused.contents.items.length, 2, 'a pause drops nothing');
 });
 
 test('a tile kind the app has not seen before is noted for the diagnostics', () => {
-  YTG.filterResponse({ contents: { items: [{ brandNewShinyRenderer: { videoId: 'k'.repeat(11), title: { simpleText: 't' } } }] } }, rules());
-  assert.ok(Array.isArray(YTG.unknownKinds) || typeof YTG.unknownKinds === 'object');
+  GT.filterResponse({ contents: { items: [{ brandNewShinyRenderer: { videoId: 'k'.repeat(11), title: { simpleText: 't' } } }] } }, rules());
+  assert.ok(Array.isArray(GT.unknownKinds) || typeof GT.unknownKinds === 'object');
 });
 
 // ---- Security edge cases ----
@@ -437,13 +437,13 @@ test('a tile kind never seen before is judged like the others; one that cannot b
   const byChannel = (id) => odd({ title: { simpleText: 'A video' }, shortBylineText: { runs: [{ text: 'X', navigationEndpoint: { browseEndpoint: { browseId: id } } }] } });
   const page = { nav: [{ buttonRenderer: { text: 'Home' } }], contents: { items: [byChannel(BAD), byChannel(GOOD), odd({ title: { simpleText: 'gore galore' } }),
     odd({ thumbnail: { thumbnails: [{ url: 'x' }] } }), { someButtonRenderer: { videoId: 'k'.repeat(11) } }] } };
-  const stats = YTG.filterResponse(page, rules({ words: ['gore'] }));
+  const stats = GT.filterResponse(page, rules({ words: ['gore'] }));
   assert.equal(page.contents.items.length, 2, 'the good channel\'s tile and the plain button stay');
   assert.ok(page.contents.items[0].brandNewShelfItemViewModel.shortBylineText && page.contents.items[1].someButtonRenderer);
   assert.equal(page.nav.length, 1);
   assert.ok(stats.faults >= 1, 'the one that could not be read is counted');
-  assert.ok(YTG.unknownKinds.brandNewShelfItemViewModel >= 1);
+  assert.ok(GT.unknownKinds.brandNewShelfItemViewModel >= 1);
   const paused = { contents: { items: [odd({ thumbnail: {} })] } };
-  YTG.filterResponse(paused, { paused: true });
+  GT.filterResponse(paused, { paused: true });
   assert.equal(paused.contents.items.length, 1);
 });

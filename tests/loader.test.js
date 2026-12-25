@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { createHash } = require('node:crypto');
-const YTG = require('../clients/tizen/loader.js');
+const GT = require('../clients/tizen/loader.js');
 
 const ID = 'UC' + 'a'.repeat(22);
 const store = (init = {}) => ({ data: { ...init }, getItem(k) { return this.data[k] ?? null; }, setItem(k, v) { this.data[k] = v; } });
@@ -15,40 +15,40 @@ const env = (s, files) => ({ store: s, now: 2e12, parse: JSON.parse,
 test('first download is verified, cleaned and cached; next check is hours later', async () => {
   const s = store();
   const e = env(s, { 'manifest.json': manifest(), 'rules-v1.json': list });
-  assert.equal(await YTG.updateList('https://x/data', e), 'updated');
-  const rules = YTG.loadRules(s, null);
+  assert.equal(await GT.updateList('https://x/data', e), 'updated');
+  const rules = GT.loadRules(s, null);
   assert.deepEqual(Object.keys(rules.channels), [ID]);
-  assert.equal(YTG.decide(ID, rules), 'block');
-  assert.equal(await YTG.updateList('https://x/data', e), 'not-due');
-  assert.equal(await YTG.updateList('https://x/data', { ...e, now: 3e12 }), 'current');
+  assert.equal(GT.decide(ID, rules), 'block');
+  assert.equal(await GT.updateList('https://x/data', e), 'not-due');
+  assert.equal(await GT.updateList('https://x/data', { ...e, now: 3e12 }), 'current');
 });
 
 test('a bad checksum, bad JSON or no network keeps the cached list', async () => {
   const old = JSON.stringify({ schema: 1, version: 'v1', channels: {} });
   for (const files of [{ 'manifest.json': manifest({ sha256: '00' }), 'rules-v1.json': list }, { 'manifest.json': '{nope' }, {}]) {
     const s = store({ 'yt-guardian-list': old });
-    assert.equal(await YTG.updateList('https://x/data', env(s, files)), 'failed');
+    assert.equal(await GT.updateList('https://x/data', env(s, files)), 'failed');
     assert.equal(s.data['yt-guardian-list'], old);
   }
 });
 
 test('settings: device beats built-in, corrupt storage falls back, built-in list URL must be https', () => {
   const built = { mode: 'approved', allow: [ID, 'nonsense'], listUrl: 'http://insecure' };
-  const a = YTG.loadRules(store(), built);
+  const a = GT.loadRules(store(), built);
   assert.deepEqual([a.mode, a.allow, a.listUrl], ['approved', [ID], null]);
-  assert.equal(YTG.loadRules(store({ 'yt-guardian-settings': '{"mode":"blocklist"}' }), built).mode, 'blocklist');
-  assert.equal(YTG.loadRules(store({ 'yt-guardian-settings': '{bad' }), built).mode, 'approved');
+  assert.equal(GT.loadRules(store({ 'yt-guardian-settings': '{"mode":"blocklist"}' }), built).mode, 'blocklist');
+  assert.equal(GT.loadRules(store({ 'yt-guardian-settings': '{bad' }), built).mode, 'approved');
 });
 
 test('the built-in SHA-256 matches Node, across block boundaries and non-ASCII', () => {
   for (const text of ['', 'abc', 'é🦖'.repeat(20), 'x'.repeat(55), 'x'.repeat(56), 'x'.repeat(64), list]) {
-    assert.equal(YTG.sha256(text), createHash('sha256').update(text).digest('hex'), `length ${text.length}`);
+    assert.equal(GT.sha256(text), createHash('sha256').update(text).digest('hex'), `length ${text.length}`);
   }
 });
 
 test('a bad built-in PIN does not hide the one chosen on the TV', () => {
   const store = { getItem: (k) => (k === 'yt-guardian-settings' ? '{"pin":"2222"}' : null) };
-  assert.equal(YTG.loadSettings(store, { pin: '123' }).pin, '2222');
+  assert.equal(GT.loadSettings(store, { pin: '123' }).pin, '2222');
 });
 
 const VID = 'abcDEF_-123';
@@ -59,28 +59,28 @@ test('the videos in a list are kept only when well formed; counts and age are re
     ['x'.repeat(11)]: { categories: 'violence_horror' } } });
   const s = store();
   const e = env(s, { 'manifest.json': manifest({ sha256: createHash('sha256').update(body).digest('hex') }), 'rules-v1.json': body });
-  assert.equal(await YTG.updateList('https://x/data', e), 'updated');
-  assert.deepEqual(YTG.loadRules(s, null).videos, { [VID]: { action: 'block', categories: ['violence_horror'] } });
-  assert.deepEqual(YTG.listInfo(s), { version: 'v2', channels: 0, videos: 1, checked: 2e12 });
+  assert.equal(await GT.updateList('https://x/data', e), 'updated');
+  assert.deepEqual(GT.loadRules(s, null).videos, { [VID]: { action: 'block', categories: ['violence_horror'] } });
+  assert.deepEqual(GT.listInfo(s), { version: 'v2', channels: 0, videos: 1, checked: 2e12 });
 });
 
 test('a list cached without videos still works, and is fetched again even at the same version', async () => {
   const old = JSON.stringify({ schema: 1, version: 'v2', channels: { [ID]: { categories: ['violence_horror'], action: 'block' } } });
   const s = store({ 'yt-guardian-list': old });
-  const rules = YTG.loadRules(s, null);
+  const rules = GT.loadRules(s, null);
   assert.deepEqual(rules.videos, {});
-  assert.equal(YTG.decide(ID, rules), 'block');
-  assert.equal(await YTG.updateList('https://x/data', env(s, { 'manifest.json': manifest(), 'rules-v1.json': list })), 'updated');
-  assert.equal(await YTG.updateList('https://x/data', { ...env(s, { 'manifest.json': manifest() }), now: 3e12 }), 'current');
+  assert.equal(GT.decide(ID, rules), 'block');
+  assert.equal(await GT.updateList('https://x/data', env(s, { 'manifest.json': manifest(), 'rules-v1.json': list })), 'updated');
+  assert.equal(await GT.updateList('https://x/data', { ...env(s, { 'manifest.json': manifest() }), now: 3e12 }), 'current');
 });
 
 test('checked on demand at start, otherwise after a quarter of an hour', async () => {
   const s = store();
   const e = env(s, { 'manifest.json': manifest(), 'rules-v1.json': list });
-  await YTG.updateList('https://x/data', e);
-  assert.equal(await YTG.updateList('https://x/data', { ...e, force: true }), 'current');
-  assert.equal(await YTG.updateList('https://x/data', { ...e, now: e.now + 10 * 60e3 }), 'not-due');
-  assert.equal(await YTG.updateList('https://x/data', { ...e, now: e.now + 14 * 60e3 }), 'current');
+  await GT.updateList('https://x/data', e);
+  assert.equal(await GT.updateList('https://x/data', { ...e, force: true }), 'current');
+  assert.equal(await GT.updateList('https://x/data', { ...e, now: e.now + 10 * 60e3 }), 'not-due');
+  assert.equal(await GT.updateList('https://x/data', { ...e, now: e.now + 14 * 60e3 }), 'current');
 });
 
 // ---- Storage, cache and list handling ----
@@ -97,24 +97,24 @@ const HOUR = 3600e3;
 
 test('a shared list that shrank to under half is held back for 24 hours, then accepted', async () => {
   const s = mem();
-  const at = (now, files, force = true) => YTG.updateList('https://x/', { ...env(s, files), now, force });
+  const at = (now, files, force = true) => GT.updateList('https://x/', { ...env(s, files), now, force });
   assert.equal(await at(2e12, served(big(10, 'v1'), 'v1')), 'updated');
   const small = served(big(4, 'v2'), 'v2');
   assert.equal(await at(2e12 + HOUR, small), 'held');
-  assert.equal(YTG.listInfo(s).channels, 10, 'the list in use stays');
-  assert.equal(YTG.listState(s, 2e12 + 2 * HOUR).held, 2e12 + 25 * HOUR);
+  assert.equal(GT.listInfo(s).channels, 10, 'the list in use stays');
+  assert.equal(GT.listState(s, 2e12 + 2 * HOUR).held, 2e12 + 25 * HOUR);
   assert.equal(await at(2e12 + 23 * HOUR, small), 'held');
   assert.equal(await at(2e12 + 26 * HOUR, small), 'updated');
-  assert.equal(YTG.listInfo(s).channels, 4);
-  assert.equal(YTG.listState(s, 2e12 + 27 * HOUR).held, 0);
+  assert.equal(GT.listInfo(s).channels, 4);
+  assert.equal(GT.listState(s, 2e12 + 27 * HOUR).held, 0);
   // A modest change is taken at once, and a list that grows back clears the hold.
   assert.equal(await at(2e12 + 30 * HOUR, served(big(3, 'v3'), 'v3')), 'updated');
   const t = mem();
-  const at2 = (now, files) => YTG.updateList('https://x/', { ...env(t, files), now, force: true });
+  const at2 = (now, files) => GT.updateList('https://x/', { ...env(t, files), now, force: true });
   await at2(2e12, served(big(10, 'v1'), 'v1'));
   assert.equal(await at2(2e12 + HOUR, served(big(2, 'v2'), 'v2')), 'held');
   assert.equal(await at2(2e12 + 2 * HOUR, served(big(9, 'v3'), 'v3')), 'updated');
-  assert.equal(YTG.listState(t, 2e12 + 3 * HOUR).held, 0);
+  assert.equal(GT.listState(t, 2e12 + 3 * HOUR).held, 0);
 });
 
 test('a list too big to store is not downloaded again every few minutes', async () => {
@@ -123,7 +123,7 @@ test('a list too big to store is not downloaded again every few minutes', async 
   s.setItem = function (k, v) { if (k === 'yt-guardian-list' && String(v).length > 400) throw new Error('QuotaExceededError'); set.call(this, k, v); };
   let downloads = 0;
   const files = served(big(50, 'v9'), 'v9');
-  const at = (now) => YTG.updateList('https://x/', { store: s, now, parse: JSON.parse, force: true,
+  const at = (now) => GT.updateList('https://x/', { store: s, now, parse: JSON.parse, force: true,
     fetch: async (url) => { const name = url.split('?')[0].split('/').pop(); if (name !== 'manifest.json') downloads++;
       return { ok: true, status: 200, text: async () => files[name] }; } });
   assert.equal(await at(2e12), 'too-big');
@@ -131,7 +131,7 @@ test('a list too big to store is not downloaded again every few minutes', async 
   assert.equal(await at(2e12 + 5 * 60e3), 'too-big');
   assert.equal(await at(2e12 + 30 * 60e3), 'too-big');
   assert.equal(downloads, 1, 'no second download inside the first hour');
-  assert.equal(YTG.listState(s, 2e12 + 60e3).tooBig, 2e12 + HOUR);
+  assert.equal(GT.listState(s, 2e12 + 60e3).tooBig, 2e12 + HOUR);
   assert.equal(await at(2e12 + HOUR + 1), 'too-big');
   assert.equal(downloads, 2);
   assert.equal(await at(2e12 + 3 * HOUR), 'too-big');
@@ -143,34 +143,34 @@ test('a clock set back ends the pause, the unlocked menus and a grown-up grant, 
   const now = 2e12;
   const s = mem({ 'yt-guardian-settings': JSON.stringify({ pausedUntil: now + HOUR, words: ['gore'] }) });
   const session = mem({ 'yt-guardian-unlocked': '{"who":"x","until":9e12}', 'yt-guardian-grownup': '{"key":"k","until":9e12}' });
-  assert.equal(YTG.clockGuard(s, session, now), false);
-  assert.equal(YTG.loadRules(s, null, now).paused, true);
-  assert.equal(YTG.clockGuard(s, session, now + 60e3), false, 'time moving on is fine');
-  assert.equal(YTG.clockGuard(s, session, now - 2 * 60e3), false, 'a couple of minutes back is a clock correction');
+  assert.equal(GT.clockGuard(s, session, now), false);
+  assert.equal(GT.loadRules(s, null, now).paused, true);
+  assert.equal(GT.clockGuard(s, session, now + 60e3), false, 'time moving on is fine');
+  assert.equal(GT.clockGuard(s, session, now - 2 * 60e3), false, 'a couple of minutes back is a clock correction');
   s.setItem('yt-guardian-locked-until', String(now + 50 * HOUR));
-  assert.equal(YTG.clockGuard(s, session, now - 3 * HOUR), true);
-  assert.ok(!YTG.loadRules(s, null, now - 3 * HOUR).paused, 'the pause is over');
-  assert.equal(YTG.loadDevice(s).pausedUntil, undefined);
-  assert.deepEqual(YTG.loadDevice(s).words, ['gore'], 'nothing else is touched');
+  assert.equal(GT.clockGuard(s, session, now - 3 * HOUR), true);
+  assert.ok(!GT.loadRules(s, null, now - 3 * HOUR).paused, 'the pause is over');
+  assert.equal(GT.loadDevice(s).pausedUntil, undefined);
+  assert.deepEqual(GT.loadDevice(s).words, ['gore'], 'nothing else is touched');
   assert.equal(session.getItem('yt-guardian-unlocked'), null);
   assert.equal(session.getItem('yt-guardian-grownup'), null);
   assert.equal(Number(s.getItem('yt-guardian-locked-until')), now - 3 * HOUR + HOUR);
-  assert.equal(YTG.clockGuard(s, session, now - 3 * HOUR + 1000), false, 'the new time is then the truth: the app never sticks');
+  assert.equal(GT.clockGuard(s, session, now - 3 * HOUR + 1000), false, 'the new time is then the truth: the app never sticks');
   // A pause stored with longer to run than a pause lasts is not a pause.
   const far = mem({ 'yt-guardian-settings': JSON.stringify({ pausedUntil: now + 5 * HOUR }) });
-  assert.ok(!YTG.loadRules(far, null, now).paused);
+  assert.ok(!GT.loadRules(far, null, now).paused);
 });
 
 test('cleared storage: strictest rules for everyone until a PIN is set, and the app says it is a new or reset install', () => {
-  const empty = YTG.loadSettings(mem(), null);
+  const empty = GT.loadSettings(mem(), null);
   assert.equal(empty.fresh, true);
   assert.equal(empty.hasPin, false);
-  for (const w of YTG.STARTER_WORDS.young) assert.ok(empty.words.includes(w), w);
-  const set = YTG.loadSettings(mem({ 'yt-guardian-settings': JSON.stringify({ pin: '2580' }) }), null);
+  for (const w of GT.STARTER_WORDS.young) assert.ok(empty.words.includes(w), w);
+  const set = GT.loadSettings(mem({ 'yt-guardian-settings': JSON.stringify({ pin: '2580' }) }), null);
   assert.equal(set.fresh, false);
   // A build with the family's PIN inside it, on a TV whose own storage has gone.
-  assert.equal(YTG.loadSettings(mem(), { pin: '2580', block: [ID] }).fresh, true);
-  assert.equal(YTG.loadSettings(mem({ 'yt-guardian-settings': JSON.stringify({ guide: true }) }), { pin: '2580' }).fresh, false);
+  assert.equal(GT.loadSettings(mem(), { pin: '2580', block: [ID] }).fresh, true);
+  assert.equal(GT.loadSettings(mem({ 'yt-guardian-settings': JSON.stringify({ guide: true }) }), { pin: '2580' }).fresh, false);
 });
 
 test('an existing plain PIN still works; a hashed one is preferred; a bad record is ignored', () => {
@@ -178,7 +178,7 @@ test('an existing plain PIN still works; a hashed one is preferred; a bad record
   const rec = pure.pinRecord('2580', '00112233445566778899aabbccddeeff');
   assert.ok(pure.pinCheck(rec, '2580') && !pure.pinCheck(rec, '2581') && !pure.pinCheck(rec, ''));
   assert.equal(rec.hash, require('node:crypto').pbkdf2Sync('guardiantube-pin:2580', Buffer.from(rec.salt, 'hex'), rec.rounds, 32, 'sha256').toString('hex'));
-  const of = (device, base) => YTG.loadSettings(mem({ 'yt-guardian-settings': JSON.stringify(device) }), base);
+  const of = (device, base) => GT.loadSettings(mem({ 'yt-guardian-settings': JSON.stringify(device) }), base);
   assert.equal(of({ pin: '1379' }, null).pin, '1379');
   assert.equal(of({ pin: '1379' }, null).hasPin, true);
   assert.deepEqual(of({ pinHash: rec, pin: '1379' }, null).pinHash, rec);
@@ -190,25 +190,25 @@ test('an existing plain PIN still works; a hashed one is preferred; a bad record
 
 test('filter faults are counted with the date they began, shown once, and cleared by the parent', () => {
   const s = mem();
-  assert.equal(YTG.faults(s).n, 0);
-  YTG.faultsAdd(s, 2, 1000);
-  YTG.faultsAdd(s, 3, 5000);
-  assert.deepEqual(YTG.faults(s), { n: 5, since: 1000, last: 5000, told: false });
-  YTG.faultsTold(s);
-  assert.equal(YTG.faults(s).told, true);
-  YTG.faultsClear(s);
-  assert.equal(YTG.faults(s).n, 0);
+  assert.equal(GT.faults(s).n, 0);
+  GT.faultsAdd(s, 2, 1000);
+  GT.faultsAdd(s, 3, 5000);
+  assert.deepEqual(GT.faults(s), { n: 5, since: 1000, last: 5000, told: false });
+  GT.faultsTold(s);
+  assert.equal(GT.faults(s).told, true);
+  GT.faultsClear(s);
+  assert.equal(GT.faults(s).n, 0);
 });
 
 // ---- Refresh and fallback behaviour ----
 const idOf = (type, id) => JSON.stringify({ identityType: type, effectiveObfuscatedGaiaId: id });
-const KEYS = { kid: YTG.sha256('kid-1'), teen: YTG.sha256('teen-1'), adult: YTG.sha256('adult-1') };
+const KEYS = { kid: GT.sha256('kid-1'), teen: GT.sha256('teen-1'), adult: GT.sha256('adult-1') };
 const ALLCATS = ['low_quality_synthetic', 'adult_themes', 'violence_horror', 'adult_humour_language', 'dangerous_behaviour'];
 const family2 = (extra) => ({ pin: '2597', switchPin: true, categories: [], shorts: true, ageBand: 'teen',
   profiles: { [KEYS.kid]: { categories: ALLCATS, shorts: false, ageBand: 'young' },
     [KEYS.teen]: { categories: ['adult_themes'], shorts: true, ageBand: 'teen', words: [] } }, ...extra });
-const as = (s, type, id) => { s.setItem(YTG.identityKey, idOf(type, id)); return YTG.profileSwitch(s, null); };
-const shortsNow = (s) => YTG.loadSettings(s, null).shorts;
+const as = (s, type, id) => { s.setItem(GT.identityKey, idOf(type, id)); return GT.profileSwitch(s, null); };
+const shortsNow = (s) => GT.loadSettings(s, null).shorts;
 
 test('PIN to switch to a looser profile: looser is held, equal or stricter never is, and it survives a restart', () => {
   const s = mem({ 'yt-guardian-settings': JSON.stringify(family2()) });
@@ -217,8 +217,8 @@ test('PIN to switch to a looser profile: looser is held, equal or stricter never
   const held = as(s, 'CORE_ID', 'adult-1');
   assert.equal(held.key, KEYS.kid, 'child to adult: the child\'s rules stay');
   assert.equal(shortsNow(s), false);
-  assert.deepEqual(YTG.loadSettings(s, null).categories.slice().sort(), ALLCATS.slice().sort());
-  assert.equal(YTG.loadSettings(s, null).heldAs.key, KEYS.kid);
+  assert.deepEqual(GT.loadSettings(s, null).categories.slice().sort(), ALLCATS.slice().sort());
+  assert.equal(GT.loadSettings(s, null).heldAs.key, KEYS.kid);
   // "Restart": everything is read again from storage, and asking twice changes nothing (no loop).
   const before = s.getItem('yt-guardian-switch');
   assert.equal(as(s, 'CORE_ID', 'adult-1').key, KEYS.kid);
@@ -228,21 +228,21 @@ test('PIN to switch to a looser profile: looser is held, equal or stricter never
   assert.equal(shortsNow(s), false);
   // Back to the child: its own rules, nothing held.
   assert.equal(as(s, 'UNICORN_CHILD', 'kid-1'), null);
-  assert.equal(YTG.loadSettings(s, null).heldAs, null);
+  assert.equal(GT.loadSettings(s, null).heldAs, null);
   // The PIN at the settings door gives the profile its own rules, until the profile changes again.
   as(s, 'CORE_ID', 'adult-1');
-  assert.equal(YTG.switchLift(s, null), true);
+  assert.equal(GT.switchLift(s, null), true);
   assert.equal(shortsNow(s), true);
   assert.equal(as(s, 'CORE_ID', 'adult-1'), null);
-  assert.equal(YTG.switchLift(s, null), false, 'nothing held: nothing to lift');
+  assert.equal(GT.switchLift(s, null), false, 'nothing held: nothing to lift');
   // Adult to child is stricter: never asks. Teen to adult here is looser only in the teen's one category.
   assert.equal(as(s, 'UNICORN_CHILD', 'kid-1'), null);
   assert.equal(shortsNow(s), false);
-  assert.equal(YTG.looser({ categories: ['a'], words: ['x'], shorts: false }, { categories: ['a'], words: ['x'], shorts: false }), false);
-  assert.equal(YTG.looser({ categories: ['a', 'b'], words: ['x', 'y'], shorts: false }, { categories: ['a'], words: ['x'], shorts: true }), false);
-  assert.equal(YTG.looser({ categories: [], words: ['x'], shorts: false }, { categories: ['a'], words: ['x'], shorts: false }), true);
-  assert.equal(YTG.looser({ categories: ['a'], words: [], shorts: false }, { categories: ['a'], words: ['x'], shorts: false }), true);
-  assert.equal(YTG.looser({ categories: ['a'], words: ['x'], shorts: true }, { categories: ['a'], words: ['x'], shorts: false }), true);
+  assert.equal(GT.looser({ categories: ['a'], words: ['x'], shorts: false }, { categories: ['a'], words: ['x'], shorts: false }), false);
+  assert.equal(GT.looser({ categories: ['a', 'b'], words: ['x', 'y'], shorts: false }, { categories: ['a'], words: ['x'], shorts: true }), false);
+  assert.equal(GT.looser({ categories: [], words: ['x'], shorts: false }, { categories: ['a'], words: ['x'], shorts: false }), true);
+  assert.equal(GT.looser({ categories: ['a'], words: [], shorts: false }, { categories: ['a'], words: ['x'], shorts: false }), true);
+  assert.equal(GT.looser({ categories: ['a'], words: ['x'], shorts: true }, { categories: ['a'], words: ['x'], shorts: false }), true);
 });
 
 test('the profile guard never traps a TV: no PIN or switched off behaves as before; damage or a fault keeps the stricter rules', () => {
@@ -265,21 +265,21 @@ test('the profile guard never traps a TV: no PIN or switched off behaves as befo
   // Damaged record: the strictest of everything until the PIN is given.
   for (const bad of ['{', '[]', '"x"', '{"actual":{"type":"A"},"as":5}', 'null']) {
     const d = mem({ 'yt-guardian-settings': JSON.stringify(family2()), 'yt-guardian-switch': bad });
-    d.setItem(YTG.identityKey, idOf('CORE_ID', 'adult-1'));
-    assert.doesNotThrow(() => YTG.profileSwitch(d, null), bad);
-    const got = YTG.loadSettings(d, null);
+    d.setItem(GT.identityKey, idOf('CORE_ID', 'adult-1'));
+    assert.doesNotThrow(() => GT.profileSwitch(d, null), bad);
+    const got = GT.loadSettings(d, null);
     if (bad !== 'null') {
       assert.equal(got.shorts, false, bad);
       assert.deepEqual(got.categories.slice().sort(), ALLCATS.slice().sort(), bad);
-      assert.equal(YTG.switchLift(d, null), true);
+      assert.equal(GT.switchLift(d, null), true);
       assert.equal(shortsNow(d), true, 'the PIN puts it right');
     }
   }
   // Signed out between two profiles: not a profile change, and already the strictest.
   const u = mem({ 'yt-guardian-settings': JSON.stringify(family2()) });
   as(u, 'UNICORN_CHILD', 'kid-1');
-  u.removeItem(YTG.identityKey);
-  assert.equal(YTG.profileSwitch(u, null), null);
+  u.removeItem(GT.identityKey);
+  assert.equal(GT.profileSwitch(u, null), null);
   assert.equal(as(u, 'CORE_ID', 'adult-1').key, KEYS.kid, 'the child\'s rules are still the ones to beat');
 });
 
@@ -287,25 +287,25 @@ test('a pause ends when the profile changes, and can be shorter than two hours',
   const now = Date.now();
   const s = mem({ 'yt-guardian-settings': JSON.stringify(family2()) });
   as(s, 'CORE_ID', 'adult-1');
-  const d = YTG.loadDevice(s);
+  const d = GT.loadDevice(s);
   d.pausedUntil = now + 15 * 60e3;
-  YTG.saveDevice(s, d);
-  assert.equal(YTG.loadRules(s, null, now).paused, true);
+  GT.saveDevice(s, d);
+  assert.equal(GT.loadRules(s, null, now).paused, true);
   as(s, 'CORE_ID', 'adult-1');
-  assert.equal(YTG.loadRules(s, null, now).paused, true, 'the same profile: the pause goes on');
+  assert.equal(GT.loadRules(s, null, now).paused, true, 'the same profile: the pause goes on');
   as(s, 'UNICORN_CHILD', 'kid-1');
-  assert.equal(YTG.loadDevice(s).pausedUntil, undefined);
-  assert.ok(!YTG.loadRules(s, null, now).paused);
-  assert.ok(!YTG.loadRules(mem({ 'yt-guardian-settings': JSON.stringify({ pausedUntil: now + 15 * 60e3 }) }), null, now + 16 * 60e3).paused, 'and when its time is up');
+  assert.equal(GT.loadDevice(s).pausedUntil, undefined);
+  assert.ok(!GT.loadRules(s, null, now).paused);
+  assert.ok(!GT.loadRules(mem({ 'yt-guardian-settings': JSON.stringify({ pausedUntil: now + 15 * 60e3 }) }), null, now + 16 * 60e3).paused, 'and when its time is up');
 });
 
 test('a shared list cut in half again and again is measured against the most it held in seven days', async () => {
   const s = mem();
-  const at = (now, n, v) => YTG.updateList('https://x/', { ...env(s, served(big(n, v), v)), now, force: true });
+  const at = (now, n, v) => GT.updateList('https://x/', { ...env(s, served(big(n, v), v)), now, force: true });
   assert.equal(await at(2e12, 1000, 'v1'), 'updated');
   assert.equal(await at(2e12 + HOUR, 500, 'v2'), 'updated', 'exactly half is allowed');
   assert.equal(await at(2e12 + 2 * HOUR, 250, 'v3'), 'held', 'but not half of that straight after');
-  assert.equal(YTG.listInfo(s).channels, 500);
+  assert.equal(GT.listInfo(s).channels, 500);
   assert.equal(await at(2e12 + 3 * HOUR, 499, 'v4'), 'held', 'anything under half of the week\'s most waits');
   assert.equal(await at(2e12 + 4 * HOUR, 251, 'v5'), 'held');
   assert.equal(JSON.parse(s.getItem('yt-guardian-list-high')).n, 1000);
@@ -314,7 +314,7 @@ test('a shared list cut in half again and again is measured against the most it 
   assert.equal(await at(2e12 + 31 * HOUR, 62, 'v7'), 'held');
   // After seven quiet days the old count no longer matters.
   const t = mem();
-  const at2 = (now, n, v) => YTG.updateList('https://x/', { ...env(t, served(big(n, v), v)), now, force: true });
+  const at2 = (now, n, v) => GT.updateList('https://x/', { ...env(t, served(big(n, v), v)), now, force: true });
   await at2(2e12, 1000, 'v1'); await at2(2e12 + HOUR, 500, 'v2');
   assert.equal(await at2(2e12 + 8 * 24 * HOUR, 250, 'v3'), 'updated');
 });
@@ -324,26 +324,26 @@ test('stored settings that cannot be used give the strictest rules, never none',
   const broken = ['{', '[]', '"text"', '7', 'null', '{"profiles":"x","block":7,"words":{"a":1},"categories":"all"}',
     '{"profiles":{"k":null},"tags":3,"blockNames":[{}]}', '{"block":[null,5,{}],"allow":"x","pinHash":"q"}'];
   for (const key of ['yt-guardian-settings', 'yt-guardian-list', 'yt-guardian-switch', 'yt-guardian-list-hold', 'yt-guardian-faults',
-    'yt-guardian-clock', YTG.identityKey]) {
+    'yt-guardian-clock', GT.identityKey]) {
     for (const text of broken) {
       const s = mem({ [key]: text });
       let got;
-      assert.doesNotThrow(() => { got = YTG.loadRulesSafe(s, { block: [BAD] }); }, key + ' ' + text);
-      assert.equal(YTG.decide(BAD, got.rules), 'block', key + ' ' + text);
+      assert.doesNotThrow(() => { got = GT.loadRulesSafe(s, { block: [BAD] }); }, key + ' ' + text);
+      assert.equal(GT.decide(BAD, got.rules), 'block', key + ' ' + text);
       assert.ok(Array.isArray(got.rules.words) && Array.isArray(got.rules.categories) && !got.rules.paused, key + ' ' + text);
-      assert.doesNotThrow(() => YTG.clockGuard(s, mem(), 2e12));
-      assert.doesNotThrow(() => YTG.faults(s));
-      assert.doesNotThrow(() => YTG.listState(s, 2e12));
+      assert.doesNotThrow(() => GT.clockGuard(s, mem(), 2e12));
+      assert.doesNotThrow(() => GT.faults(s));
+      assert.doesNotThrow(() => GT.listState(s, 2e12));
     }
   }
   // When loading really fails, the fallback is the strictest there is.
   const thrower = { getItem() { throw new Error('storage gone'); }, setItem() {} };
-  const got = YTG.loadRulesSafe(thrower, { block: [BAD], words: ['zebra'] });
+  const got = GT.loadRulesSafe(thrower, { block: [BAD], words: ['zebra'] });
   assert.equal(got.failed, true);
   assert.equal(got.rules.strict, true);
   assert.equal(got.rules.categories.length, ALLCATS.length);
   assert.ok(got.rules.words.includes('porn') && got.rules.words.includes('zebra'));
-  assert.equal(YTG.decide(BAD, got.rules), 'block');
+  assert.equal(GT.decide(BAD, got.rules), 'block');
 });
 
 // hook.js itself, with a stand-in window.
@@ -354,7 +354,7 @@ function hooked(stored, brokenStore, session) {
   if (brokenStore) brokenStore(local);
   const window = { localStorage: local, sessionStorage: mem(session), location: { hash: '#/', reload() { window.reloads++; } }, reloads: 0,
     setTimeout() {}, setInterval() {}, document: { addEventListener() {}, visibilityState: 'visible' } };
-  const ctx = vm.createContext({ window, YTG: core, console: { error() {}, log() {} } });
+  const ctx = vm.createContext({ window, GT: core, console: { error() {}, log() {} } });
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../clients/tizen/hook.js'), 'utf8'), ctx);
   return { window, parse: (text) => vm.runInContext('JSON.parse', ctx)(text) };
 }
@@ -377,27 +377,27 @@ test('the hook still filters when stored settings are damaged, and counts it for
   const rude = JSON.stringify({ contents: { items: [{ gridVideoRenderer: { videoId: 'v'.repeat(11), title: { simpleText: 'p0rn' } } }] } });
   assert.equal(gone.parse(rude).contents.items.length, 0);
   // The rules cannot be built at all: the strictest built-in rules, and a counted error for the parent.
-  const real = YTG.loadRules;
-  YTG.loadRules = () => { throw new Error('broken'); };
+  const real = GT.loadRules;
+  GT.loadRules = () => { throw new Error('broken'); };
   let h;
-  try { h = hooked({}); } finally { YTG.loadRules = real; }
+  try { h = hooked({}); } finally { GT.loadRules = real; }
   assert.equal(h.window.guardianTube.rules.strict, true);
-  assert.ok(YTG.faults(h.window.localStorage).n >= 1, 'shown as Filter errors');
+  assert.ok(GT.faults(h.window.localStorage).n >= 1, 'shown as Filter errors');
   assert.equal(h.parse(rude).contents.items.length, 0);
 });
 
 test('the hook keeps a looser profile on the stricter rules across a switch, without restarting in a loop', () => {
   const stored = { 'yt-guardian-settings': JSON.stringify(family2({ words: [], profiles: { [KEYS.kid]: { categories: ALLCATS, shorts: false, ageBand: 'young', words: ['zebra'] } } })),
-    [YTG.identityKey]: idOf('UNICORN_CHILD', 'kid-1') };
+    [GT.identityKey]: idOf('UNICORN_CHILD', 'kid-1') };
   const h = hooked(stored);
   h.window.sessionStorage.setItem('yt-guardian-unlocked', '1');
   const zebra = JSON.stringify({ contents: { items: [{ gridVideoRenderer: { videoId: 'v'.repeat(11), title: { simpleText: 'Zebra time' } } }] } });
   assert.equal(h.parse(zebra).contents.items.length, 0);
-  h.window.localStorage.setItem(YTG.identityKey, idOf('CORE_ID', 'adult-1'));
+  h.window.localStorage.setItem(GT.identityKey, idOf('CORE_ID', 'adult-1'));
   for (let i = 0; i < 5; i++) assert.equal(h.parse(zebra).contents.items.length, 0, 'the adult profile is still on the child\'s rules');
   assert.equal(h.window.reloads, 0, 'the rules did not change, so nothing restarts');
   assert.equal(h.window.sessionStorage.getItem('yt-guardian-unlocked'), null, 'and the menus are locked again');
-  assert.equal(YTG.switchLift(h.window.localStorage, null, h.window.sessionStorage), true);
+  assert.equal(GT.switchLift(h.window.localStorage, null, h.window.sessionStorage), true);
   // The restart the PIN causes is the same sitting (sessionStorage is kept): not asked again, no loop.
   const again = hooked(h.window.localStorage.data, null, h.window.sessionStorage.data);
   for (let i = 0; i < 3; i++) again.parse(zebra);
@@ -412,11 +412,11 @@ test('the hook keeps a looser profile on the stricter rules across a switch, wit
 // ---- Refresh and fallback behaviour, continued ----
 test('a held profile keeps its own rules and gains the earlier profile\'s: never looser than either, in any field', () => {
   const A = 'UC' + 'a'.repeat(22), B = 'UC' + 'b'.repeat(22), C = 'UC' + 'c'.repeat(22), D = 'UC' + 'd'.repeat(22);
-  const older = YTG.sha256('teen-1'), younger = YTG.sha256('kid-1');
+  const older = GT.sha256('teen-1'), younger = GT.sha256('kid-1');
   const dev = { pin: '2597', switchPin: true, categories: [], shorts: true, ageBand: 'teen', block: [D], words: ['base'], profiles: {
     [older]: { categories: ['adult_themes'], shorts: true, ageBand: 'teen', words: ['olderword'], block: [A], blockNames: ['older only'], allow: [D] },
     [younger]: { categories: ['violence_horror', 'adult_themes'], shorts: false, ageBand: 'young', words: ['sexy', 'youngword'], block: [B], blockNames: ['younger only'], allow: [D] } } };
-  const own = (type, id) => { const s = mem({ 'yt-guardian-settings': JSON.stringify(dev) }); s.setItem(YTG.identityKey, idOf(type, id)); return YTG.loadSettings(s, { block: [C] }); };
+  const own = (type, id) => { const s = mem({ 'yt-guardian-settings': JSON.stringify(dev) }); s.setItem(GT.identityKey, idOf(type, id)); return GT.loadSettings(s, { block: [C] }); };
   const covers = (got, want, why) => {
     for (const k of ['categories', 'words', 'block', 'blockNames']) for (const x of want[k]) assert.ok(got[k].includes(x), why + ': ' + k + ' ' + x);
     if (want.shorts === false) assert.equal(got.shorts, false, why + ': shorts');
@@ -428,24 +428,24 @@ test('a held profile keeps its own rules and gains the earlier profile\'s: never
   const ownOlder = own('UNICORN_CHILD', 'teen-1'), ownYounger = own('UNICORN_CHILD', 'kid-1');
   for (const [first, second, mineOwn, theirs] of [['teen-1', 'kid-1', ownYounger, ownOlder], ['kid-1', 'teen-1', ownOlder, ownYounger]]) {
     const s = mem({ 'yt-guardian-settings': JSON.stringify(dev) });
-    s.setItem(YTG.identityKey, idOf('UNICORN_CHILD', first)); YTG.profileSwitch(s, { block: [C] });
-    s.setItem(YTG.identityKey, idOf('UNICORN_CHILD', second));
-    const held = YTG.profileSwitch(s, { block: [C] });
+    s.setItem(GT.identityKey, idOf('UNICORN_CHILD', first)); GT.profileSwitch(s, { block: [C] });
+    s.setItem(GT.identityKey, idOf('UNICORN_CHILD', second));
+    const held = GT.profileSwitch(s, { block: [C] });
     assert.ok(held, first + ' then ' + second + ': each lacks something the other has, so it is held');
-    const got = YTG.loadSettings(s, { block: [C] });
+    const got = GT.loadSettings(s, { block: [C] });
     covers(got, mineOwn, second + ' keeps its own');
     covers(got, theirs, second + ' gains ' + first + '\'s');
     assert.ok(got.block.includes(C));
-    assert.equal(YTG.switchLift(s, { block: [C] }), true);
-    assert.deepEqual(YTG.loadSettings(s, { block: [C] }), mineOwn, 'the PIN gives back exactly its own rules');
+    assert.equal(GT.switchLift(s, { block: [C] }), true);
+    assert.deepEqual(GT.loadSettings(s, { block: [C] }), mineOwn, 'the PIN gives back exactly its own rules');
   }
   // The younger child held on the older one's rules still has Shorts hidden, 'sexy' blocked and its own channel block.
   const s = mem({ 'yt-guardian-settings': JSON.stringify(dev) });
-  s.setItem(YTG.identityKey, idOf('UNICORN_CHILD', 'teen-1')); YTG.profileSwitch(s, null);
-  s.setItem(YTG.identityKey, idOf('UNICORN_CHILD', 'kid-1')); YTG.profileSwitch(s, null);
-  const got = YTG.loadSettings(s, null);
+  s.setItem(GT.identityKey, idOf('UNICORN_CHILD', 'teen-1')); GT.profileSwitch(s, null);
+  s.setItem(GT.identityKey, idOf('UNICORN_CHILD', 'kid-1')); GT.profileSwitch(s, null);
+  const got = GT.loadSettings(s, null);
   assert.ok(got.shorts === false && got.words.includes('sexy') && got.block.includes(B) && got.block.includes(A) && got.ageBand === 'young');
-  assert.equal(YTG.decide(B, YTG.loadRules(s, null)), 'block');
+  assert.equal(GT.decide(B, GT.loadRules(s, null)), 'block');
 });
 
 test('the profile guard is off until a parent turns it on, and the built-in value and the TV\'s own agree with the row', () => {
@@ -453,9 +453,9 @@ test('the profile guard is off until a parent turns it on, and the built-in valu
   delete plain.switchPin;
   const run = (device, built) => {
     const s = mem({ 'yt-guardian-settings': JSON.stringify(device) });
-    s.setItem(YTG.identityKey, idOf('UNICORN_CHILD', 'kid-1')); YTG.profileSwitch(s, built);
-    s.setItem(YTG.identityKey, idOf('CORE_ID', 'adult-1'));
-    return [!!YTG.profileSwitch(s, built), YTG.loadSettings(s, built).switchPin === true];
+    s.setItem(GT.identityKey, idOf('UNICORN_CHILD', 'kid-1')); GT.profileSwitch(s, built);
+    s.setItem(GT.identityKey, idOf('CORE_ID', 'adult-1'));
+    return [!!GT.profileSwitch(s, built), GT.loadSettings(s, built).switchPin === true];
   };
   assert.deepEqual(run(plain, null), [false, false], 'off by default');
   assert.deepEqual(run(plain, { switchPin: true }), [true, true], 'built in');
@@ -466,7 +466,7 @@ test('the profile guard is off until a parent turns it on, and the built-in valu
 
 test('a TV updated from a build with no high-water record still measures against the list it has', async () => {
   const s = mem();
-  const at = (now, n, v) => YTG.updateList('https://x/', { ...env(s, served(big(n, v), v)), now, force: true });
+  const at = (now, n, v) => GT.updateList('https://x/', { ...env(s, served(big(n, v), v)), now, force: true });
   assert.equal(await at(2e12, 1000, 'v1'), 'updated');
   s.removeItem('yt-guardian-list-high');
   assert.equal(await at(2e12 + HOUR, 501, 'v2'), 'updated');
@@ -481,10 +481,10 @@ test('the hook: strict rules from one failed read are retried; names are not sav
   const ticks = [];
   const window = { localStorage: local, sessionStorage: mem(), location: { hash: '#/', reload() {} }, setTimeout() {},
     setInterval(fn, ms) { if (ms === 1000) ticks.push(fn); }, document: { addEventListener() {}, visibilityState: 'visible' } };
-  const ctx = vm.createContext({ window, YTG: core, console: { error() {}, log() {} } });
-  const real = YTG.loadRules;
-  YTG.loadRules = () => { throw new Error('once'); };
-  try { vm.runInContext(fs.readFileSync(path.join(__dirname, '../clients/tizen/hook.js'), 'utf8'), ctx); } finally { YTG.loadRules = real; }
+  const ctx = vm.createContext({ window, GT: core, console: { error() {}, log() {} } });
+  const real = GT.loadRules;
+  GT.loadRules = () => { throw new Error('once'); };
+  try { vm.runInContext(fs.readFileSync(path.join(__dirname, '../clients/tizen/hook.js'), 'utf8'), ctx); } finally { GT.loadRules = real; }
   assert.equal(window.guardianTube.rules.strict, true);
   assert.equal(ticks.length, 1);
   for (let i = 0; i < 30; i++) ticks[0]();
@@ -492,136 +492,136 @@ test('the hook: strict rules from one failed read are retried; names are not sav
   // Names learnt while the stored settings cannot be read.
   const text = '{"pin":"2597","block":["UC' + 'b'.repeat(22) + '"]';
   const h = hooked({ 'yt-guardian-settings': text });
-  const learn = YTG.learnNames;
+  const learn = GT.learnNames;
   let asked = 0;
-  YTG.learnNames = () => { asked++; return { autoNames: { x: 'Sam' } }; };
-  YTG.accountItems = [{ name: 'Sam' }];
-  try { h.parse('{"a":1}'); } finally { YTG.learnNames = learn; YTG.accountItems = []; }
+  GT.learnNames = () => { asked++; return { autoNames: { x: 'Sam' } }; };
+  GT.accountItems = [{ name: 'Sam' }];
+  try { h.parse('{"a":1}'); } finally { GT.learnNames = learn; GT.accountItems = []; }
   assert.equal(h.window.localStorage.getItem('yt-guardian-settings'), text, 'left exactly as it was');
   assert.equal(asked, 0);
   const ok = hooked({ 'yt-guardian-settings': '{"pin":"2597"}' });
-  YTG.learnNames = () => ({ pin: '2597', autoNames: { x: 'Sam' } });
-  YTG.accountItems = [{ name: 'Sam' }];
-  try { ok.parse('{"a":1}'); } finally { YTG.learnNames = learn; YTG.accountItems = []; }
+  GT.learnNames = () => ({ pin: '2597', autoNames: { x: 'Sam' } });
+  GT.accountItems = [{ name: 'Sam' }];
+  try { ok.parse('{"a":1}'); } finally { GT.learnNames = learn; GT.accountItems = []; }
   assert.match(ok.window.localStorage.getItem('yt-guardian-settings'), /Sam/, 'readable settings still learn names');
 });
 
 // ---- Pool and word-list loading ----
 test('the guard at app start: a looser profile reopened by YouTube is held on the strictest child\'s rules, once per start', () => {
-  const start = (s, session) => YTG.profileStart(s, session, null);
-  const s = mem({ 'yt-guardian-settings': JSON.stringify(family2()), [YTG.identityKey]: idOf('CORE_ID', 'adult-1'),
+  const start = (s, session) => GT.profileStart(s, session, null);
+  const s = mem({ 'yt-guardian-settings': JSON.stringify(family2()), [GT.identityKey]: idOf('CORE_ID', 'adult-1'),
     'yt-guardian-switch': JSON.stringify({ actual: { type: 'CORE_ID', key: KEYS.adult }, as: { type: 'CORE_ID', key: KEYS.adult } }) });
   let session = mem();
   assert.equal(shortsNow(s), true, 'accepted the evening before');
   assert.equal(start(s, session).key, KEYS.kid, 'the strictest stored child, not the teen');
   assert.equal(shortsNow(s), false);
-  assert.equal(YTG.switchLift(s, null, session), true);
+  assert.equal(GT.switchLift(s, null, session), true);
   assert.equal(shortsNow(s), true);
   assert.equal(start(s, session), null, 'the restart after the PIN is the same sitting: not asked again');
   assert.equal(start(s, session), null);
   assert.equal(start(s, mem()).key, KEYS.kid, 'the next app start asks once more');
   // The strictest child itself, and a guard that is off, are never held; nor a TV with no PIN or no session storage.
-  s.setItem(YTG.identityKey, idOf('UNICORN_CHILD', 'kid-1'));
+  s.setItem(GT.identityKey, idOf('UNICORN_CHILD', 'kid-1'));
   assert.equal(start(s, mem()), null);
-  const off = mem({ 'yt-guardian-settings': JSON.stringify(family2({ switchPin: false })), [YTG.identityKey]: idOf('CORE_ID', 'adult-1') });
+  const off = mem({ 'yt-guardian-settings': JSON.stringify(family2({ switchPin: false })), [GT.identityKey]: idOf('CORE_ID', 'adult-1') });
   assert.equal(start(off, mem()), null);
   assert.equal(shortsNow(off), true);
   const noPin = family2(); delete noPin.pin;
-  assert.equal(start(mem({ 'yt-guardian-settings': JSON.stringify(noPin), [YTG.identityKey]: idOf('CORE_ID', 'adult-1') }), mem()), null);
-  const t = mem({ 'yt-guardian-settings': JSON.stringify(family2()), [YTG.identityKey]: idOf('CORE_ID', 'adult-1') });
+  assert.equal(start(mem({ 'yt-guardian-settings': JSON.stringify(noPin), [GT.identityKey]: idOf('CORE_ID', 'adult-1') }), mem()), null);
+  const t = mem({ 'yt-guardian-settings': JSON.stringify(family2()), [GT.identityKey]: idOf('CORE_ID', 'adult-1') });
   // A profile with an age preset of its own is not held at start (a change of profile still is).
-  const teenFirst = mem({ 'yt-guardian-settings': JSON.stringify(family2()), [YTG.identityKey]: idOf('UNICORN_CHILD', 'teen-1') });
+  const teenFirst = mem({ 'yt-guardian-settings': JSON.stringify(family2()), [GT.identityKey]: idOf('UNICORN_CHILD', 'teen-1') });
   assert.equal(start(teenFirst, mem()), null);
   assert.equal(shortsNow(teenFirst), true);
-  teenFirst.setItem(YTG.identityKey, idOf('UNICORN_CHILD', 'kid-1')); YTG.profileSwitch(teenFirst, null);
-  teenFirst.setItem(YTG.identityKey, idOf('UNICORN_CHILD', 'teen-1'));
-  assert.equal(YTG.profileSwitch(teenFirst, null).key, KEYS.kid);
+  teenFirst.setItem(GT.identityKey, idOf('UNICORN_CHILD', 'kid-1')); GT.profileSwitch(teenFirst, null);
+  teenFirst.setItem(GT.identityKey, idOf('UNICORN_CHILD', 'teen-1'));
+  assert.equal(GT.profileSwitch(teenFirst, null).key, KEYS.kid);
   // A child with no preset of its own is on the Default: held at start like an adult.
-  const plainKid = mem({ 'yt-guardian-settings': JSON.stringify(family2()), [YTG.identityKey]: idOf('UNICORN_CHILD', 'other-1') });
+  const plainKid = mem({ 'yt-guardian-settings': JSON.stringify(family2()), [GT.identityKey]: idOf('UNICORN_CHILD', 'other-1') });
   assert.equal(start(plainKid, mem()).key, KEYS.kid);
 });
 
 test('a TV that does not keep sessionStorage over a page restart: one-shot marks carry the PIN and the pause, once', () => {
   const NOW = 2e12, none = () => ({ getItem() { return null; }, setItem() {}, removeItem() {} });
-  const t = mem({ 'yt-guardian-settings': JSON.stringify(family2()), [YTG.identityKey]: idOf('CORE_ID', 'adult-1') });
-  assert.equal(YTG.profileStart(t, none(), null, NOW).key, KEYS.kid);
-  assert.equal(YTG.switchLift(t, null, none()), true);
-  YTG.markRestart(t, none(), NOW + 60e3);
+  const t = mem({ 'yt-guardian-settings': JSON.stringify(family2()), [GT.identityKey]: idOf('CORE_ID', 'adult-1') });
+  assert.equal(GT.profileStart(t, none(), null, NOW).key, KEYS.kid);
+  assert.equal(GT.switchLift(t, null, none()), true);
+  GT.markRestart(t, none(), NOW + 60e3);
   assert.ok(t.getItem('yt-guardian-lift-once'));
-  assert.equal(YTG.profileStart(t, none(), null, NOW + 61e3), null, 'the restart after the PIN is not held');
+  assert.equal(GT.profileStart(t, none(), null, NOW + 61e3), null, 'the restart after the PIN is not held');
   assert.equal(t.getItem('yt-guardian-lift-once'), null, 'used once');
-  YTG.markRestart(t, none(), NOW + 10 * 60e3);
-  assert.equal(YTG.profileStart(t, none(), null, NOW + 10 * 60e3 + 1000), null, 'nor a later restart from the menus in the same sitting');
-  YTG.liftedNow = null;
-  assert.equal(YTG.profileStart(t, none(), null, NOW + 11 * 60e3).key, KEYS.kid, 'no mark: a fresh start is held again');
+  GT.markRestart(t, none(), NOW + 10 * 60e3);
+  assert.equal(GT.profileStart(t, none(), null, NOW + 10 * 60e3 + 1000), null, 'nor a later restart from the menus in the same sitting');
+  GT.liftedNow = null;
+  assert.equal(GT.profileStart(t, none(), null, NOW + 11 * 60e3).key, KEYS.kid, 'no mark: a fresh start is held again');
   // An old mark, or one for another profile, is not accepted, and is still removed.
-  YTG.switchLift(t, null, none());
-  YTG.markRestart(t, none(), NOW);
-  assert.equal(YTG.profileStart(t, none(), null, NOW + 3 * 60e3).key, KEYS.kid, 'older than two minutes');
+  GT.switchLift(t, null, none());
+  GT.markRestart(t, none(), NOW);
+  assert.equal(GT.profileStart(t, none(), null, NOW + 3 * 60e3).key, KEYS.kid, 'older than two minutes');
   assert.equal(t.getItem('yt-guardian-lift-once'), null);
   t.setItem('yt-guardian-lift-once', JSON.stringify({ key: KEYS.teen, at: NOW }));
-  assert.equal(YTG.profileStart(t, none(), null, NOW + 1000).key, KEYS.kid);
+  assert.equal(GT.profileStart(t, none(), null, NOW + 1000).key, KEYS.kid);
   for (const bad of ['{', '5', 'null', JSON.stringify({ key: KEYS.adult, at: NOW + 9e9 })]) {
     t.setItem('yt-guardian-lift-once', bad);
-    assert.equal(YTG.profileStart(t, none(), null, NOW + 1000).key, KEYS.kid, bad);
+    assert.equal(GT.profileStart(t, none(), null, NOW + 1000).key, KEYS.kid, bad);
   }
   // The pause.
   const dev = { pin: '2597', pausedUntil: NOW + 15 * 60e3 };
   const p = mem({ 'yt-guardian-settings': JSON.stringify(dev) });
-  YTG.pauseKept = true; // set by the menu when the pause was chosen
-  YTG.markRestart(p, none(), NOW);
-  assert.equal(YTG.pauseAtStart(p, none(), NOW + 2000), false, 'the restart that applies the pause does not end it');
-  assert.ok(YTG.loadDevice(p).pausedUntil);
+  GT.pauseKept = true; // set by the menu when the pause was chosen
+  GT.markRestart(p, none(), NOW);
+  assert.equal(GT.pauseAtStart(p, none(), NOW + 2000), false, 'the restart that applies the pause does not end it');
+  assert.ok(GT.loadDevice(p).pausedUntil);
   assert.equal(p.getItem('yt-guardian-pause-once'), null);
-  assert.equal(YTG.pauseAtStart(p, none(), NOW + 4000), true, 'the next start, with no mark, ends it');
-  assert.equal(YTG.loadDevice(p).pausedUntil, undefined);
-  YTG.pauseKept = false; YTG.liftedNow = null;
+  assert.equal(GT.pauseAtStart(p, none(), NOW + 4000), true, 'the next start, with no mark, ends it');
+  assert.equal(GT.loadDevice(p).pausedUntil, undefined);
+  GT.pauseKept = false; GT.liftedNow = null;
 });
 
 test('looser also means a channel block missing or an exception more', () => {
-  const X = 'UC' + 'x'.repeat(22), kid = YTG.sha256('kid-1');
+  const X = 'UC' + 'x'.repeat(22), kid = GT.sha256('kid-1');
   const dev = { pin: '2597', switchPin: true, ageBand: 'young', profiles: { [kid]: { block: [X], blockNames: ['loud cats'] } } };
   const s = mem({ 'yt-guardian-settings': JSON.stringify(dev) });
   assert.equal(as(s, 'UNICORN_CHILD', 'kid-1'), null);
-  assert.equal(YTG.decide(X, YTG.loadRules(s, null, 1)), 'block');
+  assert.equal(GT.decide(X, GT.loadRules(s, null, 1)), 'block');
   assert.equal(as(s, 'CORE_ID', 'adult-1').key, kid, 'the adult profile lacks the child\'s own block: held');
-  assert.equal(YTG.decide(X, YTG.loadRules(s, null, 1)), 'block');
-  assert.ok(YTG.loadSettings(s, null).blockNames.includes('loud cats'));
+  assert.equal(GT.decide(X, GT.loadRules(s, null, 1)), 'block');
+  assert.ok(GT.loadSettings(s, null).blockNames.includes('loud cats'));
   const base = { categories: [], words: [], block: [X], blockNames: [], allow: [], allowNames: [], shorts: false };
-  assert.equal(YTG.looser(base, base), false);
-  assert.equal(YTG.looser({ ...base, block: [] }, base), true);
-  assert.equal(YTG.looser(base, { ...base, blockNames: ['n'] }), true);
-  assert.equal(YTG.looser({ ...base, allow: ['UCa'] }, base), true);
-  assert.equal(YTG.looser({ ...base, allowNames: ['n'] }, base), true);
-  assert.equal(YTG.looser(base, { ...base, block: [], allow: ['UCa'] }), false, 'more blocks and fewer exceptions is stricter');
+  assert.equal(GT.looser(base, base), false);
+  assert.equal(GT.looser({ ...base, block: [] }, base), true);
+  assert.equal(GT.looser(base, { ...base, blockNames: ['n'] }), true);
+  assert.equal(GT.looser({ ...base, allow: ['UCa'] }, base), true);
+  assert.equal(GT.looser({ ...base, allowNames: ['n'] }, base), true);
+  assert.equal(GT.looser(base, { ...base, block: [], allow: ['UCa'] }), false, 'more blocks and fewer exceptions is stricter');
 });
 
 test('the hook sets Shorts after the start check, so a profile held at start has Shorts hidden', () => {
-  const stored = { 'yt-guardian-settings': JSON.stringify(family2()), [YTG.identityKey]: idOf('CORE_ID', 'adult-1'),
+  const stored = { 'yt-guardian-settings': JSON.stringify(family2()), [GT.identityKey]: idOf('CORE_ID', 'adult-1'),
     'ytaf-configuration': JSON.stringify({ enableShorts: true }) };
   const h = hooked(stored);
   assert.equal(JSON.parse(h.window.localStorage.getItem('ytaf-configuration')).enableShorts, false);
   for (let i = 0; i < 3; i++) h.parse('{"a":1}');
   assert.equal(h.window.reloads, 0);
-  assert.equal(YTG.switchLift(h.window.localStorage, null, h.window.sessionStorage), true);
+  assert.equal(GT.switchLift(h.window.localStorage, null, h.window.sessionStorage), true);
   const again = hooked(h.window.localStorage.data, null, h.window.sessionStorage.data);
   assert.equal(JSON.parse(again.window.localStorage.getItem('ytaf-configuration')).enableShorts, true);
   for (let i = 0; i < 3; i++) again.parse('{"a":1}');
   assert.equal(again.window.reloads, 0);
-  YTG.liftedNow = null;
+  GT.liftedNow = null;
 });
 
 test('a pause ends when the app starts afresh, not on a page restart in the same sitting', () => {
   const dev = { pin: '2597', pausedUntil: Date.now() + 15 * 60e3, block: ['UC' + 'b'.repeat(22)] };
   const same = mem({ 'yt-guardian-settings': JSON.stringify(dev) });
-  assert.equal(YTG.pauseAtStart(same, mem({ 'yt-guardian-pause-run': '1' })), false);
-  assert.ok(YTG.loadDevice(same).pausedUntil);
+  assert.equal(GT.pauseAtStart(same, mem({ 'yt-guardian-pause-run': '1' })), false);
+  assert.ok(GT.loadDevice(same).pausedUntil);
   const next = mem({ 'yt-guardian-settings': JSON.stringify(dev) });
-  assert.equal(YTG.pauseAtStart(next, mem()), true);
-  assert.equal(YTG.loadDevice(next).pausedUntil, undefined);
-  assert.deepEqual(YTG.loadDevice(next).block, dev.block, 'nothing else is touched');
-  assert.equal(YTG.pauseAtStart(mem({ 'yt-guardian-settings': JSON.stringify(dev) }), undefined), true, 'no session storage: over at any start');
-  assert.equal(YTG.pauseAtStart(mem(), mem()), false);
+  assert.equal(GT.pauseAtStart(next, mem()), true);
+  assert.equal(GT.loadDevice(next).pausedUntil, undefined);
+  assert.deepEqual(GT.loadDevice(next).block, dev.block, 'nothing else is touched');
+  assert.equal(GT.pauseAtStart(mem({ 'yt-guardian-settings': JSON.stringify(dev) }), undefined), true, 'no session storage: over at any start');
+  assert.equal(GT.pauseAtStart(mem(), mem()), false);
   // Through the hook: a fresh start filters at once.
   const h = hooked({ 'yt-guardian-settings': JSON.stringify(dev) });
   assert.ok(!h.window.guardianTube.rules.paused);
@@ -634,37 +634,37 @@ test('restarts the app makes itself carry the PIN for the same profile only, nev
   const run = (local) => {
     const window = { localStorage: local, sessionStorage: none(), location: { hash: '#/', reload() { window.reloads++; } }, reloads: 0,
       setTimeout() {}, setInterval() {}, document: { addEventListener() {}, visibilityState: 'visible' } };
-    const ctx = vm.createContext({ window, YTG: core, console: { error() {}, log() {} } });
+    const ctx = vm.createContext({ window, GT: core, console: { error() {}, log() {} } });
     vm.runInContext(fs.readFileSync(path.join(__dirname, '../clients/tizen/hook.js'), 'utf8'), ctx);
     return { window, parse: (text) => vm.runInContext('JSON.parse', ctx)(text) };
   };
-  YTG.liftedNow = null;
-  const local = mem({ 'yt-guardian-settings': JSON.stringify(family2()), [YTG.identityKey]: idOf('CORE_ID', 'adult-1') });
+  GT.liftedNow = null;
+  const local = mem({ 'yt-guardian-settings': JSON.stringify(family2()), [GT.identityKey]: idOf('CORE_ID', 'adult-1') });
   let h = run(local);
   assert.equal(shortsNow(local), false, 'held at start');
-  assert.equal(YTG.switchLift(local, null, none()), true);
+  assert.equal(GT.switchLift(local, null, none()), true);
   // The adult goes to the child's profile: the app restarts itself (Shorts change). No mark may be left for anyone.
-  local.setItem(YTG.identityKey, idOf('UNICORN_CHILD', 'kid-1'));
+  local.setItem(GT.identityKey, idOf('UNICORN_CHILD', 'kid-1'));
   h.parse('{"a":1}');
   assert.equal(local.getItem('yt-guardian-lift-once'), null, 'a profile change carries no PIN');
-  assert.equal(YTG.liftedNow, null);
+  assert.equal(GT.liftedNow, null);
   h = run(local);
   // Back to the adult's: held again, and the restart that follows carries no PIN either.
-  local.setItem(YTG.identityKey, idOf('CORE_ID', 'adult-1'));
+  local.setItem(GT.identityKey, idOf('CORE_ID', 'adult-1'));
   h.parse('{"a":1}');
   assert.equal(local.getItem('yt-guardian-lift-once'), null);
   assert.equal(shortsNow(local), false, 'the adult profile is held on the child\'s rules again');
   h = run(local);
   assert.equal(shortsNow(local), false);
   // Same profile, PIN given, then a restart of the app's own: the mark is written for that profile and taken once.
-  assert.equal(YTG.switchLift(local, null, none()), true);
-  YTG.markRestart(local, none(), Date.now());
+  assert.equal(GT.switchLift(local, null, none()), true);
+  GT.markRestart(local, none(), Date.now());
   assert.equal(JSON.parse(local.getItem('yt-guardian-lift-once')).key, KEYS.adult);
   h = run(local);
   assert.equal(shortsNow(local), true, 'not asked again after the app\'s own restart');
   assert.equal(local.getItem('yt-guardian-lift-once'), null);
   assert.ok(!/window\.location\.reload\(\)/.test(fs.readFileSync(path.join(__dirname, '../clients/tizen/hook.js'), 'utf8').replace(/var restart = function[\s\S]*?\n  };/, '')), 'every restart in the hook goes through restart()');
-  YTG.liftedNow = null;
+  GT.liftedNow = null;
 });
 
 // ---- Coming back after the TV was off (the app only suspended) ----
@@ -676,7 +676,7 @@ function waking(stored, session, opts) {
     document: { addEventListener(type, fn) { if (type === 'visibilitychange') seen.push(fn); }, visibilityState: 'visible' } };
   if (opts && opts.steady) window.performance = { now: () => clock.steady };
   if (opts && opts.session) window.sessionStorage = opts.session;
-  const ctx = vm.createContext({ window, YTG: core, console: { error() {}, log() {} }, Date: { now: () => clock.now } });
+  const ctx = vm.createContext({ window, GT: core, console: { error() {}, log() {} }, Date: { now: () => clock.now } });
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../clients/tizen/hook.js'), 'utf8'), ctx);
   const away = (ms) => {
     window.document.visibilityState = 'hidden'; seen.forEach((fn) => fn());
@@ -687,16 +687,16 @@ function waking(stored, session, opts) {
 }
 
 test('waking after more than five minutes ends a pause and holds a looser profile again; a short break or a guard that is off does nothing', () => {
-  YTG.liftedNow = null; YTG.pauseKept = false;
-  const adult = { [YTG.identityKey]: idOf('CORE_ID', 'adult-1') };
+  GT.liftedNow = null; GT.pauseKept = false;
+  const adult = { [GT.identityKey]: idOf('CORE_ID', 'adult-1') };
   // A pause.
   const paused = { pin: '2597', pausedUntil: Date.now() + 60 * 60e3 };
   let h = waking({ 'yt-guardian-settings': JSON.stringify(paused), ...adult }, { 'yt-guardian-pause-run': '1' });
   assert.equal(h.window.guardianTube.rules.paused, true);
   h.away(2 * 60e3);
-  assert.ok(YTG.loadDevice(h.local).pausedUntil && h.window.reloads === 0, 'two minutes: nothing');
+  assert.ok(GT.loadDevice(h.local).pausedUntil && h.window.reloads === 0, 'two minutes: nothing');
   h.away(6 * 60e3);
-  assert.equal(YTG.loadDevice(h.local).pausedUntil, undefined, 'six minutes: the pause is over');
+  assert.equal(GT.loadDevice(h.local).pausedUntil, undefined, 'six minutes: the pause is over');
   assert.equal(h.window.reloads, 1);
   assert.ok(!h.window.guardianTube.rules.paused);
   assert.equal(h.local.getItem('yt-guardian-pause-once'), null, 'no mark is carried: a fresh sitting');
@@ -711,7 +711,7 @@ test('waking after more than five minutes ends a pause and holds a looser profil
   assert.ok(shortsNow(h.local) === true && h.window.reloads === 0);
   h.away(10 * 60 * 60e3);
   assert.equal(shortsNow(h.local), false, 'held on the child\'s rules again');
-  assert.equal(YTG.loadSettings(h.local, null).heldAs.key, KEYS.kid);
+  assert.equal(GT.loadSettings(h.local, null).heldAs.key, KEYS.kid);
   assert.equal(h.window.reloads, 1, 'one restart');
   assert.equal(h.local.getItem('yt-guardian-lift-once'), null);
   assert.equal(h.window.sessionStorage.getItem('yt-guardian-unlocked'), null, 'and the menus are locked');
@@ -726,25 +726,25 @@ test('waking after more than five minutes ends a pause and holds a looser profil
   // A TV that freezes the app without a "hidden" event: the gap between beats shows it.
   h = waking({ 'yt-guardian-settings': JSON.stringify(paused), ...adult }, { 'yt-guardian-pause-run': '1' });
   h.clock.now += 5000; h.beat();
-  assert.ok(YTG.loadDevice(h.local).pausedUntil);
+  assert.ok(GT.loadDevice(h.local).pausedUntil);
   h.clock.now += 6 * 60e3; h.beat();
-  assert.equal(YTG.loadDevice(h.local).pausedUntil, undefined);
+  assert.equal(GT.loadDevice(h.local).pausedUntil, undefined);
   assert.equal(h.window.reloads, 1);
-  YTG.liftedNow = null; YTG.pauseKept = false;
+  GT.liftedNow = null; GT.pauseKept = false;
 });
 
 test('a clock set forward is not a wake; a stall seen only by the beat never restarts during a video; a throwing sessionStorage does not stop the wake check', () => {
-  YTG.liftedNow = null; YTG.pauseKept = false;
-  const adult = { [YTG.identityKey]: idOf('CORE_ID', 'adult-1') };
+  GT.liftedNow = null; GT.pauseKept = false;
+  const adult = { [GT.identityKey]: idOf('CORE_ID', 'adult-1') };
   const paused = () => ({ 'yt-guardian-settings': JSON.stringify({ pin: '2597', pausedUntil: Date.now() + 60 * 60e3 }), ...adult });
   // The wall clock jumps an hour while the app is in front: the steady clock says 5 seconds, so nothing happens.
   let h = waking(paused(), { 'yt-guardian-pause-run': '1' }, { steady: true });
   h.clock.now += 40 * 60e3; h.clock.steady += 5000; h.beat();
-  assert.ok(YTG.loadDevice(h.local).pausedUntil && h.window.reloads === 0);
+  assert.ok(GT.loadDevice(h.local).pausedUntil && h.window.reloads === 0);
   // A real gap on the steady clock, on the watch page: the pause ends at once, the restart waits for the video to end.
   h.window.location.hash = '#/watch?v=abc';
   h.clock.now += 6 * 60e3; h.clock.steady += 6 * 60e3; h.beat();
-  assert.equal(YTG.loadDevice(h.local).pausedUntil, undefined);
+  assert.equal(GT.loadDevice(h.local).pausedUntil, undefined);
   assert.ok(!h.window.guardianTube.rules.paused, 'filtering is back on for the next response');
   assert.equal(h.window.reloads, 0, 'not during the video');
   h.clock.steady += 5000; h.beat();
@@ -763,16 +763,16 @@ test('a clock set forward is not a wake; a stall seen only by the beat never res
   h = waking(paused(), { 'yt-guardian-pause-run': '1' });
   h.window.location.hash = '#/watch?v=abc';
   h.clock.now += 6 * 60e3; h.beat();
-  assert.ok(YTG.loadDevice(h.local).pausedUntil === undefined && h.window.reloads === 0);
+  assert.ok(GT.loadDevice(h.local).pausedUntil === undefined && h.window.reloads === 0);
   // sessionStorage that throws on everything: the wake still ends the pause and restarts.
   const broken = { getItem() { throw new Error('none'); }, setItem() { throw new Error('none'); }, removeItem() { throw new Error('none'); } };
   h = waking({ 'yt-guardian-settings': JSON.stringify(family2({ pausedUntil: Date.now() + 60 * 60e3 })), ...adult }, null, { session: broken });
   // (the start already ended the pause, as this TV keeps no sitting: set one again to see the wake itself work)
-  const again = YTG.loadDevice(h.local); again.pausedUntil = Date.now() + 60 * 60e3; YTG.saveDevice(h.local, again);
+  const again = GT.loadDevice(h.local); again.pausedUntil = Date.now() + 60 * 60e3; GT.saveDevice(h.local, again);
   assert.doesNotThrow(() => h.away(6 * 60e3));
-  assert.equal(YTG.loadDevice(h.local).pausedUntil, undefined);
+  assert.equal(GT.loadDevice(h.local).pausedUntil, undefined);
   assert.equal(shortsNow(h.local), false, 'and the guard holds');
-  YTG.liftedNow = null; YTG.pauseKept = false;
+  GT.liftedNow = null; GT.pauseKept = false;
 });
 
 test('our own storage is read with the original JSON.parse, never the filtered one', () => {
@@ -780,8 +780,8 @@ test('our own storage is read with the original JSON.parse, never the filtered o
   let calls = 0;
   JSON.parse = function () { calls++; return original.apply(this, arguments); };
   try {
-    assert.deepEqual(YTG.rawParse('{"a":1}'), { a: 1 });
-    assert.deepEqual(YTG.clone({ b: [2] }), { b: [2] });
+    assert.deepEqual(GT.rawParse('{"a":1}'), { a: 1 });
+    assert.deepEqual(GT.clone({ b: [2] }), { b: [2] });
     assert.equal(calls, 0, 'neither call went through the replaced parse');
   } finally { JSON.parse = original; }
 });

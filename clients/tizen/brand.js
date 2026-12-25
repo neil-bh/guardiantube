@@ -2,10 +2,10 @@
 // The GuardianTube brand colours, in one place. They are the website's palette (site/src/style.css): the teal
 // accent, a lighter teal for focus on dark screens, and the website's dark surfaces. Everything the app draws
 // itself takes its colours from here; tools/make-icon.py and tools/build-standalone read this file too. ES5.
-var YTG = typeof YTG === 'object' ? YTG : {};
+var GT = typeof GT === 'object' ? GT : {};
 
 (function () {
-  YTG.BRAND = {
+  GT.BRAND = {
     accent: '#0f766e',       // the teal of the shield and the buttons (white text on it: 5.5 to 1)
     accentStrong: '#0a5a54', // a deeper teal for "on" states
     accentLight: '#5eead4',  // focus and highlight on dark screens (13 to 1 on the dark background)
@@ -18,4 +18,4 @@ var YTG = typeof YTG === 'object' ? YTG : {};
   };
 })();
 
-if (typeof module === 'object') module.exports = YTG;
+if (typeof module === 'object') module.exports = GT;

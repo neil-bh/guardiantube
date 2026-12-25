@@ -3,8 +3,8 @@
 // it on. The TV makes a 12-symbol code; the backup is locked with a key made from that code before it leaves the
 // TV, so the service holds only text it cannot read, filed under an ID it cannot turn back into the code.
 // Everything here is pure or takes its crypto and fetch as arguments, so it is tested under node. ES5 plus promises.
-var YTG = typeof YTG === 'object' && YTG.pure ? YTG : typeof require === 'function' ? require('./purecrypto.js') : YTG;
-if (!YTG.BRAND && typeof require === 'function') YTG.BRAND = require('./brand.js').BRAND;
+var GT = typeof GT === 'object' && GT.pure ? GT : typeof require === 'function' ? require('./purecrypto.js') : GT;
+if (!GT.BRAND && typeof require === 'function') GT.BRAND = require('./brand.js').BRAND;
 
 (function () {
   // No I, L, O or U: nothing that reads as 1, 0 or V when copied from a note.
@@ -16,27 +16,27 @@ if (!YTG.BRAND && typeof require === 'function') YTG.BRAND = require('./brand.js
   // A category is stored as its place in this list. Append only: a place must never change its meaning.
   var CATS = ['low_quality_synthetic', 'adult_themes', 'violence_horror', 'adult_humour_language', 'dangerous_behaviour'];
   var TIMES = [1, 5, 10, 15, 30, 60];
-  YTG.BACKUP_ALPHABET = ALPHABET;
+  GT.BACKUP_ALPHABET = ALPHABET;
 
   // ---- The code ----
   // The 12th symbol checks the other 11, so a mistyped code is caught on the TV, before any network call.
-  YTG.backupCheck = function (eleven) {
+  GT.backupCheck = function (eleven) {
     var sum = 0;
     for (var i = 0; i < 11; i++) sum += (2 * i + 1) * ALPHABET.indexOf(eleven.charAt(i));
     return ALPHABET.charAt(sum % 32);
   };
   // Capitals, no dashes or spaces; anything else is left in (and so fails backupValid).
-  YTG.backupClean = function (text) { return String(text || '').toUpperCase().replace(/[\s-]/g, ''); };
-  YTG.backupValid = function (code) {
+  GT.backupClean = function (text) { return String(text || '').toUpperCase().replace(/[\s-]/g, ''); };
+  GT.backupValid = function (code) {
     code = String(code || '');
     if (code.length !== 12) return false;
     for (var i = 0; i < 12; i++) if (ALPHABET.indexOf(code.charAt(i)) === -1) return false;
-    return YTG.backupCheck(code) === code.charAt(11);
+    return GT.backupCheck(code) === code.charAt(11);
   };
-  YTG.backupNewCode = function (crypto) {
+  GT.backupNewCode = function (crypto) {
     var bytes = crypto.getRandomValues(new Uint8Array(11)), code = '';
     for (var i = 0; i < 11; i++) code += ALPHABET.charAt(bytes[i] & 31); // 32 divides 256: no symbol is favoured
-    return code + YTG.backupCheck(code);
+    return code + GT.backupCheck(code);
   };
 
   // ---- Bytes ----
@@ -89,10 +89,10 @@ if (!YTG.BRAND && typeof require === 'function') YTG.BRAND = require('./brand.js
   function randomOf(crypto) { return !!(crypto && typeof crypto.getRandomValues === 'function'); }
   // What this TV can do: 'all'; 'restore' when it has no safe random numbers (a new code and each save need
   // them, opening a backup does not; Math.random is never used instead); 'none' when even the basics are missing.
-  YTG.backupCan = function (crypto) {
+  GT.backupCan = function (crypto) {
     return !basics() ? 'none' : randomOf(crypto) ? 'all' : 'restore';
   };
-  function basics() { return typeof Promise === 'function' && typeof Uint8Array === 'function' && !!YTG.pure; }
+  function basics() { return typeof Promise === 'function' && typeof Uint8Array === 'function' && !!GT.pure; }
   // An answer that is already known, even where there is no Promise to carry it.
   function settled(value) {
     return typeof Promise === 'function' ? Promise.resolve(value) : { then: function (done) { done(value); return this; } };
@@ -113,7 +113,7 @@ if (!YTG.BRAND && typeof require === 'function') YTG.BRAND = require('./brand.js
   // code (12 symbols, no dashes) -> { id: 64 hex, key: 32 bytes }. The ID is what the service files the backup
   // under; the key never leaves the TV. In plain script the 100000 rounds run in short turns, so the screen stays
   // alive (about a third of a second on a computer, a few seconds on a slow TV). defer = how to yield (tests).
-  YTG.backupDerive = function (crypto, code, defer) {
+  GT.backupDerive = function (crypto, code, defer) {
     if (!basics()) return Promise.reject(failure('unsupported'));
     var password = utf8(code), salt = utf8(SALT);
     return either(crypto, function (subtle) {
@@ -125,14 +125,14 @@ if (!YTG.BRAND && typeof require === 'function') YTG.BRAND = require('./brand.js
         return all;
       });
     }, function () {
-      return YTG.pure.pbkdf2(password, salt, 100000, 64, defer);
+      return GT.pure.pbkdf2(password, salt, 100000, 64, defer);
     }).then(function (all) {
       return { id: hex(all.subarray(0, 32)), key: new Uint8Array(all.subarray(32, 64)) };
     });
   };
 
   // -> base64(12-byte IV || ciphertext and tag) of the payload's JSON. Needs real random numbers for the IV.
-  YTG.backupEncrypt = function (crypto, key, payload) {
+  GT.backupEncrypt = function (crypto, key, payload) {
     if (!randomOf(crypto)) return Promise.reject(failure('no-random'));
     var iv = crypto.getRandomValues(new Uint8Array(12)), plain = utf8(JSON.stringify(payload));
     return either(crypto, function (subtle) {
@@ -144,7 +144,7 @@ if (!YTG.BRAND && typeof require === 'function') YTG.BRAND = require('./brand.js
         return body;
       });
     }, function () {
-      return new Promise(function (resolve) { resolve(YTG.pure.gcmEncrypt(key, iv, plain)); });
+      return new Promise(function (resolve) { resolve(GT.pure.gcmEncrypt(key, iv, plain)); });
     }).then(function (body) {
       var all = new Uint8Array(12 + body.length);
       all.set(iv, 0);
@@ -153,7 +153,7 @@ if (!YTG.BRAND && typeof require === 'function') YTG.BRAND = require('./brand.js
     });
   };
   // Rejects (outcome 'damaged') when the text was not locked with this key or has been altered.
-  YTG.backupDecrypt = function (crypto, key, data) {
+  GT.backupDecrypt = function (crypto, key, data) {
     return new Promise(function (resolve) { resolve(fromBase64(data)); }).then(function (all) {
       if (all.length < 12 + 16) throw failure('damaged');
       var iv = new Uint8Array(all.subarray(0, 12)), body = new Uint8Array(all.subarray(12));
@@ -161,17 +161,17 @@ if (!YTG.BRAND && typeof require === 'function') YTG.BRAND = require('./brand.js
         return aesKey(subtle, key).then(function (k) { return subtle.decrypt({ name: 'AES-GCM', iv: iv }, k, body); })
           .then(function (plain) { return new Uint8Array(plain); });
       }, function () {
-        var plain = YTG.pure.gcmDecrypt(key, iv, body);
+        var plain = GT.pure.gcmDecrypt(key, iv, body);
         if (!plain) throw failure('damaged');
         return plain;
       });
     }).then(function (plain) {
-      return YTG.rawParse(fromUtf8(plain));
+      return GT.rawParse(fromUtf8(plain));
     }).then(null, function () { throw failure('damaged'); });
   };
 
   // How to reach the service from this window: its fetch, else the same call over XMLHttpRequest, else null.
-  YTG.backupFetch = function (win) {
+  GT.backupFetch = function (win) {
     if (!win || typeof Promise !== 'function') return null;
     // fetch has no time limit of its own: a request that never answers must not leave backup stuck.
     if (typeof win.fetch === 'function') {
@@ -194,7 +194,7 @@ if (!YTG.BRAND && typeof require === 'function') YTG.BRAND = require('./brand.js
         xhr.onload = function () {
           var text = xhr.responseText;
           resolve({ ok: xhr.status >= 200 && xhr.status < 300, status: xhr.status,
-            json: function () { return new Promise(function (done) { done(YTG.rawParse(text)); }); } });
+            json: function () { return new Promise(function (done) { done(GT.rawParse(text)); }); } });
         };
         xhr.onerror = xhr.ontimeout = xhr.onabort = function () { reject(new Error('no answer')); };
         xhr.send(init && init.body);
@@ -260,7 +260,7 @@ if (!YTG.BRAND && typeof require === 'function') YTG.BRAND = require('./brand.js
   // [key, category, video it was blocked from, video reported alone, name kept for an ID] with empty ends left
   // off, so about 200 channels fit under the service's limit. Never here: the PIN, approvals, the install ID,
   // the code itself.
-  YTG.backupPayload = function (device, shorts) {
+  GT.backupPayload = function (device, shorts) {
     var d = device || {}, out = { v: 1, b: [], s: {} }, seen = Object.create(null);
     var add = function (key) {
       if (seen[key]) return;
@@ -298,9 +298,9 @@ if (!YTG.BRAND && typeof require === 'function') YTG.BRAND = require('./brand.js
   // A restore ADDS the backup's blocked channels to those on this TV and takes its other settings.
   // -> { device: the new stored settings, added: channels that were not blocked here, shorts: true | false | null },
   // or null when the payload is not a backup this app understands. What is in the payload is checked again here.
-  YTG.backupMerge = function (device, payload) {
+  GT.backupMerge = function (device, payload) {
     if (!payload || payload.v !== 1 || !Array.isArray(payload.b)) return null;
-    var next = YTG.clone(device || {}), added = 0, s = payload.s || {};
+    var next = GT.clone(device || {}), added = 0, s = payload.s || {};
     var without = function (list, x) { return (Array.isArray(list) ? list : []).filter(function (y) { return y !== x; }); };
     var records = payload.b.map(function (r) { return Array.isArray(r) ? r : [r]; }).filter(function (r) {
       return typeof r[0] === 'string' && r[0] && r[0].length <= 200;
@@ -315,7 +315,7 @@ if (!YTG.BRAND && typeof require === 'function') YTG.BRAND = require('./brand.js
     };
     records.forEach(function (r) {
       var key = r[0], list = UC.test(key) ? 'block' : 'blockNames';
-      if (list === 'blockNames') key = YTG.norm(key);
+      if (list === 'blockNames') key = GT.norm(key);
       next[list] = strings(next[list]);
       if (next[list].indexOf(key) === -1) {
         next[list].push(key);
@@ -371,17 +371,17 @@ if (!YTG.BRAND && typeof require === 'function') YTG.BRAND = require('./brand.js
   var made = null;
   function derive(env, code) {
     if (made && made.code === code && made.crypto === env.crypto) return made.promise;
-    var promise = YTG.backupDerive(env.crypto, code, env.defer);
+    var promise = GT.backupDerive(env.crypto, code, env.defer);
     made = { code: code, crypto: env.crypto, promise: promise };
     promise.then(null, function () { if (made && made.promise === promise) made = null; });
     return promise;
   }
 
   // -> 'saved', or an outcome above. Creates the backup or replaces it.
-  YTG.backupSave = function (env, code, payload) {
+  GT.backupSave = function (env, code, payload) {
     if (!basics()) return settled('unsupported');
     return derive(env, code).then(function (k) {
-      return YTG.backupEncrypt(env.crypto, k.key, payload).then(function (data) {
+      return GT.backupEncrypt(env.crypto, k.key, payload).then(function (data) {
         if (data.length > LIMIT) return 'too-big';
         return post(env, 'backup', { id: k.id, data: data }).then(function (res) { return res.ok ? 'saved' : refused(res); });
       });
@@ -389,14 +389,14 @@ if (!YTG.BRAND && typeof require === 'function') YTG.BRAND = require('./brand.js
   };
 
   // -> { outcome: 'ok', payload, updated } or { outcome }.
-  YTG.backupLoad = function (env, code) {
+  GT.backupLoad = function (env, code) {
     if (!basics()) return settled({ outcome: 'unsupported' });
     return derive(env, code).then(function (k) {
       return post(env, 'backup/get', { id: k.id }).then(function (res) {
         if (!res.ok) return { outcome: refused(res) };
         return res.json().then(function (body) {
           if (!body || typeof body.data !== 'string') throw failure('failed');
-          return YTG.backupDecrypt(env.crypto, k.key, body.data).then(function (payload) {
+          return GT.backupDecrypt(env.crypto, k.key, body.data).then(function (payload) {
             return { outcome: 'ok', payload: payload, updated: body.updated };
           });
         }, function () { throw failure('failed'); });
@@ -405,7 +405,7 @@ if (!YTG.BRAND && typeof require === 'function') YTG.BRAND = require('./brand.js
   };
 
   // -> 'deleted' (also when there was none), or an outcome above.
-  YTG.backupRemove = function (env, code) {
+  GT.backupRemove = function (env, code) {
     if (!basics()) return settled('unsupported');
     return derive(env, code).then(function (k) {
       return post(env, 'backup/delete', { id: k.id }).then(function (res) {
@@ -415,7 +415,7 @@ if (!YTG.BRAND && typeof require === 'function') YTG.BRAND = require('./brand.js
   };
 
   // What the parent is told. what = 'save' | 'restore' | 'delete'.
-  YTG.backupMessage = function (outcome, what) {
+  GT.backupMessage = function (outcome, what) {
     if (outcome === 'saved') return 'Backed up';
     if (outcome === 'deleted') return 'Backup deleted. The block list on this TV is unchanged.';
     if (outcome === 'offline') {
@@ -435,25 +435,25 @@ if (!YTG.BRAND && typeof require === 'function') YTG.BRAND = require('./brand.js
 
   // ---- Saving by itself after a change. state = { code, auto, hash, tried, retry } as kept on the TV; hash =
   // of what would be saved now. A failed try waits for its retry time unless the list has changed again. ----
-  YTG.backupDue = function (state, hash, now) {
+  GT.backupDue = function (state, hash, now) {
     if (!state || !state.code || state.auto === false || hash === state.hash) return false;
     return hash !== state.tried || now >= (Number(state.retry) || 0);
   };
   // The service drops a backup nobody has used for over a year, and an unchanged list is never saved again: so
   // one that was last saved more than 30 days ago is saved once more. lastTry = when this was last tried since
   // the app started (0 = not yet): at most one try a start and a day, so a wrong clock cannot make a loop.
-  YTG.BACKUP_REFRESH = 30 * 24 * 60 * 60 * 1000;
-  YTG.backupRefreshDue = function (state, now, lastTry) {
+  GT.BACKUP_REFRESH = 30 * 24 * 60 * 60 * 1000;
+  GT.backupRefreshDue = function (state, now, lastTry) {
     if (!state || !state.code || state.auto === false) return false;
     var saved = Number(state.saved);
     // Saved "in the future": the clock was once set far ahead, so the real age is unknown. Treated as due.
     var ahead = saved > now + 24 * 60 * 60 * 1000;
-    if (!(saved > 0) || !(ahead || now - saved > YTG.BACKUP_REFRESH)) return false;
+    if (!(saved > 0) || !(ahead || now - saved > GT.BACKUP_REFRESH)) return false;
     if (now < (Number(state.retry) || 0)) return false;
     return !lastTry || Math.abs(now - lastTry) >= 24 * 60 * 60 * 1000;
   };
   // How long to wait after a failed save.
-  YTG.backupWait = function (outcome) {
+  GT.backupWait = function (outcome) {
     var MINUTE = 60 * 1000;
     return outcome === 'too-big' || outcome === 'unsupported' || outcome === 'no-random' ? 24 * 60 * MINUTE : outcome === 'busy' ? 30 * MINUTE : 5 * MINUTE;
   };
@@ -465,30 +465,30 @@ if (!YTG.BRAND && typeof require === 'function') YTG.BRAND = require('./brand.js
   // symbol completes it). 'text': a word or phrase of up to 24 characters, finished with the Add key.
   // It is our own drawing and takes every arrow itself: YouTube's list never moves underneath it.
   // state = { mode, entry, caret, row, col }; caret = the place the next symbol goes (entry.length = at the end). ----
-  YTG.KEYPAD = ['1234567890', 'QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
-  YTG.KEYPAD_ACTIONS = { code: ['Delete', 'Clear all'], text: ['Shift', 'Space', 'Delete', 'Clear all', 'Add'] };
+  GT.KEYPAD = ['1234567890', 'QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
+  GT.KEYPAD_ACTIONS = { code: ['Delete', 'Clear all'], text: ['Shift', 'Space', 'Delete', 'Clear all', 'Add'] };
   var TEXT_MAX = 24;
-  YTG.keypadNew = function (entry, mode) {
+  GT.keypadNew = function (entry, mode) {
     var text = mode === 'text', clean = '', i;
     if (text) {
       entry = String(entry || '');
       for (i = 0; i < entry.length && clean.length < TEXT_MAX; i++) if (/[A-Za-z0-9 ]/.test(entry.charAt(i))) clean += entry.charAt(i);
     } else {
-      entry = YTG.backupClean(entry);
+      entry = GT.backupClean(entry);
       for (i = 0; i < entry.length && clean.length < 12; i++) if (ALPHABET.indexOf(entry.charAt(i)) !== -1) clean += entry.charAt(i);
     }
     return { mode: text ? 'text' : 'code', entry: clean, caret: clean.length, row: text ? 2 : 1, col: 0, shift: 0 };
   };
   // Whether a key can be used (code mode has no I, L, O or U).
-  YTG.keypadUsable = function (mode, ch) { return mode === 'text' || ALPHABET.indexOf(ch) !== -1; };
+  GT.keypadUsable = function (mode, ch) { return mode === 'text' || ALPHABET.indexOf(ch) !== -1; };
   // key = 'UP' | 'DOWN' | 'LEFT' | 'RIGHT' (arrows), 'OK', or a symbol from a number or letter button (' ' = space).
   // -> { state, submit }: submit = the code is complete / the word is added, take it now.
-  YTG.keypadKey = function (state, key) {
+  GT.keypadKey = function (state, key) {
     var text = state.mode === 'text';
     var s = { mode: state.mode || 'code', entry: state.entry, caret: state.caret, row: state.row, col: state.col, shift: Number(state.shift) || 0 }, symbol = null;
-    var actions = YTG.KEYPAD_ACTIONS[s.mode];
+    var actions = GT.KEYPAD_ACTIONS[s.mode];
     // The rows differ in length: a place past the end of this one is its last key.
-    var length = function () { return s.row === 5 ? actions.length : s.row >= 1 ? YTG.KEYPAD[s.row - 1].length : 0; };
+    var length = function () { return s.row === 5 ? actions.length : s.row >= 1 ? GT.KEYPAD[s.row - 1].length : 0; };
     var clamp = function () { if (length() && s.col >= length()) s.col = length() - 1; };
     clamp();
     var full = function () { return s.entry.length === 12 && s.caret === 12; };
@@ -522,7 +522,7 @@ if (!YTG.BRAND && typeof require === 'function') YTG.BRAND = require('./brand.js
       } else if (action === 'Add') {
         return { state: s, submit: /\S/.test(s.entry) };
       } else if (action === 'Space') symbol = ' ';
-      else if (s.row > 0) symbol = YTG.KEYPAD[s.row - 1].charAt(s.col);
+      else if (s.row > 0) symbol = GT.KEYPAD[s.row - 1].charAt(s.col);
       else if (!text && full()) return { state: s, submit: true };
     } else if (String(key).length === 1) symbol = key;
     if (text && symbol) {
@@ -556,14 +556,14 @@ if (!YTG.BRAND && typeof require === 'function') YTG.BRAND = require('./brand.js
   };
   // What the keypad shows: the code boxes (code mode) or the text (text mode), and the rows of keys, with the one
   // the remote is on.
-  YTG.keypadView = function (state) {
+  GT.keypadView = function (state) {
     var text = state.mode === 'text', boxes = [], i;
     if (!text) {
       for (i = 0; i < 12; i++) {
         boxes.push({ ch: state.entry.charAt(i), on: state.row === 0 && i === state.caret, next: state.row !== 0 && i === state.caret });
       }
     }
-    var rows = YTG.KEYPAD.map(function (line) { return line.split(''); }).concat([YTG.KEYPAD_ACTIONS[text ? 'text' : 'code']]);
+    var rows = GT.KEYPAD.map(function (line) { return line.split(''); }).concat([GT.KEYPAD_ACTIONS[text ? 'text' : 'code']]);
     return { text: text ? state.entry : null, caret: state.caret, textOn: text && state.row === 0, boxes: boxes,
       rows: rows.map(function (keys, r) {
         var at = Math.min(state.col, keys.length - 1);
@@ -571,14 +571,14 @@ if (!YTG.BRAND && typeof require === 'function') YTG.BRAND = require('./brand.js
           var shifted = text && label === 'Shift' && Number(state.shift) > 0;
           // Letters show lowercase, capitals only while Shift (once) or Caps (locked) is on; code mode stays capitals.
           var shown = text && r >= 1 && r <= 3 && label.length === 1 && /[A-Z]/.test(label) && !Number(state.shift) ? label.toLowerCase() : label;
-          return { label: shifted && state.shift === 2 ? 'Caps' : shown, active: shifted, on: state.row === r + 1 && c === at, off: r < 4 && !YTG.keypadUsable(text ? 'text' : 'code', label) };
+          return { label: shifted && state.shift === 2 ? 'Caps' : shown, active: shifted, on: state.row === r + 1 && c === at, off: r < 4 && !GT.keypadUsable(text ? 'text' : 'code', label) };
         });
       }) };
   };
 
   // Draws the view over the app. unit = 1% of the screen width, in pixels. Returns the element.
-  YTG.keypadDraw = function (doc, view, title, hint, unit) {
-    var BR = YTG.BRAND;
+  GT.keypadDraw = function (doc, view, title, hint, unit) {
+    var BR = GT.BRAND;
     var el = function (parent, style, text) {
       var node = doc.createElement('div');
       for (var k in style) node.style[k] = typeof style[k] === 'number' ? Math.round(style[k] * unit) + 'px' : style[k];
@@ -632,4 +632,4 @@ if (!YTG.BRAND && typeof require === 'function') YTG.BRAND = require('./brand.js
   };
 })();
 
-if (typeof module === 'object') module.exports = YTG;
+if (typeof module === 'object') module.exports = GT;
