@@ -2,6 +2,11 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow `VERSION`.
 
+## [1.0.1]
+
+### The app
+- Internal names now say guardiantube / GuardianTube (code identifiers, popup ids, tool paths). Saved settings, PINs and block lists are untouched: the stored keys keep their names, so this installs over 1.0.0.
+
 ## [1.0.0]
 
 First public release. The app, the website and the community block list service (GuardianSupportBlock) are open source under their licences.
