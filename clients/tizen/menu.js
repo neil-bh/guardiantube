@@ -28,7 +28,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('../../core/youtube-tv.js');
     })) return;
     // A navigation entry: the TV does not show unknown "service" entries. The signal closes the menu if
     // our command handler is not installed.
-    var blocked = typeof window === 'object' && window.ytGuardian && YTG.isBlocked && YTG.isBlocked(window.ytGuardian.rules, id, name);
+    var blocked = typeof window === 'object' && window.guardianTube && YTG.isBlocked && YTG.isBlocked(window.guardianTube.rules, id, name);
     var who = name || 'this channel';
     items.push({ menuNavigationItemRenderer: { text: { runs: [{ text: (blocked ? 'Unblock ' : 'Block ') + who }] },
       icon: { iconType: 'EYE_OFF' }, trackingParams: null,

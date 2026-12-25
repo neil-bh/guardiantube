@@ -508,7 +508,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
     });
     var head = { title: { simpleText: title } };
     if (subtitle) head.subtitle = { simpleText: subtitle };
-    var action = { popupType: 'MODAL', uniqueId: id || 'yt-guardian', popup: { overlaySectionRenderer: {
+    var action = { popupType: 'MODAL', uniqueId: id || 'guardiantube', popup: { overlaySectionRenderer: {
       dismissalCommand: { signalAction: { signal: 'POPUP_BACK' } },
       overlay: { overlayTwoPanelRenderer: {
         actionPanel: { overlayPanelRenderer: {
@@ -537,7 +537,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
       return it.qr ? { qrCodeRenderer: { qrCodeImage: { thumbnails: [{ url: it.qr }] }, style: 'QR_CODE_RENDERER_STYLE_ATA_SIDESHEET', trackingParams: null } }
         : { overlayMessageRenderer: { title: { simpleText: it.text } } };
     });
-    return { openPopupAction: { popupType: 'MODAL', uniqueId: id || 'yt-guardian-info', popup: { overlaySectionRenderer: {
+    return { openPopupAction: { popupType: 'MODAL', uniqueId: id || 'guardiantube-info', popup: { overlaySectionRenderer: {
       dismissalCommand: { signalAction: { signal: 'POPUP_BACK' } },
       overlay: { overlayTwoPanelRenderer: {
         actionPanel: { overlayPanelRenderer: {
@@ -557,7 +557,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
     return items;
   };
 
-  if (typeof window !== 'object' || !window.document || !window.ytGuardian) return;
+  if (typeof window !== 'object' || !window.document || !window.guardianTube) return;
 
   var SECRET = [38, 38, 40, 40, 37, 39, 37, 39];
   var family = typeof YTG_FAMILY === 'object' ? YTG_FAMILY : null;
@@ -609,9 +609,9 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
   function device() { return YTG.loadDevice(window.localStorage); }
   function save(next) {
     YTG.saveDevice(window.localStorage, next);
-    window.ytGuardian.rules = YTG.loadRules(window.localStorage, family);
+    window.guardianTube.rules = YTG.loadRules(window.localStorage, family);
   }
-  function snapshot() { return { rules: window.ytGuardian.rules, shorts: ttConfig().enableShorts !== false }; }
+  function snapshot() { return { rules: window.guardianTube.rules, shorts: ttConfig().enableShorts !== false }; }
   function mustReload() { return !!base && YTG.needsReload(base, snapshot()); }
 
   // Tell the community pool, but only if a parent switched sharing on and the block has a category.
@@ -636,14 +636,14 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
 
   // A list entry (an ID or a name) as a report's subject.
   function listed(value) {
-    return /^UC[0-9A-Za-z_-]{22}$/.test(value) ? { id: value, name: window.ytGuardian.names[value] || null }
+    return /^UC[0-9A-Za-z_-]{22}$/.test(value) ? { id: value, name: window.guardianTube.names[value] || null }
       : { id: null, name: value };
   }
 
   // The video on the watch page: from the address, else the last player response seen there.
   function playingVideo() {
     var hit = /[?&]v=([0-9A-Za-z_-]{11})(&|$)/.exec(String(window.location.hash));
-    return hit ? hit[1] : window.ytGuardian.playing || null;
+    return hit ? hit[1] : window.guardianTube.playing || null;
   }
 
   // A blocked channel's tiles already on screen are hidden in place, with no restart: YouTube keeps pages it has
@@ -666,16 +666,16 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
   // quiet label is drawn where they were.
   function placeholderStyle() {
     var doc = window.document;
-    if (doc.getElementById('yt-guardian-style')) return;
+    if (doc.getElementById('guardiantube-style')) return;
     var style = doc.createElement('style');
-    style.id = 'yt-guardian-style';
+    style.id = 'guardiantube-style';
     style.textContent = '[data-ytg-hidden="1"] > * { opacity: 0 !important; }' +
       '[data-ytg-hidden="1"]::after { content: "Blocked by GuardianTube"; position: absolute; left: 0; top: 0;' +
       ' width: 100%; text-align: center; padding-top: 4em; color: rgba(255,255,255,0.45); font-size: 1.2rem; }';
     (doc.head || doc.documentElement).appendChild(style);
   }
   function hideBlocked(only) {
-    var names = window.ytGuardian.rules.blockNames || [];
+    var names = window.guardianTube.rules.blockNames || [];
     if (unfiltered()) return 0;
     var tiles = window.document.querySelectorAll(TILES), hidden = 0, want = only ? YTG.norm(only) : '';
     for (var i = 0; i < tiles.length; i++) {
@@ -833,7 +833,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
       : 'Enter the same PIN again, then press OK');
     padUntil = Date.now() + 60 * 1000;
     // The dots are the one row, in the large row font, well spaced.
-    run(YTG.popup('GuardianTube PIN', hint, [{ title: '\u2007' + dots.join('\u2007\u2007'), command: {} }], 0, update, 'yt-guardian-pin'));
+    run(YTG.popup('GuardianTube PIN', hint, [{ title: '\u2007' + dots.join('\u2007\u2007'), command: {} }], 0, update, 'guardiantube-pin'));
   }
 
   // grant = what a right PIN opens: 'door' (the menus, for "Stay unlocked for"), 'task' (one thing only) or
@@ -907,7 +907,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
       // The PIN at the settings door: a profile held on the rules of the one before now gets its own.
       if (pad.grant === 'door') {
         try { if (YTG.switchLift(window.localStorage, family, window.sessionStorage)) pad.lifted = true; } catch (e) { /* the stricter rules stay */ }
-        if (pad.lifted) { window.ytGuardian.rules = YTG.loadRules(window.localStorage, family); heldNotice(); }
+        if (pad.lifted) { window.guardianTube.rules = YTG.loadRules(window.localStorage, family); heldNotice(); }
       }
       var had = device();
       // A plain PIN becomes its hash; a new or reset install gets its set-up guide.
@@ -943,7 +943,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
 
   // ---- Block / Unblock from a video's hold-OK menu ----
   function target(ours) {
-    var names = window.ytGuardian.names, last = window.ytGuardian.last;
+    var names = window.guardianTube.names, last = window.guardianTube.last;
     var picked = ours && (ours.id || ours.name) ? ours : last;
     channel = picked ? { id: picked.id || null,
       name: names[picked.id] || (picked.name !== picked.id ? picked.name : null) || null } : null;
@@ -965,19 +965,19 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
     target(ours);
     if (!channel) return toast('No channel here. Hold OK on a video.');
     guarded(function () {
-      if (YTG.isBlocked(window.ytGuardian.rules, channel.id, channel.name)) {
+      if (YTG.isBlocked(window.guardianTube.rules, channel.id, channel.name)) {
         if (!child() && !parent() && Object.keys(device().profiles || {}).length) return toast('Choose a profile first');
         if (!child()) return unblock(null);
         if (!YTG.blockedForAll(device(), family, channel)) return unblock(child());
         level = 1;
         return run(YTG.popup('Unblock ' + (channel.name || 'this channel'), 'It is blocked for all profiles', [
           { title: 'For this profile only', command: { unblock: 'this' } },
-          { title: 'For all profiles', command: { unblock: 'all' } }], 0, false, 'yt-guardian-unblock'));
+          { title: 'For all profiles', command: { unblock: 'all' } }], 0, false, 'guardiantube-unblock'));
       }
       level = 1;
       var rows = YTG.CATEGORIES.map(function (c) { return { title: c[1], command: { cat: c[0] } }; });
       rows.push({ title: 'No category', command: { cat: '' } });
-      run(YTG.popup('Block ' + (channel.name || 'this channel'), 'Why? Pick a category', rows, 0, false, 'yt-guardian-cat'));
+      run(YTG.popup('Block ' + (channel.name || 'this channel'), 'Why? Pick a category', rows, 0, false, 'guardiantube-cat'));
     });
   }
 
@@ -1040,7 +1040,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
       : name === 'default' ? 'For adults, guests and any child without their own age preset.'
       : name === 'own' ? 'Changes here are for this child\'s profile only.'
       : name === 'backup' ? 'A code only you have locks the copy. The PIN is never included.' : '';
-    run(YTG.popup(YTG.MENUS[name], note, drawn, at, update, 'yt-guardian-menu-' + name));
+    run(YTG.popup(YTG.MENUS[name], note, drawn, at, update, 'guardiantube-menu-' + name));
   }
   var lastSub = null;
   function showSettings() {
@@ -1074,7 +1074,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
   function forWhom() { return menu === 'own' ? 'For this profile only.' : 'For the Default profile.'; }
   var WHOSE = { all: 'All profiles', this: 'This profile only', one: 'One child profile only' };
   function showList(kind, focusValue, update) {
-    var all = YTG.blockEntries(device(), family, child(), window.ytGuardian.names).slice(0, 300);
+    var all = YTG.blockEntries(device(), family, child(), window.guardianTube.names).slice(0, 300);
     if (focusValue) all.forEach(function (e, i) { if (e.value === focusValue) pageOf.block = Math.floor(i / 5); });
     var p = paged(all, 'block', 5), entries = p.items, at = 0;
     entries.forEach(function (e, i) { if (focusValue && e.value === focusValue) at = i + p.rows.length; });
@@ -1088,7 +1088,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
     rows = p.rows.concat(rows);
     rows = pageEnd({ rows: rows, page: p.page, pages: p.pages, name: 'block', size: p.size });
     level = 3;
-    run(YTG.popup('Blocked channels', '', rows, at, !!update, 'yt-guardian-list'));
+    run(YTG.popup('Blocked channels', '', rows, at, !!update, 'guardiantube-list'));
   }
 
   // profile = whose own entry this is, null for one that is for all profiles.
@@ -1108,7 +1108,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
     level = 4;
     var at = rows.length - 1;
     if (update) YTG.CATEGORIES.forEach(function (c, i) { if (c[0] === update) at = i; });
-    run(YTG.popup(label, '', rows, update ? at : 0, !!update, 'yt-guardian-item'));
+    run(YTG.popup(label, '', rows, update ? at : 0, !!update, 'guardiantube-item'));
   }
 
   function showCategories(at) {
@@ -1120,7 +1120,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
     });
     level = 3;
     run(YTG.popup('Categories to block', forWhom() + ' Hides channels and videos the shared list has under a category. Not a rating of every video.',
-      rows, at || 0, at !== undefined, 'yt-guardian-categories'));
+      rows, at || 0, at !== undefined, 'guardiantube-categories'));
   }
 
   // ---- Blocked words: for the Default, or for this profile only (the same menu as the viewing rules). ----
@@ -1201,7 +1201,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
     level = 3;
     run(YTG.popup('Blocked words', 'For ' + (wordsKey() ? (child() ? 'this profile only' : scopeLabel(wordsKey())) : 'the Default profile') + '.' +
       ' A video whose title or tags hold one of these whole words is hidden or refused. The words themselves are never shared.',
-      rows, at || 0, !!update, 'yt-guardian-words'));
+      rows, at || 0, !!update, 'guardiantube-words'));
   }
   // The words themselves, a few at a time, each one to remove.
   function showWordList(update) {
@@ -1212,7 +1212,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
     var rows = pageEnd(p);
     if (rows.length === 1) rows.push({ title: 'No words yet', command: {} });
     level = 4;
-    run(YTG.popup('Blocked words', 'Select a word to remove it.', rows, 0, !!update, 'yt-guardian-wordlist'));
+    run(YTG.popup('Blocked words', 'Select a word to remove it.', rows, 0, !!update, 'guardiantube-wordlist'));
   }
   // -> how many of the list are now blocked that were not before.
   function addWords(list) {
@@ -1229,7 +1229,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
     });
     level = 3;
     run(YTG.popup('Stay unlocked for', 'How long the menus stay open after the PIN.', rows, Math.max(0, YTG.TIMES.indexOf(now)),
-      false, 'yt-guardian-times'));
+      false, 'guardiantube-times'));
   }
 
   function showAges() {
@@ -1245,12 +1245,12 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
       }));
     level = 3;
     run(YTG.popup('Age preset', forWhom() + ' Sets shared-list categories, Shorts and starter words. Not a rating of every video.',
-      rows, 0, false, 'yt-guardian-age'));
+      rows, 0, false, 'guardiantube-age'));
   }
 
   // The shared list, checked while the parent watches; a change takes effect when the menus close.
   function checkNow(quiet) {
-    var check = window.ytGuardian.checkList;
+    var check = window.guardianTube.checkList;
     if (!check) return quiet || toast('No shared list in this build.');
     check(!quiet, function (outcome) {
       if (!quiet) toast(outcome === 'failed' ? 'Could not reach GuardianSupportBlock.'
@@ -1265,7 +1265,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
     if (id.indexOf('bk-') === 0) return backupAct(id);
     if (id === 'menu-support') return later(function () {
       level = 2;
-      run(YTG.infoPopup('Support GuardianTube', 'Sponsoring is optional', YTG.supportItems(), 'yt-guardian-support'));
+      run(YTG.infoPopup('Support GuardianTube', 'Sponsoring is optional', YTG.supportItems(), 'guardiantube-support'));
     });
     if (id.indexOf('menu-') === 0) return later(function () {
       drawMenu(id.slice(5), null, false);
@@ -1307,7 +1307,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
         pauseFor = 0;
         level = 2;
         run(YTG.popup('Pause all blocks for', 'Nothing is blocked for anyone on this TV while it lasts. Switching profile, restarting the app or turning the TV off for more than 5 minutes ends it.',
-          YTG.PAUSES.map(function (m) { return { title: YTG.pauseText(m), command: { pauselen: m } }; }), 0, false, 'yt-guardian-pause-len'));
+          YTG.PAUSES.map(function (m) { return { title: YTG.pauseText(m), command: { pauselen: m } }; }), 0, false, 'guardiantube-pause-len'));
       }, 'none', 'Enter your PIN to pause all blocks, then press OK');
     }
     if (id === 'useshared') {
@@ -1360,7 +1360,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
   };
   function showGuide() {
     level = 2;
-    run(YTG.popup('Finish setting up', 'New or reset install. A few short steps.', YTG.guideRows(), 1, false, 'yt-guardian-guide'));
+    run(YTG.popup('Finish setting up', 'New or reset install. A few short steps.', YTG.guideRows(), 1, false, 'guardiantube-guide'));
   }
   // ---- "PIN to switch to a less strict profile": while the rules of the profile used before are still in force, a
   // label stays on screen saying so (drawn by us: a toast would be gone in seconds). ----
@@ -1388,7 +1388,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
       heldShown = '';
       if (!text || !window.document.body || !window.document.createElement) return;
       heldNode = window.document.createElement('div');
-      heldNode.id = 'yt-guardian-held';
+      heldNode.id = 'guardiantube-held';
       heldNode.textContent = text;
       heldNode.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:2147483000;padding:0.6em 2em;text-align:center;' +
         'background:rgba(0,0,0,0.85);color:#fff;font-size:1.4rem;pointer-events:none;' + (YTG.BRAND ? 'border-top:3px solid ' + YTG.BRAND.accentLight + ';' : '');
@@ -1483,7 +1483,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
     });
     rows.push({ title: first ? 'I have kept the code' : 'Done', command: { bk: 'done' } });
     run(YTG.popup(first ? 'Backup is on. Keep this code' : 'Your backup code',
-      'Write down all three groups in order, or take a photo. Only this code gets the block list back, and anyone who has it can. ', rows, 3, false, 'yt-guardian-bk-code'));
+      'Write down all three groups in order, or take a photo. Only this code gets the block list back, and anyone who has it can. ', rows, 3, false, 'guardiantube-bk-code'));
   }
 
   var keypadNode = null;
@@ -1524,7 +1524,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
     level = 4;
     // From the hold-OK menu there is no list underneath: closing this is closing the menus.
     if (wordsFromMenu) level = 1;
-    run(YTG.popup('Add a blocked word', '', [{ title: 'Type the word', command: { bk: 'keys' } }], 0, false, 'yt-guardian-words-keys'));
+    run(YTG.popup('Add a blocked word', '', [{ title: 'Type the word', command: { bk: 'keys' } }], 0, false, 'guardiantube-words-keys'));
     drawKeys(null);
   }
   function openNameKeys() {
@@ -1532,7 +1532,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
     keys = YTG.keypadNew('', 'text');
     keysBusy = false;
     level = 4;
-    run(YTG.popup('Name this profile', '', [{ title: 'Type the name', command: { bk: 'keys' } }], 0, false, 'yt-guardian-name-keys'));
+    run(YTG.popup('Name this profile', '', [{ title: 'Type the name', command: { bk: 'keys' } }], 0, false, 'guardiantube-name-keys'));
     drawKeys(null);
   }
   function openKeys() {
@@ -1541,7 +1541,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
     keysBusy = false;
     level = 3;
     // A panel of our own underneath, so Back closes this step like any other menu.
-    run(YTG.popup('Enter your backup code', '', [{ title: 'Enter the code', command: { bk: 'keys' } }], 0, false, 'yt-guardian-bk-keys'));
+    run(YTG.popup('Enter your backup code', '', [{ title: 'Enter the code', command: { bk: 'keys' } }], 0, false, 'guardiantube-bk-keys'));
     drawKeys(null);
   }
   function keyPress(key) {
@@ -1610,7 +1610,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
         'Two TVs on one code overwrite each other.', [
         { title: 'Yes, this TV replaces it', command: { bk: 'adopt' } },
         { title: 'No, the other TV is still in use', command: { bk: 'keep-off' } }
-      ], 1, false, 'yt-guardian-bk-adopt'));
+      ], 1, false, 'guardiantube-bk-adopt'));
     });
   }
   var pendingRestore = null;
@@ -1672,7 +1672,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
         level = 3;
         run(YTG.popup('Delete the backup?', 'The online copy is removed and the code stops working. The block list on this TV stays.',
           [{ title: 'No, keep it', command: { bk: 'done' } }, { title: 'Yes, delete it', icon: 'EYE_OFF', command: { bk: 'delete' } }],
-          0, false, 'yt-guardian-bk-delete'));
+          0, false, 'guardiantube-bk-delete'));
       });
     }
   }
@@ -1716,7 +1716,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
         level = 2;
         run(YTG.popup('Pause until ' + until + '?', 'Nothing is blocked for anyone on this TV until then. It can be ended sooner from this menu.', [
           { title: 'No, keep blocking', command: { pause: 'no' } },
-          { title: 'Yes, pause until ' + until, icon: 'SLOW_MOTION_VIDEO', command: { pause: 'yes' } }], 0, false, 'yt-guardian-pause'));
+          { title: 'Yes, pause until ' + until, icon: 'SLOW_MOTION_VIDEO', command: { pause: 'yes' } }], 0, false, 'guardiantube-pause'));
       });
     }
     if (ours.pause) {
@@ -1749,7 +1749,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
           var n = YTG.wordsOf(device(), k, family).length;
           rows.push({ title: scopeLabel(k), subtitle: n + (n === 1 ? ' word' : ' words'), command: { word: 'scopeset', key: k } });
         });
-        run(YTG.popup('Words for', 'Whose blocked words to show and change.', rows, 0, false, 'yt-guardian-wordscope'));
+        run(YTG.popup('Words for', 'Whose blocked words to show and change.', rows, 0, false, 'guardiantube-wordscope'));
       });
     }
     if (ours.word === 'scopeset') {
@@ -1772,7 +1772,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
       return later(function () {
         run(YTG.popup('Remove \u201c' + ours.value + '\u201d?', 'It will no longer be blocked.', [
           { title: 'Remove', icon: 'EYE_OFF', command: { word: 'remove', value: ours.value } },
-          { title: 'Keep', command: { word: 'keep' } }], 1, false, 'yt-guardian-word'));
+          { title: 'Keep', command: { word: 'keep' } }], 1, false, 'guardiantube-word'));
       });
     }
     if (ours.word === 'keep') {
@@ -1790,7 +1790,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
   function listEditCommand(ours) {
     if (ours.allowHere) {
       var here = listed(ours.allowHere);
-      var pair = YTG.partner(device(), ours.allowHere, window.ytGuardian.names);
+      var pair = YTG.partner(device(), ours.allowHere, window.guardianTube.names);
       if (pair) here[/^UC/.test(pair) ? 'id' : 'name'] = pair;
       save(YTG.applyAction(device(), 'unblock', here, Date.now(), settings(), '', child()));
       back();
@@ -1810,7 +1810,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
     if (ours.remove) {
       // Back to the list from a single profile's entry changes nothing that was shared.
       if (!ours.profile) share(listed(ours.value), '', 0);
-      var other = YTG.partner(device(), ours.value, window.ytGuardian.names);
+      var other = YTG.partner(device(), ours.value, window.guardianTube.names);
       var left = YTG.applyRemove(device(), ours.remove, ours.value, ours.profile);
       if (other) left = YTG.applyRemove(left, ours.remove, other, ours.profile);
       // Unblocking for all also lifts a block the app was built with.
@@ -1863,7 +1863,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
         level = 1;
         run(YTG.popup('Block ' + (channel.name || 'this channel'), 'For whom?', [
           { title: 'All profiles', command: { block: 'all', why: picked } },
-          { title: 'This profile only', command: { block: 'this', why: picked } }], 0, false, 'yt-guardian-who'));
+          { title: 'This profile only', command: { block: 'this', why: picked } }], 0, false, 'guardiantube-who'));
       });
     }
     if (ours.block) return block(ours.why, ours.block === 'this' ? child() : null);
@@ -1905,10 +1905,10 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
     if (ours.item) return later(function () { showItem(ours.item, ours.value, ours.label, undefined, ours.profile); });
     if (ours.allowHere || ours.tag !== undefined || ours.remove) return listEditCommand(ours);
   }
-  window.ytGuardian.open = blockOrUnblock;
+  window.guardianTube.open = blockOrUnblock;
   // What a row's command does, for the tests (the app itself reads them from YouTube's command queue).
-  window.ytGuardian.testCommand = command;
-  window.ytGuardian.settings = function () { guarded(function () { showSettings(); }, true); };
+  window.guardianTube.testCommand = command;
+  window.guardianTube.settings = function () { guarded(function () { showSettings(); }, true); };
 
   var BACK = { 27: 1, 461: 1, 10009: 1, 8: 1 };
   window.addEventListener('keydown', function (e) {
@@ -1956,7 +1956,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
     if (recent.length > SECRET.length) recent.shift();
     if (recent.join() === SECRET.join()) {
       recent = [];
-      window.ytGuardian.settings();
+      window.guardianTube.settings();
     }
   }, true);
   // While the code keypad is up, the rest of a number or letter press is ours too: YouTube acts on some of
@@ -2014,7 +2014,7 @@ var YTG = typeof YTG === 'object' ? YTG : require('./backup.js');
     window.localStorage.setItem('ytaf-configuration', JSON.stringify(tt));
   }
   // The greeting says whose rules are in force. A pause is always announced, greeting on or off.
-  var pausedTo = window.ytGuardian.rules.paused ? Number(window.ytGuardian.rules.pausedUntil) : 0;
+  var pausedTo = window.guardianTube.rules.paused ? Number(window.guardianTube.rules.pausedUntil) : 0;
   if (settings().startMessage !== false || pausedTo) {
     var version = typeof YTG_VERSION === 'string' ? YTG_VERSION : '';
     var me = identity(), kid = child(), dev = device();

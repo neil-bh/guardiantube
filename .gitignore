@@ -58,7 +58,6 @@ pool.url
 /.ai/
 /notes/
 /.baseline
-/.claude/
 /research_notes/
 /reports/
 .wrangler/

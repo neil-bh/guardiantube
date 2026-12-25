@@ -607,7 +607,7 @@ if (!YTG.BRAND && typeof require === 'function') YTG.BRAND = require('./brand.js
     var root = el(null, { display: 'block', position: 'fixed', left: '0', top: '0', right: '0', bottom: '0',
       zIndex: '2147483646', paddingTop: 4, backgroundColor: BR.bg, color: BR.text,
       fontFamily: 'Roboto, sans-serif', textAlign: 'center' });
-    root.id = 'yt-guardian-keypad';
+    root.id = 'guardiantube-keypad';
     el(root, { fontSize: 2.6, fontWeight: 'bold' }, title);
     el(root, { fontSize: 1.6, marginTop: 0.8, marginLeft: 15, marginRight: 15, color: BR.muted }, hint);
     var code = line(root, 2);

@@ -196,13 +196,13 @@ test('switching profile in the running app', () => {
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../clients/tizen/hook.js'), 'utf8'), context);
   const shorts = () => JSON.parse(s.getItem('ytaf-configuration') || '{}').enableShorts;
   const load = () => vm.runInContext('JSON.parse("{}")', context);
-  assert.equal(window.ytGuardian.rules.categories.length, ALL.length - 1);
+  assert.equal(window.guardianTube.rules.categories.length, ALL.length - 1);
   pick(s, 'FULL_UNICORN', 'alex');
   load();
-  assert.deepEqual([window.ytGuardian.rules.categories.length, shorts(), reloads], [ALL.length, false, 1]);
+  assert.deepEqual([window.guardianTube.rules.categories.length, shorts(), reloads], [ALL.length, false, 1]);
   pick(s, 'FULL_UNICORN', 'sammy');
   load();
-  assert.deepEqual([window.ytGuardian.rules.categories.length, shorts(), reloads], [ALL.length - 1, true, 1]);
+  assert.deepEqual([window.guardianTube.rules.categories.length, shorts(), reloads], [ALL.length - 1, true, 1]);
 });
 
 // A shared-list entry for `ID`, as the TV would cache it.

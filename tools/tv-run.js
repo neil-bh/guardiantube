@@ -4,7 +4,7 @@
 // Standalone does it. Signed out. Usage: tools/tv-run.js OUTDIR [rules.json] [key,key,...]
 const fs = require('node:fs');
 const path = require('node:path');
-const { chromium } = require(process.env.PLAYWRIGHT || path.join(process.env.HOME, 'projects/remote-browser/server/node_modules/playwright-core'));
+const { chromium } = require(process.env.PLAYWRIGHT || path.join(process.env.HOME, 'projects/remote-browser-core/server/node_modules/playwright-core'));
 
 const [out, rulesFile, keys = ''] = process.argv.slice(2);
 if (!out) { console.error('usage: tools/tv-run.js OUTDIR [rules.json] [keys]'); process.exit(2); }
@@ -54,7 +54,7 @@ const bundle = fs.readFileSync(process.env.BUNDLE || path.join(__dirname, '../di
   await page.waitForTimeout(8000);
   let n = 0;
   const shot = async (label) => {
-    const state = await page.evaluate(() => ({ hash: location.hash, guardian: window.ytGuardian && window.ytGuardian.totals, tizentube: typeof window.queuedVideos === 'object',
+    const state = await page.evaluate(() => ({ hash: location.hash, guardian: window.guardianTube && window.guardianTube.totals, tizentube: typeof window.queuedVideos === 'object',
       text: document.body.innerText.replace(/\s+/g, ' ').slice(0, 500) }));
     await page.screenshot({ path: path.join(out, `${n}-${label}.png`) });
     console.log(n++, label, JSON.stringify(state));

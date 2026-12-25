@@ -54,9 +54,9 @@ done
 # 3c. Private material never goes in a tracked file. Files git would track = tracked + untracked-not-ignored.
 #     (/home/owner/ is the TV's own path and is allowed.) Generic patterns (a /home/<user>/ path, a *.ts.net name) are always checked. Names that must never appear (a
 #     tailnet, host or person) are one extended regex per line in a file OUTSIDE the repository, so no private
-#     literal lives here: ${GT_PRIVATE_PATTERNS:-$HOME/.config/yt-guardian-private-patterns}. Absent file: generic only.
+#     literal lives here: ${GT_PRIVATE_PATTERNS:-$HOME/.config/guardiantube-private-patterns}. Absent file: generic only.
 private='/home/[a-z][a-z0-9_-]*/|[a-z0-9-]+\.ts\.net'
-pf="${GT_PRIVATE_PATTERNS:-$HOME/.config/yt-guardian-private-patterns}"
+pf="${GT_PRIVATE_PATTERNS:-$HOME/.config/guardiantube-private-patterns}"
 [ -f "$pf" ] && private="$private|$(grep -v '^[[:space:]]*\(#\|$\)' "$pf" | paste -sd'|')"
 while IFS= read -r f; do
   case "$f" in tools/check) continue ;; esac
@@ -79,7 +79,7 @@ done < <(git ls-files --cached --others --exclude-standard -- core clients/tizen
 #    DECISIONS, learnings, session-start): a reader of the public tree cannot open them.
 ignored_refs='docs/(plans|reviews|reports)/|docs/(STATUS|DECISIONS|learnings)\.md|tools/session-start'
 while IFS= read -r f; do
-  case "$f" in .gitignore|tools/check) continue ;; esac
+  case "$f" in .gitignore|tools/check|.claude/settings.json) continue ;; esac
   [ -f "$f" ] || continue
   grep -IEq "$ignored_refs" "$f" 2>/dev/null && { echo "FAIL mentions a git-ignored working file (docs/plans, reviews, reports, STATUS, DECISIONS, learnings, tools/session-start): $f"; fail=1; }
 done < <(git ls-files --cached --others --exclude-standard)
