@@ -1,6 +1,6 @@
 {
   "name": "guardiantube",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "GuardianTube: a parental filter for YouTube.",
   "license": "GPL-3.0-only",
