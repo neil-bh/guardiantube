@@ -442,6 +442,8 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
           subtitle: s.switchPin !== true ? 'Off' : !s.hasPin ? 'Needs a PIN to be set' : 'On: the stricter rules stay until the PIN' });
       }
       rows.push({ id: 'startmsg', title: 'Show GT Welcome Message', icon: 'INFO', box: box(s.startMessage !== false) });
+      rows.push({ id: 'updatecheck', title: 'Check for GT updates', icon: 'INFO', box: box(s.updateCheck !== false),
+        subtitle: s.updateCheck === false ? 'Off' : 'Asks the GuardianTube website for the newest version number' });
     } else if (menu === 'backup') {
       // s.backup = { supported, on, auto, note }. Off until a parent turns it on; nothing to do with sharing.
       var b = s.backup || {};
@@ -547,11 +549,13 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
   };
   // The address as people type it: no https://.
   GT.shortAddress = function (url) { return String(url || '').replace(/^https?:\/\//, ''); };
-  GT.supportItems = function () {
-    if (!GT.SUPPORT_QR || !GT.SPONSOR_URL) return [{ text: 'Sponsoring is optional. It never changes what your child can watch.' }];
+  // The Support screen's own lines: the version and, once known, whether it is the newest. note = that one line ('' = none).
+  GT.supportItems = function (note) {
+    var head = note ? [{ text: note }] : [];
+    if (!GT.SUPPORT_QR || !GT.SPONSOR_URL) return head.concat([{ text: 'Sponsoring is optional. It never changes what your child can watch.' }]);
     // The QR picture is drawn tall and covers whatever is listed after it, so it goes last: all text sits above it.
-    var items = [{ text: 'Scan to open the GuardianTube Sponsor page' }, { text: GT.shortAddress(GT.SPONSOR_URL) },
-      { text: 'Sponsoring is optional. It never changes what your child can watch.' }];
+    var items = head.concat([{ text: 'Scan to open the GuardianTube Sponsor page' }, { text: GT.shortAddress(GT.SPONSOR_URL) },
+      { text: 'Sponsoring is optional. It never changes what your child can watch.' }]);
     if (GT.GUIDE_URL) items.push({ text: 'User guide: ' + GT.shortAddress(GT.GUIDE_URL) });
     items.push({ qr: GT.SUPPORT_QR });
     return items;
@@ -578,6 +582,19 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
   function identity() { return GT.identity(window.localStorage.getItem(GT.identityKey)); }
   function unfiltered() { return GT.isUnfiltered(identity(), window.sessionStorage, Date.now()); }
   function parent() { return identity().type === 'CORE_ID'; }
+  // The newer version the website named at the last check ('' = none, or checking is switched off).
+  function newerVersion() {
+    if (typeof GT_VERSION !== 'string' || !GT.updateAvailable || settings().updateCheck === false) return '';
+    return GT.updateAvailable(window.localStorage, GT_VERSION.trim());
+  }
+  // The Support screen's first line.
+  function versionLine() {
+    var mine = typeof GT_VERSION === 'string' ? GT_VERSION.trim() : '';
+    if (!mine) return '';
+    var newer = newerVersion();
+    if (newer) return 'Version ' + newer + ' is out (this is ' + mine + '). Ask whoever set up GuardianTube to update it. Steps: ' + GT.shortAddress(GT.SETUP_URL || '');
+    return 'Version ' + mine + (GT.updateIsLatest && newerVersion() === '' && settings().updateCheck !== false && GT.updateIsLatest(window.localStorage, mine, Date.now()) ? ', the newest' : '');
+  }
   // The PIN is kept as a salted hash where this TV can make one (purecrypto.js); a plain one is
   // replaced by its hash the first time it is entered correctly. A TV with no typed arrays keeps the plain form.
   function hasPin() { return settings().hasPin === true; }
@@ -1265,7 +1282,7 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
     if (id.indexOf('bk-') === 0) return backupAct(id);
     if (id === 'menu-support') return later(function () {
       level = 2;
-      run(GT.infoPopup('Support GuardianTube', 'Sponsoring is optional', GT.supportItems(), 'guardiantube-support'));
+      run(GT.infoPopup('Support GuardianTube', 'Sponsoring is optional', GT.supportItems(versionLine()), 'guardiantube-support'));
     });
     if (id.indexOf('menu-') === 0) return later(function () {
       drawMenu(id.slice(5), null, false);
@@ -1334,6 +1351,10 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
       var sm = device();
       sm.startMessage = s.startMessage === false;
       save(sm);
+    } else if (id === 'updatecheck') {
+      var uc = device();
+      uc.updateCheck = s.updateCheck === false;
+      save(uc);
     } else if (id === 'shorts') {
       var shortsOn = !viewingNow().shorts;
       saveViewing({ shorts: shortsOn });
@@ -1999,6 +2020,9 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
   } else if (!notice && parent() && seenFaults.n && !seenFaults.told) {
     notice = 'GuardianTube hid ' + seenFaults.n + (seenFaults.n === 1 ? ' thing' : ' things') + ' it could not check. See GuardianTube Settings.';
     GT.faultsTold(window.localStorage);
+  } else if (!notice && parent() && settings().startMessage === false && newerVersion() && GT.updateTellOnce(window.localStorage, newerVersion())) {
+    // The welcome message is off, so a new version is said once in a banner of its own.
+    notice = 'GuardianTube ' + newerVersion() + ' is available. Ask whoever set up GuardianTube to update it.';
   } else if (!notice && settings().mode === 'approved') {
     // Nothing unapproved shows, so there may be no video to hold OK on: say how to get back in.
     notice = 'Approved-only mode is on. Settings, GuardianTube Settings changes it.';
@@ -2025,7 +2049,11 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
       var heldNow = settings().heldAs;
       if (heldNow && !pausedTo) greeting = GT.heldText(heldNow.key ? (dev.names || {})[heldNow.key] || (dev.autoNames || {})[heldNow.key] || '' : '');
     } catch (e) { /* the usual greeting */ }
-    window.setTimeout(function () { run(GT.toast('GuardianTube' + (version ? ' ' + version : ''), greeting)); }, 2300);
+    // A parent also hears of a newer version (read when the banner is drawn, so a check that finished meanwhile counts).
+    window.setTimeout(function () {
+      var newer = parent() ? newerVersion() : '';
+      run(GT.toast('GuardianTube' + (version ? ' ' + version : ''), (newer ? greeting.replace(/\.$/, '') + '. Update ' + newer + ' is available' : greeting)));
+    }, 2300);
   }
   if (notice) {
     window.localStorage.removeItem(NOTICE);

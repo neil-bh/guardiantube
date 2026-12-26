@@ -2,6 +2,11 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow `VERSION`.
 
+## [1.0.3]
+
+### The app
+- Update notice: the app asks this website for the newest version number (`/version.json`, at most every 12 hours, an hour after a failed try; nothing about the TV or family is sent) and tells a parent in the welcome banner and on the Support screen when a newer version is out. It never installs anything. Switch it off in Settings, "Check for GT updates".
+
 ## [1.0.2]
 
 ### The app

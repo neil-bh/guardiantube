@@ -373,6 +373,22 @@
   if (typeof GT_POOL === 'string' && window.fetch && GT.poolFlush && (flushing.share === true || flushing.shareWords === true)) {
     GT.poolFlushPaced();
   }
+  // Is a newer GuardianTube out? One small request to the website at most every 12 hours; the answer is only
+  // remembered here and shown in the welcome message and on the Support screen. A parent can switch it off.
+  var checkUpdate = function () {
+    var on = true;
+    try { on = GT.loadSettings(window.localStorage, family).updateCheck !== false; } catch (e) { /* the default: on */ }
+    if (on) GT.updateCheck(GT_UPDATE, { store: window.localStorage, fetch: window.fetch.bind(window), now: Date.now(), parse: parse });
+  };
+  if (typeof GT_UPDATE === 'string' && window.fetch && GT.updateCheck) {
+    checkUpdate();
+    // A TV's power button often only suspends the app: look again on coming back (the wait above limits it).
+    if (window.document && window.document.addEventListener) {
+      window.document.addEventListener('visibilitychange', function () {
+        if (window.document.visibilityState === 'visible') checkUpdate();
+      });
+    }
+  }
   // The shared list: checked on start, then every quarter hour while the app runs (and on coming back from
   // standby, where timers may not have run). A pause has no list address: it ends with a restart.
   var url = window.guardianTube.rules.listUrl;

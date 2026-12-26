@@ -129,6 +129,13 @@ test('startup message row is on unless switched off', () => {
   assert.equal(GT.settingsRows({ startMessage: false }, 'a', true, 0, 'pin').find(r => r.id === 'startmsg').box, 'off');
 });
 
+test('update check row is on unless switched off, and the Support screen leads with the version line', () => {
+  assert.equal(GT.settingsRows({}, 'a', true, 0, 'pin').find(r => r.id === 'updatecheck').box, 'on');
+  assert.equal(GT.settingsRows({ updateCheck: false }, 'a', true, 0, 'pin').find(r => r.id === 'updatecheck').box, 'off');
+  assert.equal(GT.supportItems('Version 1.0.2')[0].text, 'Version 1.0.2');
+  assert.notEqual(GT.supportItems()[0].text, 'Version 1.0.2');
+});
+
 test('GuardianSupportBlock: one menu row, and a submenu with its switches and the shared list', () => {
   const list = { channels: 1, videos: 4, checked: new Date(2026, 11, 16, 9, 5).getTime() };
   const row = GT.settingsRows({ list }, 'a', false, 0).find((r) => r.id === 'menu-shared');

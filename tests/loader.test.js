@@ -785,3 +785,40 @@ test('our own storage is read with the original JSON.parse, never the filtered o
     assert.equal(calls, 0, 'neither call went through the replaced parse');
   } finally { JSON.parse = original; }
 });
+
+// ---- the update notice (GT.updateCheck): only a version number is fetched, and nothing is installed.
+test('versionNewer compares x.y.z numerically and ignores anything else', () => {
+  assert.equal(GT.versionNewer('1.0.3', '1.0.2'), true);
+  assert.equal(GT.versionNewer('1.10.0', '1.9.9'), true);
+  assert.equal(GT.versionNewer('1.0.2', '1.0.2'), false);
+  assert.equal(GT.versionNewer('1.0.1', '1.0.2'), false);
+  assert.equal(GT.versionNewer('2.0.0-evil', '1.0.2'), false);
+  assert.equal(GT.versionNewer('', '1.0.2'), false);
+});
+
+test('updateCheck stores the newest version, waits 12 hours, and a failure changes nothing', async () => {
+  const mem = {};
+  const store = { getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: (k) => { delete mem[k]; } };
+  const T0 = 2e12, urls = [];
+  const answer = (body, ok = true) => async (url) => { urls.push(url); return { ok, status: ok ? 200 : 500, text: async () => body }; };
+  const run = (fetch, now, force) => GT.updateCheck('https://x.test/version.json', { store, fetch, now, parse: JSON.parse, force });
+  assert.equal(await run(answer('{"version":"1.0.3"}'), T0), 'checked');
+  assert.equal(urls[0], 'https://x.test/version.json?t=' + T0);
+  assert.equal(GT.updateAvailable(store, '1.0.2'), '1.0.3');
+  assert.equal(GT.updateAvailable(store, '1.0.3'), '');
+  assert.equal(GT.updateIsLatest(store, '1.0.3', T0 + 1), true);
+  assert.equal(GT.updateIsLatest(store, '1.0.4', T0 + 1), false);
+  assert.equal(GT.updateIsLatest(store, '1.0.3', T0 + 3 * 24 * 3600 * 1000), false);
+  assert.equal(await run(answer('{"version":"9.9.9"}'), T0 + 60 * 60 * 1000), 'not-due');
+  assert.equal(urls.length, 1);
+  assert.equal(await run(answer('x', false), T0 + 13 * 3600 * 1000), 'failed');
+  assert.equal(await run(answer('x', false), T0 + 13 * 3600 * 1000 + 1000), 'not-due', 'a failure waits an hour, not for the next start');
+  const later = T0 + 15 * 60 * 60 * 1000;
+  assert.equal(await run(answer('x', false), later), 'failed');
+  assert.equal(await run(answer('{"version":"not a version"}'), later + 2 * 3600 * 1000), 'failed');
+  assert.equal(await run(async () => { throw new Error('offline'); }, later + 4 * 3600 * 1000), 'failed');
+  assert.equal(GT.updateAvailable(store, '1.0.2'), '1.0.3', 'a failed check keeps the last answer');
+  assert.equal(GT.updateTellOnce(store, '1.0.3'), true);
+  assert.equal(GT.updateTellOnce(store, '1.0.3'), false);
+  assert.equal(GT.updateTellOnce(store, '1.0.4'), true);
+});

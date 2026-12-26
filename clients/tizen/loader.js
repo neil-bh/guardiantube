@@ -775,6 +775,56 @@ var GT = typeof GT === 'object' ? GT : require('../../core/rules.js');
   // How long to wait before trying again to store a list that did not fit: 1 hour, 6 hours, then a day.
   var RETRY = [60 * MINUTE, 6 * 60 * MINUTE, DAY];
 
+  // ---- Is a newer GuardianTube out? The website keeps one tiny file, version.json ({"version":"1.0.3"}). The TV only
+  // asks for it (nothing about the TV or the family is sent) and remembers the answer; it never installs anything.
+  var UPDATE = 'yt-guardian-update', UPDATE_TOLD = 'yt-guardian-update-told';
+  var SEMVER = /^(\d{1,4})\.(\d{1,4})\.(\d{1,4})$/;
+  // true when version a is newer than version b; false for anything that is not x.y.z.
+  GT.versionNewer = function (a, b) {
+    var x = SEMVER.exec(String(a)), y = SEMVER.exec(String(b));
+    if (!x || !y) return false;
+    for (var i = 1; i <= 3; i++) if (Number(x[i]) !== Number(y[i])) return Number(x[i]) > Number(y[i]);
+    return false;
+  };
+  // The newest version the last check found, if it is newer than current ('' otherwise).
+  GT.updateAvailable = function (store, current) {
+    var got = read(store, UPDATE);
+    return got && GT.versionNewer(got.latest, current) ? String(got.latest) : '';
+  };
+  // Is current known to be the newest? Only when a check in the last two days named exactly this version.
+  GT.updateIsLatest = function (store, current, now) {
+    var got = read(store, UPDATE);
+    return !!(got && String(got.latest) === String(current) && Number(got.at) <= now && now - Number(got.at) < 2 * DAY);
+  };
+  // One banner per new version when the welcome message is off: true the first time it is asked about a version.
+  GT.updateTellOnce = function (store, latest) {
+    if (!latest || store.getItem(UPDATE_TOLD) === latest) return false;
+    try { store.setItem(UPDATE_TOLD, latest); } catch (e) { /* told again next start */ }
+    return true;
+  };
+  // env = { store, fetch, now, parse, force }. Asks at most every 12 hours after an answer and every hour after a
+  // failure (force skips that). The time is written before asking, so repeated starts cannot repeat a failing request.
+  // Resolves to 'checked', 'not-due' or 'failed', never rejects; a failure keeps the last answer.
+  GT.updateCheck = function (url, env) {
+    var rec = read(env.store, UPDATE) || {}, next = Number(rec.next) || 0;
+    if (!env.force && next > env.now && next - env.now <= 12 * 60 * MINUTE) return Promise.resolve('not-due');
+    var keep = SEMVER.test(String(rec.latest)) ? { latest: String(rec.latest), at: Number(rec.at) || 0 } : {};
+    var put = function (o, wait) {
+      var rec2 = { next: env.now + wait }; for (var k in o) rec2[k] = o[k];
+      try { env.store.setItem(UPDATE, JSON.stringify(rec2)); } catch (e) { /* asked again next start */ }
+    };
+    put(keep, 60 * MINUTE);
+    return env.fetch(url + '?t=' + env.now, { credentials: 'omit' }).then(function (r) {
+      if (!r.ok) throw new Error('version ' + r.status);
+      return r.text();
+    }).then(function (text) {
+      var v = env.parse(text);
+      if (!v || !SEMVER.test(String(v.version))) throw new Error('bad version file');
+      put({ latest: String(v.version), at: env.now }, 12 * 60 * MINUTE);
+      return 'checked';
+    }).then(null, function () { return 'failed'; });
+  };
+
   // env = { store, fetch, now, parse, force }; force skips the wait (used on start). Resolves to 'updated', 'current',
   // 'not-due', 'failed', 'held' (the new list has fewer than half the entries of the one in use: the one in use is
   // kept for 24 hours, then the smaller one is taken, because removals must be possible) or 'too-big' (it does

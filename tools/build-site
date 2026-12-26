@@ -41,6 +41,10 @@ fs.rmSync(dist, { recursive: true, force: true });
 for (const p of pages) put(p.path === '/' ? 'index.html' : p.path.slice(1) + '/index.html', layout(p));
 put('404.html', layout({ path: '/404', title: 'Page not found', desc: 'Page not found.', body: '<p class="lead">There is nothing at this address.</p><ul><li><a href="/">Home</a></li><li><a href="/set-up">Set up</a></li><li><a href="/guide">User guide</a></li><li><a href="/faq">FAQ</a></li></ul>' }));
 put('favicon.svg', FAVICON);
+// The TV app asks for this tiny file to learn the newest version (clients/tizen/loader.js, GT.updateCheck).
+put('version.json', JSON.stringify({ version: VERSION }) + '\n');
+// The TV app runs on youtube.com, so a browser only lets it read this one file if the file says any site may.
+put('_headers', '/version.json\n  Access-Control-Allow-Origin: *\n  Cache-Control: no-cache\n');
 put('assets/style.css', fs.readFileSync(path.join(src, 'style.css')));
 for (const f of fs.readdirSync(path.join(root, 'site', 'assets'))) put('assets/' + f, fs.readFileSync(path.join(root, 'site', 'assets', f)));
 put('robots.txt', 'User-agent: *\nAllow: /\n');
