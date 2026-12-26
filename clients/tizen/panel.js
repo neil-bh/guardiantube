@@ -1483,7 +1483,7 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
     });
     rows.push({ title: first ? 'I have kept the code' : 'Done', command: { bk: 'done' } });
     run(GT.popup(first ? 'Backup is on. Keep this code' : 'Your backup code',
-      'Write down all three groups in order, or take a photo. Only this code gets the block list back, and anyone who has it can. ', rows, 3, false, 'guardiantube-bk-code'));
+      'Write down all three groups in order, or take a photo. Only this code gets the block list back, and it cannot be recovered or reset if you lose it. Anyone who has it can restore the list. ', rows, 3, false, 'guardiantube-bk-code'));
   }
 
   var keypadNode = null;
