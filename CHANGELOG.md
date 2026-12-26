@@ -2,6 +2,11 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow `VERSION`.
 
+## [1.0.2]
+
+### The app
+- The backup code screen now says the code cannot be recovered if it is lost.
+
 ## [1.0.1]
 
 ### The app
