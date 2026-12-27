@@ -2,6 +2,12 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow `VERSION`.
 
+## [1.1.1]
+
+### Changed
+- New "About GuardianTube" screen in GuardianTube Settings: what the app is, the version, and that it is counted anonymously.
+- The one-time start-up message about counting is gone. The first count still waits a day after the app is first open on a parent's profile.
+
 ## [1.1.0]
 
 ### The app

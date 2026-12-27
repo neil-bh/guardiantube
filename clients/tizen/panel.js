@@ -493,6 +493,7 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
       rows.push(more('menu-pin', 'PIN and startup', 'LOCK', s.hasPin ? 'On: PIN set' : 'Off'));
       if (s.poolOn) rows.push(more('menu-backup', 'Backup and restore', 'SHARE', s.backup && s.backup.supported === false ? 'Not available on this TV' : s.backup && s.backup.on ? 'On' + (s.backup.auto ? ': after every change' : '') : 'Off'));
       rows.push(more('menu-support', 'Support GuardianTube', 'MONEY_HEART', 'Sponsor page and QR code'));
+      rows.push(more('menu-about', 'About GuardianTube', 'INFO', 'What it is, and what is counted'));
       // Pausing asks for the PIN again and to confirm; while it runs the row says until when, and a row ends it.
       var paused = Number(s.pausedUntil) > now && Number(s.pausedUntil) - now <= GT.PAUSE_MS + 5 * 60 * 1000;
       rows.push({ id: 'pause', title: 'Pause all blocks', icon: 'SLOW_MOTION_VIDEO', box: box(paused),
@@ -554,6 +555,18 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
   };
   // The address as people type it: no https://.
   GT.shortAddress = function (url) { return String(url || '').replace(/^https?:\/\//, ''); };
+  // The About screen: what the app is and why, and that it is counted. counted = true, false (switched off) or null (a build with no service).
+  // Each line has room for two rows of text on the TV (about 70 letters); a longer one runs into the next.
+  GT.aboutItems = function (note, counted) {
+    var items = [{ text: 'GuardianTube blocks the channels, videos and words you choose.' },
+      { text: 'For children too old for YouTube Kids, too young for all of YouTube.' }];
+    if (counted === true) {
+      items.push({ text: 'To improve this app and measure its reach, it is counted anonymously.' });
+      items.push({ text: 'You can turn this off in GuardianSupportBlock Settings.' });
+    }
+    if (counted === false) items.push({ text: 'Anonymous counting is off on this TV.' });
+    return note ? items.concat([{ text: note }]) : items;
+  };
   // The Support screen's own lines: the version and, once known, whether it is the newest. note = that one line ('' = none).
   GT.supportItems = function (note) {
     var head = note ? [{ text: note }] : [];
@@ -1297,6 +1310,11 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
       level = 2;
       run(GT.infoPopup('Support GuardianTube', 'Sponsoring is optional', GT.supportItems(versionLine()), 'guardiantube-support'));
     });
+    if (id === 'menu-about') return later(function () {
+      level = 2;
+      var counted = typeof GT_POOL === 'string' && GT.countOff ? !GT.countOff(window.localStorage) : null;
+      run(GT.infoPopup('About GuardianTube', 'Parental controls for YouTube', GT.aboutItems(versionLine(), counted), 'guardiantube-about'));
+    });
     if (id.indexOf('menu-') === 0) return later(function () {
       drawMenu(id.slice(5), null, false);
       if (id === 'menu-shared') checkNow(true);
@@ -1394,14 +1412,13 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
     if (kept && on && window.guardianTube.countNow) window.guardianTube.countNow();
     return kept;
   }
-  // Says once that this TV is counted: when a parent's profile is in use and the line can be seen, so not over a video, a
-  // menu or the choice of profile. Written down first: a TV with no room for that is neither told each minute nor counted.
-  function tellCount() {
+  // Notes when a parent's profile first has the app open: the anonymous count begins a day later (count.js). Nothing is shown;
+  // the About screen says that the TV is counted.
+  function startCount() {
     try {
-      if (typeof GT_POOL !== 'string' || !GT.countUntold || !parent() || !ready() || settings().fresh === true) return;
-      if (pad || keys || level > 0 || /watch|welcome|account/i.test(String(window.location.hash || '')) || window.document.visibilityState === 'hidden') return;
-      if (GT.countUntold(window.localStorage, Date.now()) && GT.countTell(window.localStorage, Date.now())) toast(GT.COUNT_TEXT);
-    } catch (e) { /* told another time; nothing is counted until then */ }
+      if (typeof GT_POOL !== 'string' || !GT.countStart || !parent() || !ready()) return;
+      GT.countStart(window.localStorage, Date.now());
+    } catch (e) { /* noted another time; nothing is counted until then */ }
   }
 
   // ---- After a new or reset install: three short steps, until the parent says they are done. ----
@@ -2045,9 +2062,9 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
   window.setTimeout(heldNotice, 4000);
   // Left alone too long, or the menus have locked: the keypad must not stay over the app.
   window.setInterval(function () { if (keys && (Date.now() >= keysUntil || !(minutesLeft() || taskOk()))) closeKeys(); }, 2000);
-  // After the greeting and any start-up notice, then each minute for a parent who comes later.
-  window.setTimeout(tellCount, 15 * 1000);
-  window.setInterval(tellCount, 61 * 1000);
+  // Soon after the start, then each minute for a parent who comes later.
+  window.setTimeout(startCount, 15 * 1000);
+  window.setInterval(startCount, 61 * 1000);
   window.setTimeout(backupTick, 15 * 1000);
   window.setInterval(backupTick, 20 * 1000);
 

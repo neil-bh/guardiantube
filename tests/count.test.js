@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The anonymous daily count: what is sent, when, and that nothing goes before a parent has been told.
+// The anonymous daily count: what is sent, when, and that nothing goes before a parent has opened the app.
 const test = require('node:test');
 const assert = require('node:assert');
 const GT = require('../clients/tizen/panel.js');
@@ -15,9 +15,9 @@ function tv(settings = {}, device = {}) {
   return { s, sent, answer, run };
 }
 
-test('nothing is sent before a parent has been told, or when it is switched off', async () => {
+test('nothing is sent before a parent has opened the app, or when it is switched off', async () => {
   const a = tv();
-  assert.equal(await a.run(at('2027-01-04')), 'not-told');
+  assert.equal(await a.run(at('2027-01-04')), 'not-started');
   const off = tv();
   GT.countAnswer(off.s, true);
   GT.countAnswer(off.s, false);
@@ -78,11 +78,11 @@ test('a no that cannot be written down, or a damaged record, never leaves an old
   a.s.setItem = () => { throw new Error('full'); };
   assert.equal(GT.countAnswer(a.s, false), false);
   a.s.setItem = real;
-  assert.equal(await a.run(T), 'not-told');
+  assert.equal(await a.run(T), 'not-started');
   GT.countAnswer(a.s, false);
   assert.equal(GT.countOff(a.s), true);
   a.s.setItem('yt-guardian-count', '{"told":tr');
-  assert.equal(await a.run(T), 'not-told');
+  assert.equal(await a.run(T), 'not-started');
   assert.equal(a.sent.length, 0);
 });
 
@@ -104,21 +104,20 @@ test('days are UTC, as on the service, so week and month land where the TV meant
   assert.deepEqual(a.sent.map((x) => [x.body.week, x.body.month]), [[true, true], [true, true]]);
 });
 
-test('a parent is told once, and the first count waits 24 hours', async () => {
+test('the start is noted once, and the first count waits 24 hours', async () => {
   const a = tv(), T = at('2027-01-04');
-  assert.equal(GT.countUntold(a.s, T), true);
-  assert.equal(GT.countUntold(a.s, at('2020-01-01')), false, 'not while the clock is wrong');
-  GT.countTell(a.s, T);
-  assert.equal(GT.countUntold(a.s, T), false);
+  assert.equal(GT.countStart(a.s, at('2020-01-01')), false, 'not while the clock is wrong');
+  assert.equal(GT.countStart(a.s, T), true);
+  assert.equal(GT.countStart(a.s, T + 5000), false, 'once');
   assert.equal(await a.run(T + 1000), 'not-due');
   assert.equal(await a.run(at('2027-01-05', 11)), 'not-due', 'a new date is not enough');
   assert.equal(await a.run(at('2027-01-05')), 'counted');
-  const early = tv(); GT.countTell(early.s, at('2027-03-01'));
-  assert.equal(await early.run(T), 'not-due', 'told by a clock that was ahead');
+  const early = tv(); GT.countStart(early.s, at('2027-03-01'));
+  assert.equal(await early.run(T), 'not-due', 'noted by a clock that was ahead');
   assert.equal(await early.run(at('2027-01-05', 11)), 'not-due');
   assert.equal(await early.run(at('2027-01-05')), 'counted');
-  const no = tv(); GT.countTell(no.s, T); GT.countAnswer(no.s, false);
-  assert.equal(GT.countUntold(no.s, T), false);
+  const no = tv(); GT.countStart(no.s, T); GT.countAnswer(no.s, false);
+  assert.equal(GT.countStart(no.s, T), false);
   assert.equal(await no.run(at('2027-01-05')), 'off');
   assert.equal(no.sent.length, 0);
 });

@@ -2,11 +2,11 @@
 // Anonymous usage counts. At most once a day the TV tells the service "count me": the app version, the TV's software
 // version, and whether this is its first count ever, this week or this month. The TV works that out from the dates it
 // keeps here; no ID of any kind is sent, so the service can only add to totals. Nothing is sent until a day
-// after a parent has been told, and a parent can switch it off. ES5 plus promises.
+// after a parent's profile first has the app open; the About screen says so, and a parent can switch it off. ES5 plus promises.
 var GT = typeof GT === 'object' ? GT : require('./pool.js');
 
 (function () {
-  // { told, off, day, week, month, features, next, room }: told = when a parent was told, or true once a parent has
+  // { told, off, day, week, month, features, next, room }: told = when a parent's profile first had the app open, or true once a parent has
   // switched it on by hand; off = switched off; and when it was last counted.
   // On this TV only.
   var KEY = 'yt-guardian-count';
@@ -27,7 +27,7 @@ var GT = typeof GT === 'object' ? GT : require('./pool.js');
   function dayOf(ms) { return new Date(ms).toISOString().slice(0, 10); }
   function weekOf(ms) { return dayOf(ms - (new Date(ms).getUTCDay() + 6) % 7 * DAY); } // the Monday
 
-  // The switch is kept in one place, with the dates: if that record is lost or damaged, the TV counts as not told yet
+  // The switch is kept in one place, with the dates: if that record is lost or damaged, the TV counts as not started yet
   // and sends nothing.
   GT.countOff = function (store) { return record(store).off === true; };
   // A "no" that cannot be written down (no room) takes the whole record away instead, so an older "yes" cannot stand.
@@ -39,10 +39,14 @@ var GT = typeof GT === 'object' ? GT : require('./pool.js');
     if (!yes) { try { store.removeItem(KEY); } catch (e) { /* no storage at all */ } }
     return false;
   };
-  // A parent is told once, in a line at the start; counting begins 24 hours later, so there is time to switch it off first.
-  GT.COUNT_TEXT = 'To improve the app, this TV is counted once a day, with no ID. Turn it off in Settings.';
-  GT.countUntold = function (store, now) { var r = record(store); return now >= SANE && !r.told && r.off !== true; };
-  GT.countTell = function (store, now) { var r = record(store); r.told = now; return keep(store, r); };
+  // The About screen says that the TV is counted. Counting begins 24 hours after a parent's profile first has the app
+  // open, so there is time to switch it off first. Notes the start once; true = noted now.
+  GT.countStart = function (store, now) {
+    var r = record(store);
+    if (!(now >= SANE) || r.told || r.off === true) return false;
+    r.told = now;
+    return keep(store, r);
+  };
   // Four yes/no answers and a rough size: never a channel, a word or a profile.
   GT.countFeatures = function (settings, device, backupOn) {
     var some = function (o) { return !!o && Array.isArray(o.words) && o.words.length > 0; };
@@ -54,14 +58,14 @@ var GT = typeof GT === 'object' ? GT : require('./pool.js');
   };
   GT.tizenVersion = function (agent) { var m = /Tizen (\d{1,2}\.\d)/.exec(String(agent || '')); return m ? m[1] : ''; };
 
-  // env = { store, settings, device, backupOn, fetch, now, version, agent }. Resolves to 'counted', 'off', 'not-told', 'not-due' or
+  // env = { store, settings, device, backupOn, fetch, now, version, agent }. Resolves to 'counted', 'off', 'not-started', 'not-due' or
   // 'failed'; never rejects. A failure is tried again after an hour; a refusal by the service, the next day.
   GT.countSend = function (url, env) {
     var now = env.now, rec = record(env.store), done = function (how) { return Promise.resolve(how); };
     if (rec.off === true) return done('off');
-    if (!rec.told) return done('not-told');
-    // Told by a clock that was ahead: the day runs from now.
-    if (rec.told !== true && !(rec.told <= now)) { GT.countTell(env.store, now); return done('not-due'); }
+    if (!rec.told) return done('not-started');
+    // Noted by a clock that was ahead: the day runs from now.
+    if (rec.told !== true && !(rec.told <= now)) { rec.told = now; keep(env.store, rec); return done('not-due'); }
     var today = dayOf(now), week = weekOf(now), month = today.slice(0, 7), next = Number(rec.next) || 0;
     if (now < SANE || rec.day === today || (rec.told !== true && now - rec.told < DAY) || (next > now && next - now <= DAY)) return done('not-due');
     var body = { client: 'guardiantube', version: env.version, first: !rec.day, week: rec.week !== week, month: rec.month !== month };

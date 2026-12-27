@@ -348,7 +348,7 @@ test('the menu: one row on the first page, off by default, parent only', () => {
   const ids = (s, parent, menu) => GT.settingsRows(s, 'a', parent, 0, menu).map((r) => r.id);
   assert.ok(!ids({}, true).includes('menu-backup'), 'no service address, no backup');
   const main = GT.settingsRows({ poolOn: true }, 'a', true, 0);
-  assert.equal(main.length, 6);
+  assert.equal(main.length, 7);
   assert.equal(main.find((r) => r.id === 'menu-backup').subtitle, 'Off');
   assert.equal(GT.settingsRows({ poolOn: true, backup: { on: true } }, 'a', true, 0).find((r) => r.id === 'menu-backup').subtitle, 'On');
   assert.deepEqual(ids({ backup: { supported: true } }, true, 'backup'), ['bk-on', 'bk-restore']);

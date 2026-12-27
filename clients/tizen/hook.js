@@ -389,7 +389,7 @@
       });
     }
   }
-  // The anonymous "count me" (count.js): at most once a day, starting the day after a parent has been told.
+  // The anonymous "count me" (count.js): at most once a day, starting the day after a parent's profile first has the app open.
   var countNow = function () {
     try {
       var store = window.localStorage, kept = parse(store.getItem('yt-guardian-backup') || '{}') || {};

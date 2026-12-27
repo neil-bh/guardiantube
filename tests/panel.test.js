@@ -58,7 +58,7 @@ test('a grown-up grant names one ordinary account, expires and can be dropped', 
 test('only the parent account is offered the PIN and its timer', () => {
   const all = (s, parent) => Object.keys(GT.MENUS).flatMap((m) => GT.settingsRows(s, { type: 'CORE_ID' }, parent, 0, m));
   const ids = (parent) => all({}, parent).map((r) => r.id);
-  assert.equal(GT.settingsRows({}, {}, true, 0).length, 5, 'a short first page (four menus, support)');
+  assert.equal(GT.settingsRows({}, {}, true, 0).length, 6, 'a short first page (four menus, support, about)');
   assert.ok(ids(true).includes('setpin') && ids(true).includes('sub-timer'));
   assert.ok(!ids(false).includes('setpin') && !ids(false).includes('sub-timer') && ids(false).includes('parentonly'));
   for (const gone of ['mode', 'sub-allow']) assert.ok(!ids(true).includes(gone), gone);
@@ -672,28 +672,33 @@ test('turning the profile guard on or off says what it does; page 1 has no dead 
   assert.equal(rows.find((r) => r.id === 'menu-backup').subtitle, 'Not available on this TV');
 });
 
-test('on the TV: a parent is told about the anonymous count once, only where they can see it; a child is not', () => {
+test('on the TV: the count starts silently from a parent profile only; the About screen says so', () => {
   const now = new Date(2027, 0, 4, 14, 0).getTime(), pool = { GT_POOL: 'https://pool.test' };
   const start = (who, extra, more) => tv({ 'yt-guardian-settings': JSON.stringify({ pin: '0000' }), ...more }, now, who, extra);
-  const said = (t) => { t.flush(); t.tick(61 * 1000); t.tick(61 * 1000); t.flush(); return t.toasts().filter((x) => x.includes('this TV is counted once a day')).length; };
+  const wait = (t) => { t.flush(); t.tick(61 * 1000); t.tick(61 * 1000); t.flush(); return t; };
   const rec = (t) => t.window.localStorage.getItem('yt-guardian-count');
-  const t = start(undefined, pool);
-  assert.deepEqual([said(t), JSON.parse(rec(t)).told], [1, now]);
-  assert.equal(said(start(undefined, pool, { 'yt-guardian-count': rec(t) })), 0, 'once');
-  assert.equal(said(start(undefined, {})), 0, 'not in a build with no service');
-  const kid = start({ identityType: 'FULL_UNICORN', gaiaId: 'kid-1' }, pool);
-  assert.deepEqual([said(kid), rec(kid)], [0, null], 'not on a child profile');
+  const t = wait(start(undefined, pool));
+  assert.equal(JSON.parse(rec(t)).told, now);
+  assert.equal(t.toasts().filter((x) => /count/i.test(x)).length, 0, 'no message');
+  assert.equal(rec(wait(start(undefined, {}))), null, 'not in a build with no service');
+  assert.equal(JSON.parse(rec(wait(tv({}, now, undefined, pool)))).told, now, 'a new install counts from its first opening, PIN or not');
+  const kid = wait(start({ identityType: 'FULL_UNICORN', gaiaId: 'kid-1' }, pool));
+  assert.equal(rec(kid), null, 'not on a child profile');
   kid.window.localStorage.setItem(GT.identityKey, JSON.stringify({ identityType: 'CORE_ID', gaiaId: 'parent-1' }));
-  assert.equal(said(kid), 1, 'a parent who comes later is told then');
-  const early = start(undefined, pool), yt = early.window._yttv;
+  assert.ok(JSON.parse(rec(wait(kid))).told, 'a parent who comes later');
+  const early = start(undefined, pool);
   early.window._yttv = {};
-  assert.deepEqual([said(early), rec(early)], [0, null], 'YouTube is not ready: not told');
-  early.window._yttv = yt; early.window.location.hash = '#/watch?v=x';
-  assert.deepEqual([said(early), rec(early)], [0, null], 'not over a video');
-  early.window.location.hash = '#/'; early.window.guardianTube.settings();
-  assert.equal(said(early), 0, 'not over the PIN pad');
-  const full = start(undefined, pool);
-  full.window.localStorage.setItem = () => { throw new Error('full'); };
-  full.tick(61 * 1000);
-  assert.equal(full.toasts().filter((x) => x.includes('counted once')).length, 0, 'no room to note it: not said every minute');
+  assert.equal(rec(wait(early)), null, 'YouTube is not ready');
+});
+
+test('About GuardianTube: a row on the first page; what the app is, the count and the version', () => {
+  const row = GT.settingsRows({}, {}, true, 0).find((r) => r.id === 'menu-about');
+  assert.equal(row.title, 'About GuardianTube');
+  const text = (c) => GT.aboutItems('Version 1.1.1', c).map((i) => i.text);
+  assert.equal(text(true).length, 5);
+  assert.ok(text(true).every((x) => x.length <= 70), 'two rows each on the TV');
+  assert.match(text(true)[2], /counted anonymously/);
+  assert.match(text(false)[2], /counting is off/);
+  assert.equal(text(null).filter((x) => /count/.test(x)).length, 0);
+  assert.equal(text(true)[4], 'Version 1.1.1');
 });
