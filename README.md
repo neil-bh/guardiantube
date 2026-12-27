@@ -7,9 +7,9 @@
 
 **Parental controls for YouTube: block the channels, videos and words you choose, with a profile for each child.**
 
-**[Visit the GuardianTube website](https://guardiantube.onedev-uk.workers.dev/)**
+**[Download and install](https://guardiantube.onedev-uk.workers.dev/set-up)**
 
-[Set up](https://guardiantube.onedev-uk.workers.dev/set-up) &nbsp;|&nbsp;
+[Website](https://guardiantube.onedev-uk.workers.dev/) &nbsp;|&nbsp;
 [User guide](https://guardiantube.onedev-uk.workers.dev/guide) &nbsp;|&nbsp;
 [FAQ](https://guardiantube.onedev-uk.workers.dev/faq) &nbsp;|&nbsp;
 [Sponsor](https://guardiantube.onedev-uk.workers.dev/sponsor)
@@ -50,7 +50,7 @@ GuardianTube runs on the TV, on top of a pinned copy of [TizenTube](https://gith
 
 ## Get it
 
-Installing is a technical sideload on Samsung Tizen TVs. Installation steps are on the [Set up page](https://guardiantube.onedev-uk.workers.dev/set-up). It has been tested on one 2025 Samsung TV running Tizen 9; other models are untested.
+Download `GuardianTube.wgt` from the [latest release](https://github.com/neil-bh/guardiantube/releases/latest) and put it on a Samsung Tizen TV with [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung). The [install page](https://guardiantube.onedev-uk.workers.dev/set-up) has the steps. It has been tested on one 2025 Samsung TV running Tizen 9; other models are untested.
 
 ## For developers and contributors
 

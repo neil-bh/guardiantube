@@ -26,13 +26,14 @@ test('no postal address, no stale install or operator wording, no GSB address in
     assert.ok(!/not ready yet|is not ready\.|cannot be installed|not available to install|not published yet|operator's name|Two names, one project|postal|onedevelopment\.uk\+guardiansupportblock/i.test(h), p);
   }
 });
-test('set-up is three big steps and installing is light and points at Apps2Samsung', () => {
+test('the install page has a download button, three big steps, and the detail with Apps2Samsung', () => {
   const h = read('set-up/index.html');
   assert.strictEqual((h.match(/<ol class="big3">/g) || []).length, 1);
   assert.strictEqual((h.match(/<span class="num"/g) || []).length, 3);
   assert.ok(h.includes('href="' + C.APPS2SAMSUNG_URL + '"'));
-  assert.ok(/Apps2Samsung provides the detailed steps/.test(h));
-  assert.ok(/install it today/.test(h));
+  assert.ok(h.includes('<a class="btn" href="' + C.GT_REPO_URL + '/releases/latest/download/GuardianTube.wgt"'), 'the newest release, whatever its version');
+  assert.ok(/<ol class="steps">/.test(h));
+  for (const p of ['index.html', 'for-parents/index.html']) assert.ok(read(p).includes('<a class="btn" href="/set-up">Download and install</a>'), p);
 });
 test('the user guide is at /guide, and the home page has no two-projects callout', () => {
   assert.ok(/<h1>User guide<\/h1>/.test(read('guide/index.html')));
