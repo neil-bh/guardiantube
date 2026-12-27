@@ -2,6 +2,15 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow `VERSION`.
 
+## [1.3.0]
+
+### Changed
+- The PIN is entered on an on-screen number pad, so it works with any remote. Number buttons still work where a remote has them.
+- A PIN is 4 digits, and the fourth one finishes it. A PIN from an older version that is not 4 digits no longer works.
+
+### The website
+- "Buy me a coffee" is the first button on the Sponsor page, with GitHub Sponsors second.
+
 ## [1.2.0]
 
 ### The app

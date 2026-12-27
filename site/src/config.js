@@ -13,7 +13,7 @@ module.exports = {
   UPSTREAM_URL: 'https://github.com/reisxd/TizenTube',
   // Set this to a funding page, for example a GitHub Sponsors page. Empty means the Sponsor page shows no button.
   FUNDING_URL: 'https://github.com/sponsors/neil-bh',
-  // Where the "Buy me a coffee" button goes: a one-off payment. Empty means no such button.
+  // Where the "Buy me a coffee" button goes: the preferred way to give, so it comes first. Empty means no such button.
   COFFEE_URL: 'https://buymeacoffee.com/one.development',
   // The public status page of the outside monitor, when there is one. Empty means no Status link in the footer.
   STATUS_URL: 'https://stats.uptimerobot.com/ly6xTDRv6Y',

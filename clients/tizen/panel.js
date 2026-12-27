@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Guardian menus on the TV, drawn by YouTube's own side panel in TizenTube's style (icon on the left, '>' for a
 // submenu, a box for an on/off item). Ways in: Block/Unblock in a video's hold-OK menu, "GuardianTube
-// Settings" under Settings, the player button, or Up Up Down Down Left Right Left Right. A PIN (arrow and number
-// presses, no list to hunt through) opens them for a few minutes. ES5.
+// Settings" under Settings, the player button, or Up Up Down Down Left Right Left Right. A 4-digit PIN,
+// given on an on-screen number pad, opens them for a few minutes. ES5.
 var GT = typeof GT === 'object' ? GT : require('./backup.js');
 
 (function () {
@@ -35,31 +35,26 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
     for (var i = 0; i < GT.CATEGORIES.length; i++) if (GT.CATEGORIES[i][0] === id) return GT.CATEGORIES[i][1];
     return '';
   };
-  // The shape of any PIN. A new one is always GT.PIN_LENGTH presses; one chosen in an older version may have up to 8.
-  GT.validPin = function (pin) { return /^[0-9UDLR]{4,8}$/.test(String(pin)); };
+  GT.validPin = function (pin) { return /^[0-9]{4}$/.test(String(pin)); };
   // What is wrong with a NEW PIN ('' = nothing).
-  GT.PIN_LENGTH = 4;
-  GT.PIN_RULE = '4 presses, at least 3 different, not a run like 1234 or 2580';
+  GT.PIN_RULE = '4 digits, at least 3 different, not a run like 1234 or 2580';
   GT.pinProblem = function (pin) {
     pin = String(pin);
-    if (!GT.validPin(pin) || pin.length !== GT.PIN_LENGTH) return 'Use 4 presses';
-    if (/^(.)\1+$/.test(pin)) return 'Not the same press every time';
-    // Two symbols only covers 1212, 1122, UUDD and UDUD.
+    if (!GT.validPin(pin)) return 'Use 4 digits';
+    if (/^(.)\1+$/.test(pin)) return 'Not the same number every time';
+    // Two digits only covers 1212 and 1122.
     var kinds = {};
     pin.split('').forEach(function (c) { kinds[c] = 1; });
-    if (Object.keys(kinds).length < 3) return 'Use at least 3 different presses';
+    if (Object.keys(kinds).length < 3) return 'Use at least 3 different numbers';
     // The middle column of a number pad, down or up.
     if ('25802580'.indexOf(pin) !== -1 || '08520852'.indexOf(pin) !== -1) return 'Not a run like 2580';
-    if (/^[0-9]+$/.test(pin)) {
-      var up = true, down = true;
-      for (var i = 1; i < pin.length; i++) {
-        var step = (Number(pin.charAt(i)) - Number(pin.charAt(i - 1)) + 10) % 10;
-        if (step !== 1) up = false;
-        if (step !== 9) down = false;
-      }
-      if (up || down) return 'Not a run like 1234';
+    var up = true, down = true;
+    for (var i = 1; i < pin.length; i++) {
+      var step = (Number(pin.charAt(i)) - Number(pin.charAt(i - 1)) + 10) % 10;
+      if (step !== 1) up = false;
+      if (step !== 9) down = false;
     }
-    return '';
+    return up || down ? 'Not a run like 1234' : '';
   };
   // Wrong PINs: five tries, then a wait that grows each time (1, 5, 15, then 60 minutes) until the right PIN
   // is given. state = { wrong, level } as stored -> { wrong, level, until (0 = not locked), left }.
@@ -586,7 +581,7 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
   var BOX = { on: 'CHECK_BOX', off: 'CHECK_BOX_OUTLINE_BLANK', more: 'CHEVRON_RIGHT' };
   var recent = [], channel = null;
   // The PIN pad: kind 'enter' | 'choose' | 'confirm'; then = what to do once it is right.
-  var pad = null, padUntil = 0;
+  var pad = null, padUntil = 0, padKey = 0;
   // Choices apply at once. base = the rules when the menus were opened: when the last panel closes the app restarts
   // only if the change cannot take effect without it (GT.needsReload).
   var level = 0, base = null;
@@ -594,7 +589,7 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
   // The PIN just lifted a profile hold: what is on screen was drawn under the stricter rules, and Shorts may
   // differ, so the app restarts when the menus close.
   var lifted = false;
-  var SYMBOLS = { 37: 'L', 38: 'U', 39: 'R', 40: 'D' };
+  var ARROWS = { 37: 'LEFT', 38: 'UP', 39: 'RIGHT', 40: 'DOWN' };
 
   function settings() {
     var s = GT.loadSettings(window.localStorage, family);
@@ -630,7 +625,6 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
       record = null;
     }
     if (record) { next.pinHash = record; delete next.pin; } else { next.pin = entry; delete next.pinHash; }
-    if (record && entry.length === GT.PIN_LENGTH) next.pinFour = record.salt; else delete next.pinFour;
     return next;
   }
   function whoKey() { var w = identity(); return w.type + ':' + (w.key || ''); }
@@ -863,34 +857,38 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
     window.location.reload();
   }
 
-  // ---- The PIN pad: press arrows or number buttons on the remote, OK to finish. No list to move through.
-  // Four places and always OK to finish. A PIN from an older version may be longer (settings pinFour holds the salt of the
-  // hash known to be of four, so it says nothing about any other): the pad then has eight places, so it can still be typed, and does not show how long it is. ----
-  function padPlaces() {
-    if (pad.kind !== 'enter') return GT.PIN_LENGTH;
-    var s = settings();
-    return s.pinHash ? (s.pinFour === s.pinHash.salt ? GT.PIN_LENGTH : 8) : String(s.pin || '').length === GT.PIN_LENGTH ? GT.PIN_LENGTH : 8;
+  // ---- The PIN pad: our own number pad (GT.pinPad... in backup.js), drawn over an empty panel of YouTube's so that Back
+  // closes it like any other menu. Arrows only move; the fourth digit finishes. ----
+  function drawPad(note) {
+    pad.lastNote = note || null;
+    var hint = note || pad.hint || (pad.kind === 'enter' ? 'Enter your GuardianTube PIN'
+      : pad.kind === 'choose' ? (pad.first_run ? 'First step. ' : '') + 'Choose a PIN: ' + GT.PIN_RULE + '.'
+      : 'Enter the same PIN again');
+    padUntil = Date.now() + 2 * 60 * 1000;
+    removeKeypad();
+    keypadNode = GT.keypadDraw(window.document, GT.pinPadView(pad.keys), 'GuardianTube PIN', hint, window.innerWidth / 100);
+    window.document.body.appendChild(keypadNode);
   }
-  function drawPad(note, update) {
-    var dots = [], places = pad.places = padPlaces();
-    for (var i = 0; i < places; i++) dots.push(i < pad.entry.length ? '●' : '○');
-    if (note) pad.lastNote = note;
-    var hint = note || pad.hint || (pad.kind === 'enter' ? 'Enter your GuardianTube PIN with the arrows or number buttons, then press OK'
-      : pad.kind === 'choose' ? (pad.first_run ? 'First step. ' : '') + 'Choose a PIN: ' + GT.PIN_RULE + '. Arrows and numbers both count. Then press OK'
-      : 'Enter the same PIN again, then press OK');
-    padUntil = Date.now() + 60 * 1000;
-    // The dots are the one row, in the large row font, well spaced.
-    run(GT.popup('GuardianTube PIN', hint, [{ title: '\u2007' + dots.join('\u2007\u2007'), command: {} }], 0, update, 'guardiantube-pin'));
+  function dropPad() {
+    if (pad) removeKeypad();
+    pad = null;
+    padUntil = 0;
+  }
+  // Left alone, or the app went away: closed as Back would.
+  function cancelPad() {
+    dropPad();
+    back();
   }
 
   // grant = what a right PIN opens: 'door' (the menus, for "Stay unlocked for"), 'task' (one thing only) or
   // 'none' (a second check inside the menus: pausing, changing the PIN, showing the backup code).
   function ask(kind, then, grant, hint) {
     if (locked()) return toast(lockText());
-    pad = { kind: kind, entry: '', first: '', then: then, grant: grant || 'door', hint: hint || '',
+    pad = { kind: kind, keys: GT.pinPadNew(), first: '', then: then, grant: grant || 'door', hint: hint || '',
       first_run: kind === 'choose' && settings().fresh === true };
     level++;
-    drawPad(null, false);
+    run(GT.popup('GuardianTube PIN', '', [{ title: 'Enter the PIN', command: {} }], 0, false, 'guardiantube-pin'));
+    drawPad(null);
   }
 
   // Runs `then` once the Parent/Guardian PIN has been given (or the menus are still open). door = this is the
@@ -911,10 +909,8 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
   }
 
   function finishPad() {
-    var done = pad.then, grant = pad.grant, didLift = pad.lifted === true || lifted;
-    lifted = false;
-    pad = null;
-    padUntil = 0;
+    var done = pad.then, grant = pad.grant, didLift = pad.lifted === true;
+    dropPad();
     back();
     // Only now: the pad closing is not the menus closing.
     if (didLift) lifted = true;
@@ -930,21 +926,22 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
     store.setItem(WRONG, String(state.wrong));
     store.setItem(PINLEVEL, String(state.level));
     store.setItem(PINFAILS, String(Math.min((Number(store.getItem(PINFAILS)) || 0) + 1, 9999)));
-    if (!state.until) return drawPad('Wrong PIN. ' + state.left + (state.left === 1 ? ' try left' : ' tries left'), true);
+    if (!state.until) return drawPad('Wrong PIN. ' + state.left + (state.left === 1 ? ' try left' : ' tries left'));
     store.setItem(LOCK, String(state.until));
-    pad = null;
+    dropPad();
     back();
     later(function () { toast(lockText()); });
   }
 
   function submitPad() {
     if (!pad) return;
-    var entry = pad.entry;
-    pad.entry = '';
+    var entry = pad.keys.entry;
+    pad.keys.entry = '';
+    // The highlight must not stay on the last digit given.
+    pad.keys.row = pad.keys.col = 1;
     if (pad.kind === 'enter') {
-      if (locked()) { pad = null; back(); return later(function () { toast(lockText()); }); }
-      if (!entry) return drawPad(pad.lastNote || null, true);
-      if (settings().pinHash && !GT.pinCheck) return drawPad('This TV cannot check the PIN', true);
+      if (locked()) { dropPad(); back(); return later(function () { toast(lockText()); }); }
+      if (settings().pinHash && !GT.pinCheck) return drawPad('This TV cannot check the PIN');
       if (!pinRight(entry)) return wrongPin();
       window.localStorage.removeItem(WRONG);
       window.localStorage.removeItem(PINLEVEL);
@@ -961,28 +958,21 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
       // A plain PIN becomes its hash; a new or reset install gets its set-up guide.
       var change = false;
       if (GT.validPin(String(had.pin || '')) && !had.pinHash && GT.pinRecord) { storePin(had, entry); change = true; }
-      // Only beside a PIN of this TV's own: writing here would make a reset install look like one that is set up.
-      if (GT.pinRecordOk(had.pinHash) && had.pinFour !== had.pinHash.salt && entry.length === GT.PIN_LENGTH) { had.pinFour = had.pinHash.salt; change = true; }
       if (pad.grant === 'door' && settings().fresh === true) { had.guide = true; change = true; }
       if (change) { try { GT.saveDevice(window.localStorage, had); } catch (e) { /* stays plain, tried again next time */ } }
-      // A longer PIN from an older version: a parent chooses a new one of four presses now, then goes on.
-      if (pad.grant === 'door' && entry.length !== GT.PIN_LENGTH && parent()) {
-        var go = pad.then;
-        pad.then = function () { ask('choose', go, 'door', 'A PIN now has 4 presses. Choose a new one: ' + GT.PIN_RULE + '. Then press OK'); };
-      }
       return finishPad();
     }
     if (pad.kind === 'choose') {
       var problem = GT.pinProblem(entry);
-      if (problem) return drawPad(problem + '. ' + GT.PIN_RULE + '.', true);
+      if (problem) return drawPad(problem + '. ' + GT.PIN_RULE + '.');
       pad.first = entry;
       pad.kind = 'confirm';
       pad.hint = '';
-      return drawPad(null, true);
+      return drawPad(null);
     }
     if (entry !== pad.first) {
       pad.kind = 'choose';
-      return drawPad('They did not match. Start again', true);
+      return drawPad('They did not match. Start again');
     }
     var next = device();
     if (settings().fresh === true) { next.guide = true; }
@@ -991,10 +981,12 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
     finishPad();
   }
 
-  function press(symbol) {
-    if (pad.entry.length >= pad.places) return;
-    pad.entry += symbol;
-    drawPad(null, true);
+  function press(button) {
+    var result = GT.pinPadKey(pad.keys, button);
+    pad.keys = result.state;
+    if (result.submit) return submitPad();
+    // What was said ("Wrong PIN") stays while the parent only moves about.
+    drawPad(pad.keys.entry ? null : pad.lastNote);
   }
 
   // ---- Block / Unblock from a video's hold-OK menu ----
@@ -1348,7 +1340,7 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
     if (id === 'setpin') {
       var choose = function () { ask('choose', function () { toast('PIN saved'); refresh('setpin'); }, 'none'); };
       if (!hasPin()) return choose();
-      return ask('enter', choose, 'none', 'Enter your current PIN, then press OK');
+      return ask('enter', choose, 'none', 'Enter your current PIN');
     }
     if (id === 'guide') return later(showGuide);
     if (id === 'faults') {
@@ -1728,7 +1720,7 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
     }
     if (!state.code) return;
     // The code opens the backup, so showing it again asks for the PIN, even while the menus are open.
-    if (id === 'bk-code') return ask('enter', function () { showCode(false); }, 'none', 'Enter your PIN to show the backup code, then press OK');
+    if (id === 'bk-code') return ask('enter', function () { showCode(false); }, 'none', 'Enter your PIN to show the backup code');
     if (id === 'bk-auto') {
       state.auto = state.auto === false;
       bkStore(state);
@@ -1992,20 +1984,28 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
   window.addEventListener('keydown', function (e) {
     // YouTube re-sends some arrows as scripted events; only real remote presses count.
     if (e.isTrusted === false) return;
+    // The number button that closed the pad, still held down.
+    if (e.repeat && padKey && e.keyCode === padKey) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return;
+    }
     if (pad && Date.now() < padUntil) {
-      var symbol = SYMBOLS[e.keyCode] || (e.keyCode >= 48 && e.keyCode <= 57 ? String(e.keyCode - 48) :
-        e.keyCode >= 96 && e.keyCode <= 105 ? String(e.keyCode - 96) : null);
-      if (symbol || e.keyCode === 13) {
+      var digit = e.keyCode >= 48 && e.keyCode <= 57 ? String(e.keyCode - 48) : e.keyCode >= 96 && e.keyCode <= 105 ? String(e.keyCode - 96) : null;
+      var button = digit || ARROWS[e.keyCode] || (e.keyCode === 13 ? 'OK' : null);
+      if (button) {
         e.preventDefault();
         e.stopImmediatePropagation();
-        if (e.keyCode === 13) submitPad();
-        else press(symbol);
+        // Its keyup is ours too, even when this press closes the pad.
+        if (digit) padKey = e.keyCode;
+        // A held OK or number is one press; a held arrow goes on moving.
+        if (!e.repeat || ARROWS[e.keyCode]) press(button);
         return;
       }
     }
     if (keys && Date.now() < keysUntil) {
       var code = e.keyCode;
-      var key = { 38: 'UP', 40: 'DOWN', 37: 'LEFT', 39: 'RIGHT' }[code] || (code === 13 ? 'OK' : code >= 48 && code <= 57 ? String(code - 48)
+      var key = ARROWS[code] || (code === 13 ? 'OK' : code >= 48 && code <= 57 ? String(code - 48)
         : code >= 96 && code <= 105 ? String(code - 96)
         : code >= 65 && code <= 90 && (keysFor !== 'restore' || GT.BACKUP_ALPHABET.indexOf(String.fromCharCode(code)) !== -1) ? String.fromCharCode(code)
         : code === 32 && keysFor !== 'restore' ? ' ' : null);
@@ -2017,7 +2017,7 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
       }
     }
     if (BACK[e.keyCode]) {
-      if (pad) pad = null;
+      dropPad();
       // What was typed is kept for next time.
       closeKeys();
       // Back on the question after a restore means no; the restart still happens.
@@ -2040,8 +2040,9 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
   // While the code keypad is up, the rest of a number or letter press is ours too: YouTube acts on some of
   // them when the key comes up (a number jumps through a video). Arrows and OK stay as the PIN pad has them.
   function typedKey(e) {
-    if (e.isTrusted === false || !(keys && Date.now() < keysUntil || pad && Date.now() < padUntil)) return;
-    var code = e.keyCode || e.which;
+    var code = e.keyCode || e.which, mine = padKey && (e.type === 'keypress' || code === padKey);
+    if (e.type === 'keyup') padKey = 0;
+    if (e.isTrusted === false || !(mine || keys && Date.now() < keysUntil || pad && Date.now() < padUntil)) return;
     if ((code >= 48 && code <= 57) || (code >= 96 && code <= 105) || (code >= 65 && code <= 90) || (code >= 97 && code <= 122) || code === 32) {
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -2054,6 +2055,7 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
   window.document.addEventListener('visibilitychange', function () {
     if (window.document.visibilityState !== 'visible') return;
     GT.lock(window.sessionStorage);
+    if (pad) cancelPad();
     closeKeys();
   });
 
@@ -2062,7 +2064,7 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
   window.setInterval(heldNotice, 3000);
   window.setTimeout(heldNotice, 4000);
   // Left alone too long, or the menus have locked: the keypad must not stay over the app.
-  window.setInterval(function () { if (keys && (Date.now() >= keysUntil || !(minutesLeft() || taskOk()))) closeKeys(); }, 2000);
+  window.setInterval(function () { if (keys && (Date.now() >= keysUntil || !(minutesLeft() || taskOk()))) closeKeys(); if (pad && Date.now() >= padUntil) cancelPad(); }, 2000);
   // Soon after the start, then each minute for a parent who comes later.
   window.setTimeout(startCount, 15 * 1000);
   window.setInterval(startCount, 61 * 1000);

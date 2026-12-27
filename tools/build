@@ -4,8 +4,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 if [ -f family.json ]; then
-  node -e 'const p = JSON.parse(require("fs").readFileSync("family.json", "utf8")).pin; process.exit(p === undefined || /^[0-9UDLR]{4,8}$/.test(String(p)) ? 0 : 1)' \
-    || { echo "build: family.json: pin must be 4 to 8 characters of 0-9 and U D L R (or left out, to choose it on the TV)" >&2; exit 1; }
+  node -e 'const p = JSON.parse(require("fs").readFileSync("family.json", "utf8")).pin; process.exit(p === undefined || /^[0-9]{4}$/.test(String(p)) ? 0 : 1)' \
+    || { echo "build: family.json: pin must be 4 digits (or left out, to choose it on the TV)" >&2; exit 1; }
   node -e 'process.exit(JSON.parse(require("fs").readFileSync("family.json", "utf8")).pin === undefined ? 0 : 1)' \
     || echo "build: WARNING: family.json has a plain pin: anyone who can fetch the bundle can read it. Leave it out and set the PIN on the TV." >&2
 fi

@@ -140,7 +140,7 @@ pages.push({ path: '/guide', title: 'User guide', desc: 'Using GuardianTube day 
     toc([['menu', 'Open the parent menu and choose a PIN'], ['presets', 'What the age presets do'], ['blocking', 'Blocking as you go'], ['profiles', 'Your child\'s profile'], ['limits', 'The lock-down checklist'], ['child', 'What your child sees'], ['pin', 'If you forget the PIN'], ['backup', 'Back up your blocks']]) +
     '<h2 id="menu">Open the parent menu and choose a PIN</h2><p>Sign in to YouTube with your own (parent) account first: only an adult\'s account can choose the PIN. On a child\'s account, or a signed-out TV, the app says that the parent profile has to set it. ' +
     'Then press Up, Up, Down, Down, Left, Right, Left, Right on the remote. The button sequence is not a secret: the PIN is what keeps children out. ' +
-    'A PIN is 4 presses of the arrow or number buttons, which your child does not know from elsewhere.</p>' +
+    'A PIN is 4 digits, chosen on a number pad on the screen, so it works with any remote. Pick one your child does not know from elsewhere, and enter it out of their sight.</p>' +
     '<h2 id="presets">What the age presets do</h2>' + presets +
     '<h2 id="blocking">Blocking as you go</h2><p>Hold OK on any video to open a small menu with <strong>Block</strong> for its channel and <strong>Block a word</strong>. Both ask for the PIN. This is how most of your blocking will happen.</p>' +
     '<p>In the parent menu: <strong>Content filters</strong> holds the <strong>Age preset</strong>, <strong>Categories to block</strong>, <strong>Blocked words</strong>, <strong>Blocked channels</strong>, <strong>Enable Shorts</strong> and <strong>Pause all blocks</strong>. ' +
@@ -153,7 +153,7 @@ pages.push({ path: '/guide', title: 'User guide', desc: 'Using GuardianTube day 
     '<li>Holding OK on a video shows the Block rows to anyone. Choosing one asks for the PIN.</li>' +
     '<li>Nothing on the TV says who reported a channel, why it was listed, or that a shared list exists, outside the PIN-locked parent menu.</li></ul>' +
     '<p>It is worth telling an older child plainly that some things are blocked and why. A filter they understand works better than one they are trying to beat.</p>' +
-    '<h2 id="pin">If you forget the PIN</h2><p>There is no reset question and nobody can look the PIN up: it never leaves the TV, and it is not in the backup. A PIN has at least 3 different presses and is not a run such as 1234 or 2580. After five wrong tries the menu locks for 1 minute, then 5, 15 and 60.</p>' +
+    '<h2 id="pin">If you forget the PIN</h2><p>There is no reset question and nobody can look the PIN up: it never leaves the TV, and it is not in the backup. A PIN is 4 digits, at least 3 of them different, and is not a run such as 1234 or 2580. After five wrong tries the menu locks for 1 minute, then 5, 15 and 60.</p>' +
     '<ol class="steps"><li>Delete GuardianTube from the TV and install it again. This clears the PIN and every block on that TV.</li>' +
     '<li>Sign in to YouTube with your own (parent) account, open the parent menu and choose a new PIN.</li>' +
     '<li>If backup was on: <strong>Backup and restore</strong>, then <strong>Restore from a backup code</strong>, and enter the code you wrote down.</li></ol>' +
@@ -244,18 +244,19 @@ const HEART_SVG = '<svg class="sp-heart" viewBox="0 0 16 16" aria-hidden="true" 
 const STAR_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 1l2.1 4.4 4.9.7-3.5 3.4.8 4.8L8 12l-4.3 2.3.8-4.8L1 6.1l4.9-.7z"/></svg>';
 const COFFEE_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2 5h10v1h.5a2.5 2.5 0 0 1 0 5h-.8A4 4 0 0 1 8 13.5H6a4 4 0 0 1-4-4zm10 2.5v2h.5a1 1 0 0 0 0-2zM4.3 1h1.4v2.6H4.3zm3.5 0h1.4v2.6H7.8z"/></svg>';
 const sponsorBody = (cfg) => {
-  const funding = typeof cfg.FUNDING_URL === 'string' && /^https:\/\/[^\s"<>]+$/.test(cfg.FUNDING_URL) ? cfg.FUNDING_URL : '';
-  const host = funding ? new URL(funding).hostname : '';
+  const safe = (url) => typeof url === 'string' && /^https:\/\/[^\s"<>]+$/.test(url) ? url : '';
+  const coffeeUrl = safe(cfg.COFFEE_URL), sponsorUrl = safe(cfg.FUNDING_URL), funding = coffeeUrl || sponsorUrl;
+  const host = sponsorUrl ? new URL(sponsorUrl).hostname : '';
   const gh = host === 'github.com';
   const label = gh ? 'Sponsor on GitHub' : 'Sponsor on ' + host;
-  const button = funding ? '<a class="btn" href="' + funding + '" rel="noopener noreferrer">' + (gh ? GH_SVG : '') + '<span>' + label + '</span>' + HEART_SVG + '</a>' : '';
-  // A one-off payment, beside the main button and never without it.
-  const coffee = funding && typeof cfg.COFFEE_URL === 'string' && /^https:\/\/[^\s"<>]+$/.test(cfg.COFFEE_URL) ? '<a class="btn ghost" href="' + cfg.COFFEE_URL + '" rel="noopener noreferrer">' + COFFEE_SVG + '<span>Buy me a coffee</span></a>' : '';
+  // Buy Me a Coffee is the preferred way; the other funding page is second, or first when it is the only one.
+  const coffee = coffeeUrl ? '<a class="btn" href="' + coffeeUrl + '" rel="noopener noreferrer">' + COFFEE_SVG + '<span>Buy me a coffee</span></a>' : '';
+  const button = sponsorUrl ? '<a class="btn' + (coffee ? ' ghost' : '') + '" href="' + sponsorUrl + '" rel="noopener noreferrer">' + (gh ? GH_SVG : '') + '<span>' + label + '</span>' + HEART_SVG + '</a>' : '';
   const star = '<a class="btn ghost" href="' + cfg.GT_REPO_URL + '" rel="noopener noreferrer">' + STAR_SVG + '<span>Star it on GitHub</span></a>';
   const hero = '<section class="sp-hero"><div><p class="sp-eyebrow">Sponsor</p><h1>Help keep it free</h1>' +
     '<p class="lead">GuardianTube is a free app that keeps YouTube suitable for your child. Sponsors help keep it free.' + (funding ? '' : ' There is nothing to pay for today.') + ' A star on GitHub costs nothing and helps other parents find it.</p>' +
-    '<div class="sp-actions">' + button + coffee + star + '<a class="sp-quiet" href="#help">Other ways to help</a></div>' +
-    (funding ? '<p class="note">' + (coffee ? 'These open ' + host + ' and ' + cfg.COFFEE_URL.split('/')[2] : 'This opens ' + host) + ' in your browser. Payment is handled there, never on this site.</p>' : '') +
+    '<div class="sp-actions">' + coffee + button + star + '<a class="sp-quiet" href="#help">Other ways to help</a></div>' +
+    (funding ? '<p class="note">' + (coffee && button ? 'These open ' + new URL(coffeeUrl).hostname + ' and ' + host : 'This opens ' + new URL(funding).hostname) + ' in your browser. Payment is handled there, never on this site.</p>' : '') +
     '</div>' + spArt() + '</section>';
   const goes = '<h2 class="sp-h2" id="goes">Where your support goes</h2><div class="sp-cards">' +
     spCard('cloud', 'Running costs', 'This website runs on Cloudflare\'s free tier, so there is little to pay today. Support helps if that changes.') +
@@ -268,11 +269,11 @@ const sponsorBody = (cfg) => {
   const know = '<div class="sp-know" id="rules"><h2>Good to know</h2><ul>' +
     (funding ? '' : '<li>There is nothing to donate to at the moment, and no money is being asked for.</li>') +
     '<li>Sponsoring buys no features and no priority.</li>' +
-    (funding ? '<li>Payments are handled by ' + (gh ? 'GitHub Sponsors' : host) + (coffee ? ' or Buy Me a Coffee, separate sites with their own privacy policies.' : ', a separate site with its own privacy policy.') + '</li>' : '<li>If that changes, giving would be a plain link to a page run by the platform, never a form on this site.</li>') +
+    (funding ? '<li>Payments are handled by ' + [coffee && 'Buy Me a Coffee', button && (gh ? 'GitHub Sponsors' : host)].filter(Boolean).join(' or ') + (coffee && button ? ', separate sites with their own privacy policies.' : ', a separate site with its own privacy policy.') + '</li>' : '<li>If that changes, giving would be a plain link to a page run by the platform, never a form on this site.</li>') +
     '<li>Nothing is tracked on this website, and there are no adverts.</li></ul></div>';
   return hero + goes + help + know;
 };
-pages.push({ path: '/sponsor', title: 'Sponsor', desc: 'GuardianTube is free. How to support it: star it on GitHub, tell other parents, report bugs, help review the shared list.', body: sponsorBody(C) });
+pages.push({ path: '/sponsor', title: 'Sponsor', desc: 'GuardianTube is free. How to support it: buy me a coffee, star it on GitHub, tell other parents, report bugs, help review the shared list.', body: sponsorBody(C) });
 pages.sponsorBody = sponsorBody;
 
 module.exports = pages;

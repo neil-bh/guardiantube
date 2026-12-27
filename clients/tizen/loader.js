@@ -339,7 +339,7 @@ var GT = typeof GT === 'object' ? GT : require('../../core/rules.js');
     Object.keys(device).forEach(function (k) { merged[k] = device[k]; });
     baseLists(merged, base, device);
     // A PIN a parent chose on the TV beats the one the app was built with.
-    var good = function (p) { return /^[0-9UDLR]{4,8}$/.test(String(p)); };
+    var good = function (p) { return /^[0-9]{4}$/.test(String(p)); };
     // The same order for a hashed PIN (pinHash): TV hash, TV plain (until it is next entered),
     // built-in hash, built-in plain.
     var mine = GT.pinRecordOk(device.pinHash), ours = GT.pinRecordOk(base.pinHash);

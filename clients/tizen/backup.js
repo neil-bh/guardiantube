@@ -587,6 +587,35 @@ if (!GT.BRAND && typeof require === 'function') GT.BRAND = require('./brand.js')
       }) };
   };
 
+  // ---- The PIN's number pad, laid out as on a phone, with Delete and Clear beside the 0. The fourth digit finishes.
+  // state = { entry, row, col }; it opens on the 5. ----
+  var PIN_ROWS = [['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9'], ['Delete', '0', 'Clear']];
+  GT.pinPadNew = function () { return { entry: '', row: 1, col: 1 }; };
+  // key as in GT.keypadKey -> { state, submit }.
+  GT.pinPadKey = function (state, key) {
+    var s = { entry: state.entry, row: state.row, col: state.col };
+    if (key === 'UP' || key === 'DOWN') s.row = (s.row + (key === 'UP' ? 3 : 1)) % 4;
+    else if (key === 'LEFT' || key === 'RIGHT') s.col = (s.col + (key === 'LEFT' ? 2 : 1)) % 3;
+    else {
+      var symbol = key === 'OK' ? PIN_ROWS[s.row][s.col] : key;
+      if (symbol === 'Delete') s.entry = s.entry.slice(0, -1);
+      else if (symbol === 'Clear') s.entry = '';
+      else if (/^[0-9]$/.test(symbol) && s.entry.length < 4) {
+        s.entry += symbol;
+        return { state: s, submit: s.entry.length === 4 };
+      }
+    }
+    return { state: s, submit: false };
+  };
+  // For GT.keypadDraw: a dot for each digit given, never the digit.
+  GT.pinPadView = function (state) {
+    var boxes = [];
+    for (var i = 0; i < 4; i++) boxes.push({ ch: i < state.entry.length ? '\u25cf' : '', on: false, next: i === state.entry.length });
+    return { pin: true, text: null, boxes: boxes, rows: PIN_ROWS.map(function (keys, r) {
+      return keys.map(function (label, c) { return { label: label, active: false, on: state.row === r && state.col === c, off: false }; });
+    }) };
+  };
+
   // Draws the view over the app. unit = 1% of the screen width, in pixels. Returns the element.
   GT.keypadDraw = function (doc, view, title, hint, unit) {
     var BR = GT.BRAND;
@@ -627,7 +656,7 @@ if (!GT.BRAND && typeof require === 'function') GT.BRAND = require('./brand.js')
       var shown = view.text.slice(0, view.caret) + '|' + view.text.slice(view.caret);
       box(code, shown, 52, view.textOn, !view.textOn).style.fontSize = Math.round(2.3 * unit) + 'px';
     } else view.boxes.forEach(function (b, i) {
-      if (i === 4 || i === 8) el(code, { display: 'inline-block', verticalAlign: 'top', width: 2, lineHeight: 4.4, fontSize: 2.3 }, '-');
+      if (!view.pin && (i === 4 || i === 8)) el(code, { display: 'inline-block', verticalAlign: 'top', width: 2, lineHeight: 4.4, fontSize: 2.3 }, '-');
       box(code, b.ch, 3.8, b.on, b.next);
     });
     view.rows.forEach(function (keys, r) {
@@ -638,7 +667,7 @@ if (!GT.BRAND && typeof require === 'function') GT.BRAND = require('./brand.js')
         if (k.active) node.style.borderColor = BR.accentPale;
       });
     });
-    el(root, { fontSize: 1.4, marginTop: 1.8, color: BR.muted }, view.text !== null ? 'Press Back to close without adding.' : 'Press Back to close. What you have typed is kept.');
+    el(root, { fontSize: 1.4, marginTop: 1.8, color: BR.muted }, view.pin ? 'Press Back to close.' : view.text !== null ? 'Press Back to close without adding.' : 'Press Back to close. What you have typed is kept.');
     return root;
   };
 })();
