@@ -389,6 +389,24 @@
       });
     }
   }
+  // The anonymous "count me" (count.js): at most once a day, starting the day after a parent has been told.
+  var countNow = function () {
+    try {
+      var store = window.localStorage, kept = parse(store.getItem('yt-guardian-backup') || '{}') || {};
+      return GT.countSend(GT_POOL, { store: store, settings: GT.loadSettings(store, family), device: GT.loadDevice(store), backupOn: !!kept.code,
+        fetch: window.fetch.bind(window), now: Date.now(), version: GT_VERSION, agent: window.navigator ? window.navigator.userAgent : '' });
+    } catch (e) { return null; /* not counted today */ }
+  };
+  if (typeof GT_POOL === 'string' && typeof GT_VERSION === 'string' && window.fetch && GT.countSend) {
+    window.guardianTube.countNow = countNow;
+    countNow();
+    if (window.setInterval) window.setInterval(countNow, 30 * 60 * 1000);
+    if (window.document && window.document.addEventListener) {
+      window.document.addEventListener('visibilitychange', function () {
+        if (window.document.visibilityState === 'visible') countNow();
+      });
+    }
+  }
   // The shared list: checked on start, then every quarter hour while the app runs (and on coming back from
   // standby, where timers may not have run). A pause has no list address: it ends with a restart.
   var url = window.guardianTube.rules.listUrl;

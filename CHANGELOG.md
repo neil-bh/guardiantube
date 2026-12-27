@@ -2,6 +2,16 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow `VERSION`.
 
+## [1.1.0]
+
+### The app
+- Anonymous counts: at most once a day the TV tells GuardianSupportBlock that it is in use, with the app version and the TV software version. No ID is
+  sent. The app tells a parent once and starts the next day; the "Send anonymous counts" switch stops it.
+- "Share feature counts" (off unless a parent turns it on): once a month, which features are on and a rough number of blocks.
+
+### The website
+- The privacy page, the user guide and the FAQ explain the counts.
+
 ## [1.0.3]
 
 ### The app

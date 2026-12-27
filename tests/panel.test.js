@@ -2,6 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const GT = require('../clients/tizen/panel.js');
+require('../clients/tizen/count.js');
 
 const ID = 'UC' + 'a'.repeat(22);
 
@@ -141,11 +142,11 @@ test('GuardianSupportBlock: one menu row, and a submenu with its switches and th
   const row = GT.settingsRows({ list }, 'a', false, 0).find((r) => r.id === 'menu-shared');
   assert.deepEqual([row.title, row.box, row.subtitle], ['GuardianSupportBlock Settings', 'more', 'On: 1 channel, 4 videos']);
   const rows = GT.settingsRows({ list, poolOn: true, share: true, shareNote: 'Sent 10:00' }, 'a', false, 0, 'shared');
-  assert.deepEqual(rows.map((r) => r.id), ['useshared', 'share', 'shareWords', 'check']);
+  assert.deepEqual(rows.map((r) => r.id), ['useshared', 'share', 'shareWords', 'sendCounts', 'sendFeatures', 'check']);
   assert.equal(rows[0].subtitle, 'On: 1 channel, 4 videos');
   assert.equal(rows[1].subtitle, 'On: sent 10:00');
   assert.equal(rows[2].subtitle, 'Off. Only the video ID is sent, never your word');
-  assert.equal(rows[3].subtitle, 'Checked 16 Dec 2026 at 09:05');
+  assert.equal(rows[5].subtitle, 'Checked 16 Dec 2026 at 09:05');
   assert.equal(GT.settingsRows({ useShared: false }, 'a', false, 0).find((r) => r.id === 'menu-shared').subtitle, 'Off');
   const data = { 'yt-guardian-list': JSON.stringify({ schema: 1, version: 'v', channels: { [ID]: { categories: ['adult_themes'] } }, videos: {} }) };
   const store = { getItem: (k) => data[k] ?? null, setItem: (k, v) => { data[k] = v; } };
@@ -300,7 +301,7 @@ test('Check for block list updates says when a smaller list is held back or the 
 
 // The menus themselves, driven as the TV drives them: a stand-in window, real key presses, the commands the
 // rows carry. Popups are read back from what was sent to YouTube's resolveCommand.
-function tv(stored, now0, who) {
+function tv(stored, now0, who, extra) {
   const fs = require('node:fs'), vm = require('node:vm'), path = require('node:path');
   const mk = (init) => ({ data: { ...init }, getItem(k) { return this.data[k] ?? null; }, setItem(k, v) { this.data[k] = String(v); }, removeItem(k) { delete this.data[k]; } });
   const sent = [], timers = [], handlers = {}, every = [];
@@ -313,7 +314,7 @@ function tv(stored, now0, who) {
     setTimeout(fn) { timers.push(fn); }, setInterval(fn, ms) { every.push([fn, ms]); }, innerWidth: 1920 };
   const me = who === undefined ? { identityType: 'CORE_ID', gaiaId: 'parent-1' } : who;
   if (me) window.localStorage.setItem(GT.identityKey, JSON.stringify(me));
-  const ctx = { window, GT, Date: FakeDate, console, JSON, Math, Object, Array, String, Number, RegExp, parseInt, Uint8Array, Int32Array, module: undefined };
+  const ctx = { window, GT, Date: FakeDate, console, JSON, Math, Object, Array, String, Number, RegExp, parseInt, Uint8Array, Int32Array, module: undefined, ...extra };
   window.guardianTube = { names: {}, last: null, rules: GT.loadRules(window.localStorage, null, clock.now), totals: {} };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../clients/tizen/panel.js'), 'utf8'), ctx);
   const flush = () => { for (let i = 0; i < 50 && timers.length; i++) timers.splice(0).forEach((fn) => fn()); };
@@ -669,4 +670,30 @@ test('turning the profile guard on or off says what it does; page 1 has no dead 
   assert.ok(!t.text(t.last()).includes('Previous page') && /Page 1 of \d+/.test(t.text(t.last())), 'the first page');
   const rows = GT.settingsRows({ hasPin: true, list: {}, poolOn: true, backup: { supported: false } }, { type: 'CORE_ID' }, true, 0, 'main');
   assert.equal(rows.find((r) => r.id === 'menu-backup').subtitle, 'Not available on this TV');
+});
+
+test('on the TV: a parent is told about the anonymous count once, only where they can see it; a child is not', () => {
+  const now = new Date(2027, 0, 4, 14, 0).getTime(), pool = { GT_POOL: 'https://pool.test' };
+  const start = (who, extra, more) => tv({ 'yt-guardian-settings': JSON.stringify({ pin: '0000' }), ...more }, now, who, extra);
+  const said = (t) => { t.flush(); t.tick(61 * 1000); t.tick(61 * 1000); t.flush(); return t.toasts().filter((x) => x.includes('this TV is counted once a day')).length; };
+  const rec = (t) => t.window.localStorage.getItem('yt-guardian-count');
+  const t = start(undefined, pool);
+  assert.deepEqual([said(t), JSON.parse(rec(t)).told], [1, now]);
+  assert.equal(said(start(undefined, pool, { 'yt-guardian-count': rec(t) })), 0, 'once');
+  assert.equal(said(start(undefined, {})), 0, 'not in a build with no service');
+  const kid = start({ identityType: 'FULL_UNICORN', gaiaId: 'kid-1' }, pool);
+  assert.deepEqual([said(kid), rec(kid)], [0, null], 'not on a child profile');
+  kid.window.localStorage.setItem(GT.identityKey, JSON.stringify({ identityType: 'CORE_ID', gaiaId: 'parent-1' }));
+  assert.equal(said(kid), 1, 'a parent who comes later is told then');
+  const early = start(undefined, pool), yt = early.window._yttv;
+  early.window._yttv = {};
+  assert.deepEqual([said(early), rec(early)], [0, null], 'YouTube is not ready: not told');
+  early.window._yttv = yt; early.window.location.hash = '#/watch?v=x';
+  assert.deepEqual([said(early), rec(early)], [0, null], 'not over a video');
+  early.window.location.hash = '#/'; early.window.guardianTube.settings();
+  assert.equal(said(early), 0, 'not over the PIN pad');
+  const full = start(undefined, pool);
+  full.window.localStorage.setItem = () => { throw new Error('full'); };
+  full.tick(61 * 1000);
+  assert.equal(full.toasts().filter((x) => x.includes('counted once')).length, 0, 'no room to note it: not said every minute');
 });

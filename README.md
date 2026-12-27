@@ -27,7 +27,7 @@
 | **Shorts, your choice** | Show them or hide them, per profile. |
 | **An optional shared list** | Channels and videos that volunteers have reviewed. On by default, and you can switch it off, whole or by category. |
 
-**Privacy.** No account and no names. A blocked word is never sent in readable form: for a word hit, the TV sends only the 11-character video ID. A backup is encrypted on the TV.
+**Privacy.** No account and no names. A blocked word is never sent in readable form: for a word hit, the TV sends only the 11-character video ID. A backup is encrypted on the TV. The TV is counted once a day, with no ID, to help improve the app; you can [switch it off](https://guardiantube.onedev-uk.workers.dev/privacy/#counts).
 
 **An honest limit.** It is a strong speed bump, not a lock, and it works inside GuardianTube only. Keep a supervised Google account on, and see the lock-down checklist in the [user guide](https://guardiantube.onedev-uk.workers.dev/guide).
 

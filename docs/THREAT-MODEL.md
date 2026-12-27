@@ -75,6 +75,7 @@ Status: **closed** = fixed and tested (E2); **reduced** = harder, not gone; **op
 | P1 | A network address recovered from its hash | Salted SHA-256; public writes refuse to run without a salt of 16+ characters; counters use a per-day hash | closed E2 (D6), reduced (D13): report rows still share one network hash so households can be counted |
 | P2 | Data kept for ever | Reports 12 months; sign-in, skip and limit rows 90 days; applications 90 days after the decision, 60 if undecided; dispute contact 30 days after the decision; backups 13 months unused; decision history kept | reduced (D12). Local database copies made by `tools/pool-deploy` are not pruned |
 | P3 | A blocked word leaves the TV | A word hit sends only the 11-character video ID with kind `word`, and only if a parent turned it on. A backup (optional) holds the words, encrypted on the TV with a key the service never has | closed (E1, E2) |
+| P5 | Usage counts used to follow a TV or a family | No ID is sent: the TV works out first/week/month from dates it keeps itself (`yt-guardian-count`) and the service adds to totals. Nothing is sent before the day after a parent has been told; feature counts are a separate switch, off by default | closed (E2) |
 | P4 | Backup contents read by the operator | Encrypted on the TV (PBKDF2 100,000, AES-256-GCM); the code is never sent | reduced (D5): one fixed salt and a 55-bit code |
 
 ### Supply chain

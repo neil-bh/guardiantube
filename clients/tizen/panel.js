@@ -407,6 +407,11 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
       if (s.poolOn) rows.push({ id: 'share', title: 'Share my blocks', subtitle: onText(s.share === true, s.shareNote), icon: 'SHARE', box: box(s.share === true) });
       if (s.poolOn) rows.push({ id: 'shareWords', title: 'Share word-hidden videos', icon: 'SHARE', box: box(s.shareWords === true),
         subtitle: s.shareWords === true ? onText(true, s.wordLine || 'seen 0, sent 0, waiting 0') : 'Off. Only the video ID is sent, never your word' });
+      if (s.poolOn) rows.push({ id: 'sendCounts', title: 'Send anonymous counts', icon: 'INFO', box: box(s.sendCounts !== false),
+        subtitle: s.sendCounts === false ? 'Off' : 'Once a day: this TV is in use. No ID, nothing watched' });
+      if (s.poolOn) rows.push({ id: 'sendFeatures', title: 'Share feature counts', icon: 'INFO', box: box(s.sendCounts !== false && s.sendFeatures === true),
+        subtitle: s.sendCounts === false ? 'Needs Send anonymous counts' : s.sendFeatures === true ? 'On: once a month, which features are on'
+          : 'Off. Once a month: which features are on, and roughly how many blocks' });
       // s.listState = GT.listState(): a much smaller list being held back, or one too big to store.
       var odd = s.listState || {};
       rows.push({ id: 'check', title: 'Check for block list updates', icon: 'TIMER',
@@ -578,7 +583,11 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
   var lifted = false;
   var SYMBOLS = { 37: 'L', 38: 'U', 39: 'R', 40: 'D' };
 
-  function settings() { return GT.loadSettings(window.localStorage, family); }
+  function settings() {
+    var s = GT.loadSettings(window.localStorage, family);
+    s.sendCounts = !(GT.countOff && GT.countOff(window.localStorage));
+    return s;
+  }
   function identity() { return GT.identity(window.localStorage.getItem(GT.identityKey)); }
   function unfiltered() { return GT.isUnfiltered(identity(), window.sessionStorage, Date.now()); }
   function parent() { return identity().type === 'CORE_ID'; }
@@ -810,6 +819,10 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
     return false;
   }
 
+  function ready() {
+    for (var key in window._yttv || {}) if (window._yttv[key] && window._yttv[key].instance && window._yttv[key].instance.resolveCommand) return true;
+    return false;
+  }
   function run(command) {
     for (var key in window._yttv || {}) {
       var instance = window._yttv[key] && window._yttv[key].instance;
@@ -1342,6 +1355,16 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
       sw.shareWords = s.shareWords !== true;
       save(sw);
       if (sw.shareWords) toast('Sends only the ID of a video a blocked word hid, so a reviewer can review it. No word, name or profile.');
+    } else if (id === 'sendCounts') {
+      if (!setCounts(s.sendCounts === false)) toast('That could not be saved. This TV is not counted.');
+    } else if (id === 'sendFeatures') {
+      if (s.sendCounts === false) toast('Switch on Send anonymous counts first.');
+      else {
+        var sf = device();
+        sf.sendFeatures = s.sendFeatures !== true;
+        save(sf);
+        if (sf.sendFeatures) toast('Sends whether sharing, blocked words, backup and Shorts are on, and a rough number of blocks. Never the words or channels.');
+      }
     } else if (id === 'switchpin') {
       var sp = device();
       sp.switchPin = s.switchPin !== true;
@@ -1363,6 +1386,22 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
       return;
     }
     refresh(id);
+  }
+
+  function setCounts(on) {
+    if (!GT.countAnswer) return;
+    var kept = GT.countAnswer(window.localStorage, on);
+    if (kept && on && window.guardianTube.countNow) window.guardianTube.countNow();
+    return kept;
+  }
+  // Says once that this TV is counted: when a parent's profile is in use and the line can be seen, so not over a video, a
+  // menu or the choice of profile. Written down first: a TV with no room for that is neither told each minute nor counted.
+  function tellCount() {
+    try {
+      if (typeof GT_POOL !== 'string' || !GT.countUntold || !parent() || !ready() || settings().fresh === true) return;
+      if (pad || keys || level > 0 || /watch|welcome|account/i.test(String(window.location.hash || '')) || window.document.visibilityState === 'hidden') return;
+      if (GT.countUntold(window.localStorage, Date.now()) && GT.countTell(window.localStorage, Date.now())) toast(GT.COUNT_TEXT);
+    } catch (e) { /* told another time; nothing is counted until then */ }
   }
 
   // ---- After a new or reset install: three short steps, until the parent says they are done. ----
@@ -2006,6 +2045,9 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
   window.setTimeout(heldNotice, 4000);
   // Left alone too long, or the menus have locked: the keypad must not stay over the app.
   window.setInterval(function () { if (keys && (Date.now() >= keysUntil || !(minutesLeft() || taskOk()))) closeKeys(); }, 2000);
+  // After the greeting and any start-up notice, then each minute for a parent who comes later.
+  window.setTimeout(tellCount, 15 * 1000);
+  window.setInterval(tellCount, 61 * 1000);
   window.setTimeout(backupTick, 15 * 1000);
   window.setInterval(backupTick, 20 * 1000);
 

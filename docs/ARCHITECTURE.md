@@ -32,6 +32,8 @@ person decides, and every decision is written to an audit log that can be revert
 |---|---|---|
 | PIN, a parent's blocks and allows, profiles, word list, mode | the TV's browser storage (`yt-guardian-settings`, etc.), over the built-in `family.json` | never leaves the TV except in an encrypted backup the parent turns on |
 | The downloaded shared list | TV storage `yt-guardian-list`, with its manifest version | replaced only when its SHA-256 matches |
+| When this TV was last counted | TV storage `yt-guardian-count` | the switch and dates; never sent, only "first", "this week", "this month" |
+| Usage totals | service DB `DB`, `usage_counts` | one number per total per day; no row per TV |
 | Random install ID | TV storage | the service stores only a one-way SHA-256 hash |
 | Reports (channel or video ID, category, vote) | service DB `DB`, tables for concerns and word hits | channels and videos only; deleted after a year; no names, titles, words or profiles |
 | Decisions and the published list | service DB `DB`, labels and audit tables | the audit row stores the before-state so a decision can be reverted |
@@ -77,6 +79,7 @@ profile on the TV, for a limited time (15 minutes to 2 hours; the PIN is asked f
 | `brand.js` | the brand colours (the website's teal palette), the one place the app's own screens take them from |
 | `panel.js` | the PIN-protected parent panel, profiles, age presets, lists, keypad. About 2,000 lines; the PIN pad (`// ---- The PIN pad`) and the backup screens could be their own files |
 | `shortsmenu.js` | hides the Shorts entry when Family Link's "Shorts off" is set |
+| `count.js` | the anonymous daily count: message, switches and sending |
 | `pool.js` | opt-in sharing queue (paced, batched, per-kind back-off) and list URL handling |
 | `backup.js` | encrypted backup and restore with a restore code |
 | `purecrypto.js` | SHA-256, HMAC, PBKDF2, AES-GCM in plain script for TVs without `crypto.subtle` |
