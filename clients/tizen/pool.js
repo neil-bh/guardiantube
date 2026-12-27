@@ -142,7 +142,7 @@ var GT = typeof GT === 'object' ? GT : require('./purecrypto.js');
     store.setItem(OUTBOX, JSON.stringify(trim(list)));
     return added;
   };
-  // Counts only, for the sharing row: videos a word hid (seen), reports the service took (sent), and reports waiting.
+  // Counts only, no longer shown in the menu (kept for tests and fault finding): videos a word hid (seen), reports the service took (sent), and reports waiting.
   GT.poolWordSeen = function (store, n) {
     var c = readJson(store, WORDCOUNT, {});
     c.seen = (Number(c.seen) || 0) + n;

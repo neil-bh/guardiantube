@@ -120,8 +120,8 @@ test('Content filters opens the rules of whoever is using the TV', () => {
   assert.deepEqual([row({ own: {} }).id, row({ own: {} }).subtitle], ['menu-own', 'This profile: same as Default']);
   assert.equal(row({ own: { own: true, ageBand: 'middle', shorts: true } }).subtitle, 'This profile: 9 to 12');
   const ids = (s, m) => GT.settingsRows(s, {}, true, 0, m).map((r) => r.id);
-  assert.deepEqual(ids({ own: { own: true } }, 'own'), ['sub-age', 'sub-cats', 'sub-words', 'sub-block', 'shorts']);
-  assert.deepEqual(ids({ defaults: {} }, 'default'), ['sub-age', 'sub-cats', 'sub-words', 'sub-block', 'shorts']);
+  assert.deepEqual(ids({ own: { own: true } }, 'own'), ['sub-age', 'sub-cats', 'sub-words', 'sub-block', 'shorts', 'pause']);
+  assert.deepEqual(ids({ defaults: {} }, 'default'), ['sub-age', 'sub-cats', 'sub-words', 'sub-block', 'shorts', 'pause']);
 });
 
 test('a cleared Default preset beats the one the app was built with', () => {

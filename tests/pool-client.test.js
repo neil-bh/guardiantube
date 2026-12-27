@@ -173,9 +173,9 @@ test('a word report is only remembered as done once sent, so a switch turned on 
   assert.equal(GT.poolQueueWords(s, [VID]), 0, 'now it is');
 });
 
-test('the sharing row shows counts only when on, and its title is short enough not to be cut', () => {
-  const row = GT.settingsRows({ list: {}, poolOn: true, shareWords: true, wordLine: 'seen 3, sent 2, waiting 1' }, 'a', false, 0, 'shared').find((r) => r.id === 'shareWords');
-  assert.equal(row.subtitle, 'On: seen 3, sent 2, waiting 1');
+test('the word-sharing row says only On or Off', () => {
+  const row = GT.settingsRows({ list: {}, poolOn: true, shareWords: true }, 'a', false, 0, 'shared').find((r) => r.id === 'shareWords');
+  assert.equal(row.subtitle, 'On');
 });
 
 test('429: the reports are kept, flush pauses with a back-off (Retry-After or 5 min doubling), then retries and sends', async () => {

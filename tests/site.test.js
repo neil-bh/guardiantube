@@ -98,6 +98,11 @@ test('the Sponsor page shows a safe button only for an https funding address', (
   const withUrl = pages.sponsorBody(Object.assign({}, C, { FUNDING_URL: 'https://github.com/sponsors/example' }));
   assert.ok(/<a class="btn" href="https:\/\/github.com\/sponsors\/example" rel="noopener noreferrer">/.test(withUrl));
   assert.ok(/buys no features and no priority/.test(withUrl));
+  assert.ok(withUrl.includes('href="' + C.COFFEE_URL + '" rel="noopener noreferrer"') && withUrl.includes('<span>Buy me a coffee</span>'));
+  assert.ok(!pages.sponsorBody(Object.assign({}, C, { FUNDING_URL: '' })).includes('Buy me a coffee'), 'never without the main button');
+  assert.ok(withUrl.includes('href="' + C.GT_REPO_URL + '" rel="noopener noreferrer"') && withUrl.includes('<span>Star it on GitHub</span>'));
+  assert.ok(withUrl.includes('These open github.com and buymeacoffee.com in your browser') && withUrl.includes('GitHub Sponsors or Buy Me a Coffee'));
+  assert.ok(!pages.sponsorBody(Object.assign({}, C, { COFFEE_URL: 'javascript:alert(1)' })).includes('Buy me a coffee'));
   assert.ok(!/class="btn"/.test(pages.sponsorBody(Object.assign({}, C, { FUNDING_URL: 'http://example.com' }))));
   assert.ok(!/class="btn"/.test(pages.sponsorBody(Object.assign({}, C, { FUNDING_URL: '' }))));
 });

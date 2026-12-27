@@ -39,9 +39,12 @@ test('the code: 12 symbols without I L O U, the last one checks the other eleven
   assert.equal(GT.backupCheck('0000000000Z'), A[(21 * 31) % 32]);
   for (let n = 0; n < 50; n++) {
     const code = GT.backupNewCode(crypto);
-    assert.match(code, /^[0-9A-HJKMNP-TV-Z]{12}$/);
+    assert.match(code, /^[3479ACDEFHJKMNPRTWXY]{12}$/, 'a new code has no look-alikes');
     assert.ok(GT.backupValid(code));
   }
+  // A clear check symbol exists whatever the random bytes are.
+  for (let k = 0; k < 256; k++) assert.match(GT.backupNewCode({ getRandomValues: (a) => a.map((x, i) => (k * (i + 1)) & 255) }), /^[3479ACDEFHJKMNPRTWXY]{12}$/);
+  assert.ok(GT.backupValid('0123456789A' + GT.backupCheck('0123456789A')), 'an older code still opens');
   assert.notEqual(GT.backupNewCode(crypto), GT.backupNewCode(crypto));
   assert.equal(GT.backupClean(' 7k3m-9qxa 2b4c '), '7K3M9QXA2B4C');
   for (const bad of ['', CODE.slice(0, 11), CODE + '0', CODE.replace('7', 'I')]) assert.equal(GT.backupValid(bad), false, bad);
@@ -348,7 +351,7 @@ test('the menu: one row on the first page, off by default, parent only', () => {
   const ids = (s, parent, menu) => GT.settingsRows(s, 'a', parent, 0, menu).map((r) => r.id);
   assert.ok(!ids({}, true).includes('menu-backup'), 'no service address, no backup');
   const main = GT.settingsRows({ poolOn: true }, 'a', true, 0);
-  assert.equal(main.length, 7);
+  assert.equal(main.length, 6);
   assert.equal(main.find((r) => r.id === 'menu-backup').subtitle, 'Off');
   assert.equal(GT.settingsRows({ poolOn: true, backup: { on: true } }, 'a', true, 0).find((r) => r.id === 'menu-backup').subtitle, 'On');
   assert.deepEqual(ids({ backup: { supported: true } }, true, 'backup'), ['bk-on', 'bk-restore']);

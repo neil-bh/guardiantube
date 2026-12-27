@@ -32,7 +32,8 @@ test('one count a day; first, week and month come from the dates on the TV; no I
   assert.equal(await a.run(at('2027-01-04')), 'counted'); // a Monday
   assert.equal(a.sent[0].url, 'https://pool.test/api/v1/count');
   assert.equal(a.sent[0].init.credentials, 'omit');
-  assert.deepEqual(a.sent[0].body, { client: 'guardiantube', version: '1.1.0', first: true, week: true, month: true, tizen: '9.0' });
+  assert.deepEqual(a.sent[0].body, { client: 'guardiantube', version: '1.1.0', first: true, week: true, month: true, tizen: '9.0',
+    features: { share: false, words: false, backup: false, shorts: true, blocks: '0' } });
   assert.equal(await a.run(at('2027-01-04', 22)), 'not-due');
   const flags = async (d) => { assert.equal(await a.run(at(d)), 'counted'); const b = a.sent[a.sent.length - 1].body; return [b.first, b.week, b.month]; };
   assert.deepEqual(await flags('2027-01-05'), [false, false, false]);
@@ -60,11 +61,17 @@ test('a failure waits an hour, a refusal a day, and neither uses up the first co
   assert.equal(full.sent.length, 0, 'a TV that cannot note the count does not send it');
 });
 
-test('feature counts: only when switched on, once a month, yes/no and a rough size only', async () => {
+test('feature counts: part of the one switch, but not for a TV counted under the older wording; once a month, yes/no and a rough size only', async () => {
   const device = { words: ['secretword'], block: ['UC' + 'a'.repeat(22)], profiles: { k: { block: Array(9).fill('UC' + 'b'.repeat(22)), words: [] } }, shorts: true };
-  const none = tv({}, device); GT.countAnswer(none.s, true); await none.run(at('2027-01-04'));
+  const none = tv({}, device); none.s.setItem('yt-guardian-count', '{"told":true}'); await none.run(at('2027-01-04'));
   assert.equal(none.sent[0].body.features, undefined);
-  const a = tv({ sendFeatures: true, share: true }, device); GT.countAnswer(a.s, true);
+  GT.countAnswer(none.s, false); GT.countAnswer(none.s, true); await none.run(at('2027-01-05'));
+  assert.ok(none.sent[1].body.features, 'switched off and on again: both');
+  const older = tv({ sendFeatures: true }, device); older.s.setItem('yt-guardian-count', '{"told":true}'); await older.run(at('2027-01-04'));
+  assert.ok(older.sent[0].body.features, 'a parent who had switched feature counts on keeps them');
+  const fresh = tv({}, device); GT.countStart(fresh.s, at('2027-01-03')); await fresh.run(at('2027-01-05'));
+  assert.ok(fresh.sent[0].body.features, 'a new install');
+  const a = tv({ share: true }, device); GT.countAnswer(a.s, true);
   await a.run(at('2027-01-04')); await a.run(at('2027-01-05')); await a.run(at('2027-02-05'));
   assert.deepEqual(a.sent.map((x) => x.body.features), [{ share: true, words: true, backup: false, shorts: false, blocks: '10-49' }, undefined, { share: true, words: true, backup: false, shorts: false, blocks: '10-49' }]);
   assert.ok(!/secretword|UCa|UCb/.test(JSON.stringify(a.sent)));
@@ -122,12 +129,11 @@ test('the start is noted once, and the first count waits 24 hours', async () => 
   assert.equal(no.sent.length, 0);
 });
 
-test('the settings rows: counts on by default, feature counts off, both gone without a service', () => {
+test('the settings row: one switch, on by default, gone without a service', () => {
   const row = (s, id) => GT.settingsRows({ poolOn: true, ...s }, 'a', true, 0, 'shared').find((r) => r.id === id);
   assert.equal(row({}, 'sendCounts').box, 'on');
   assert.equal(row({ sendCounts: false }, 'sendCounts').box, 'off');
-  assert.equal(row({}, 'sendFeatures').box, 'off');
-  assert.equal(row({ sendFeatures: true }, 'sendFeatures').box, 'on');
-  assert.equal(row({ sendFeatures: true, sendCounts: false }, 'sendFeatures').box, 'off');
+  assert.deepEqual([row({}, 'sendCounts').subtitle, row({ sendCounts: false }, 'sendCounts').subtitle], ['On', 'Off']);
+  assert.equal(row({}, 'sendFeatures'), undefined);
   assert.equal(row({ poolOn: false }, 'sendCounts'), undefined);
 });

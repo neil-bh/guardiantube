@@ -145,11 +145,12 @@ footer.bottom .gh { width: 1rem; height: 1rem; fill: currentColor; }
 .sp-eyebrow { margin: 0 0 .4rem; font-size: .85rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--accent-strong); }
 .sp-hero h1 { margin: 0 0 .6rem; }
 .sp-hero .lead { margin: 0 0 var(--sp-4); color: var(--text); }
-.sp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); }
-.sp-actions .btn { margin: 0; padding: .85rem 1.5rem; font-size: 1.1rem; gap: .6rem; }
+/* One column: every button as wide as the widest, and the quiet link on a line of its own. */
+.sp-actions { display: grid; width: fit-content; max-width: 100%; gap: var(--sp-2); }
+.sp-actions .btn { margin: 0; justify-content: center; padding: .85rem 1.5rem; font-size: 1.1rem; gap: .6rem; }
 .sp-actions .btn svg { width: 1.25rem; height: 1.25rem; flex: none; fill: currentColor; }
 .sp-actions .btn .sp-heart { width: .95rem; height: .95rem; }
-.sp-actions a.sp-quiet { color: var(--accent-strong); font-weight: 500; }
+.sp-actions a.sp-quiet { justify-self: start; margin-top: var(--sp-2); color: var(--accent-strong); font-weight: 500; }
 .sp-art { width: 100%; max-width: 22rem; height: auto; margin: 0 auto; overflow: visible; }
 .sp-art .sp-shield { fill: var(--accent); }
 .sp-art .sp-ring { fill: none; stroke: var(--border); stroke-width: 2; stroke-dasharray: 3 8; stroke-linecap: round; }

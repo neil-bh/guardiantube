@@ -2,6 +2,22 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow `VERSION`.
 
+## [1.2.0]
+
+### The app
+- Shorter main menu: GuardianSupportBlock Settings, Content filters, PIN security (was PIN and startup), Backup and restore, Support GuardianTube, About GuardianTube. "Lock now"
+  moved to PIN security and "Pause all blocks" to Content filters; while a pause runs, "End the pause now" is at the top of the main menu.
+- "Share my blocks" is now "Suggest my blocks for review". "Send anonymous counts" and "Share feature counts" are one switch, "Share usage anonymously".
+  A TV that was already counted sends no feature counts until a parent switches it off and on again.
+- A PIN is 4 presses. A longer PIN still works once, then the app asks for a new one.
+- New backup codes leave out characters that look alike (such as 0 and O, 1 and I, 5 and S). Older codes still work.
+- After a new install, two optional steps in place of the seven-step list.
+- "Check for GT updates" and "Show GT Welcome Message" are on the About screen.
+- Support and About screens: shorter, with "(latest version)" or "(new version available)" after the version.
+
+### The website
+- "Buy me a coffee" and "Star it on GitHub" on the Sponsor page; the Support screen on the TV mentions both. The guide, FAQ and privacy page match the new menus.
+
 ## [1.1.1]
 
 ### Changed

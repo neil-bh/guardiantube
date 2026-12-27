@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Anonymous usage counts. At most once a day the TV tells the service "count me": the app version, the TV's software
 // version, and whether this is its first count ever, this week or this month. The TV works that out from the dates it
-// keeps here; no ID of any kind is sent, so the service can only add to totals. Nothing is sent until a day
+// keeps here; no ID of any kind is sent, so the service can only add to totals. Once a month it also says which features are
+// on. Nothing is sent until a day
 // after a parent's profile first has the app open; the About screen says so, and a parent can switch it off. ES5 plus promises.
 var GT = typeof GT === 'object' ? GT : require('./pool.js');
 
 (function () {
-  // { told, off, day, week, month, features, next, room }: told = when a parent's profile first had the app open, or true once a parent has
+  // { told, all, off, day, week, month, features, next, room }: told = when a parent's profile first had the app open, or true once a parent has
   // switched it on by hand; off = switched off; and when it was last counted.
+  // all = started (or switched on) under the one switch that covers both counts. A TV that started before it was told that
+  // feature counts were off, so it sends none until a parent switches sharing off and on again.
   // On this TV only.
   var KEY = 'yt-guardian-count';
   var HOUR = 60 * 60 * 1000, DAY = 24 * HOUR;
@@ -34,7 +37,7 @@ var GT = typeof GT === 'object' ? GT : require('./pool.js');
   GT.countAnswer = function (store, yes) {
     var r = record(store);
     r.told = true;
-    if (yes) delete r.off; else r.off = true;
+    if (yes) { delete r.off; r.all = true; } else r.off = true;
     if (keep(store, r)) return true;
     if (!yes) { try { store.removeItem(KEY); } catch (e) { /* no storage at all */ } }
     return false;
@@ -45,6 +48,7 @@ var GT = typeof GT === 'object' ? GT : require('./pool.js');
     var r = record(store);
     if (!(now >= SANE) || r.told || r.off === true) return false;
     r.told = now;
+    r.all = true;
     return keep(store, r);
   };
   // Four yes/no answers and a rough size: never a channel, a word or a profile.
@@ -71,7 +75,7 @@ var GT = typeof GT === 'object' ? GT : require('./pool.js');
     var body = { client: 'guardiantube', version: env.version, first: !rec.day, week: rec.week !== week, month: rec.month !== month };
     var tizen = GT.tizenVersion(env.agent);
     if (tizen) body.tizen = tizen;
-    var withFeatures = env.settings.sendFeatures === true && rec.features !== month;
+    var withFeatures = (rec.all === true || env.settings.sendFeatures === true) && rec.features !== month;
     if (withFeatures) body.features = GT.countFeatures(env.settings, env.device, env.backupOn);
     // Written before asking, so a restart cannot send it twice at once; no room to write it down: not sent at all. `room`
     // holds the space the dates will need, so that writing them afterwards cannot fail.

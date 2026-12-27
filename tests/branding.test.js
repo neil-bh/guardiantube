@@ -29,15 +29,15 @@ test('the build makes a QR code for the Sponsor page from the site address in co
   assert.ok(read('tools/build').includes('tools/support-qr.js') && read('tools/build').includes('clients/tizen/brand.js'));
 });
 
-test('the Support screen shows the real code, the address and the optional-sponsoring line, not the sample', () => {
+test('the Support screen shows the real code, and the address, in few enough lines to fit above it', () => {
   withBuildLines();
   const items = GT.supportItems();
-  assert.equal(items[0].text, 'Scan to open the GuardianTube Sponsor page');
+  assert.equal(items[0].text, 'Scan to sponsor, buy me a coffee, or star it on GitHub to help others find it');
+  assert.equal(GT.supportItems('Version 1.2.0').length, 4);
   assert.equal(items.filter((i) => i.qr).length, 1);
   assert.equal(items.find((i) => i.qr).qr, GT.SUPPORT_QR);
   assert.ok(items.some((i) => i.text === GT.shortAddress(config.SITE_URL) + '/sponsor/'));
-  assert.ok(items.some((i) => i.text === 'Sponsoring is optional. It never changes what your child can watch.'));
-  assert.ok(items.some((i) => i.text === 'User guide: ' + GT.shortAddress(config.SITE_URL) + '/guide/'));
+  assert.ok(GT.aboutItems('', true).some((i) => i.text === 'User guide: ' + GT.shortAddress(config.SITE_URL) + '/guide/'));
   assert.ok(items[items.length - 1].qr, 'the QR is last so no text sits under its tall picture');
 });
 

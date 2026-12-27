@@ -7,8 +7,10 @@ var GT = typeof GT === 'object' && GT.pure ? GT : typeof require === 'function' 
 if (!GT.BRAND && typeof require === 'function') GT.BRAND = require('./brand.js').BRAND;
 
 (function () {
-  // No I, L, O or U: nothing that reads as 1, 0 or V when copied from a note.
+  // Every symbol a code may hold. The order fixes the check symbol, so it never changes: older codes must still open.
   var ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+  // What a NEW code is made from: none of the look-alikes 0 O Q, 1 I L, 2 Z, 5 S, 6 G, 8 B, U V.
+  var CLEAR = '3479ACDEFHJKMNPRTWXY';
   var SALT = 'guardiantube-backup-v1';
   var LIMIT = 28000; // the service's cap on `data`
   var UC = /^UC[0-9A-Za-z_-]{22}$/;
@@ -17,6 +19,7 @@ if (!GT.BRAND && typeof require === 'function') GT.BRAND = require('./brand.js')
   var CATS = ['low_quality_synthetic', 'adult_themes', 'violence_horror', 'adult_humour_language', 'dangerous_behaviour'];
   var TIMES = [1, 5, 10, 15, 30, 60];
   GT.BACKUP_ALPHABET = ALPHABET;
+  GT.BACKUP_CLEAR = CLEAR;
 
   // ---- The code ----
   // The 12th symbol checks the other 11, so a mistyped code is caught on the TV, before any network call.
@@ -34,9 +37,17 @@ if (!GT.BRAND && typeof require === 'function') GT.BRAND = require('./brand.js')
     return GT.backupCheck(code) === code.charAt(11);
   };
   GT.backupNewCode = function (crypto) {
-    var bytes = crypto.getRandomValues(new Uint8Array(11)), code = '';
-    for (var i = 0; i < 11; i++) code += ALPHABET.charAt(bytes[i] & 31); // 32 divides 256: no symbol is favoured
-    return code + GT.backupCheck(code);
+    // Two bytes for each symbol, so none is favoured by more than a hair.
+    var bytes = crypto.getRandomValues(new Uint8Array(22)), code = '', at, i, whole;
+    var pick = function (n) { return (bytes[2 * n] << 8 | bytes[2 * n + 1]) % CLEAR.length; };
+    for (i = 0; i < 10; i++) code += CLEAR.charAt(pick(i));
+    // The check symbol must be a clear one too. Each 11th symbol gives a different check symbol, and only 12 of the 32
+    // are unclear, so one of the 20 always fits: the first that does, from a random start.
+    for (at = pick(10), i = 0; i < CLEAR.length; i++) {
+      whole = code + CLEAR.charAt((at + i) % CLEAR.length);
+      if (CLEAR.indexOf(GT.backupCheck(whole)) !== -1) break;
+    }
+    return whole + GT.backupCheck(whole);
   };
 
   // ---- Bytes ----
@@ -627,7 +638,7 @@ if (!GT.BRAND && typeof require === 'function') GT.BRAND = require('./brand.js')
         if (k.active) node.style.borderColor = BR.accentPale;
       });
     });
-    el(root, { fontSize: 1.4, marginTop: 1.8, color: BR.muted }, view.text !== null ? 'Press Back to close without adding.' : 'Press Back to close. What you have typed is kept. A code never has the letters I, L, O or U.');
+    el(root, { fontSize: 1.4, marginTop: 1.8, color: BR.muted }, view.text !== null ? 'Press Back to close without adding.' : 'Press Back to close. What you have typed is kept.');
     return root;
   };
 })();

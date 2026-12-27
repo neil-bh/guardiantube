@@ -11,5 +11,4 @@ if (!/^https:\/\/[\w.-]+$/.test(config.SITE_URL || '')) { console.error('support
 const address = config.SITE_URL + '/sponsor/';
 console.log('GT.SPONSOR_URL = ' + JSON.stringify(address) + ';');
 console.log('GT.GUIDE_URL = ' + JSON.stringify(config.SITE_URL + '/guide/') + ';');
-console.log('GT.SETUP_URL = ' + JSON.stringify(config.SITE_URL + '/set-up/') + ';');
 console.log('GT.SUPPORT_QR = ' + JSON.stringify(dataUrl(address, 8)) + ';');
