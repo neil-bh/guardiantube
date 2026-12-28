@@ -20,6 +20,13 @@ body:
       label: Operating system and version
       description: For example Tizen 9, if you know it.
   - type: dropdown
+    id: package
+    attributes:
+      label: Which file did you install
+      options: ["GuardianTube.wgt (Samsung TVs from 2021)", "GuardianTube-Old-Untested.wgt (Samsung TVs from 2017 to 2020)", "None yet"]
+    validations:
+      required: true
+  - type: dropdown
     id: result
     attributes:
       label: What happened
@@ -30,6 +37,6 @@ body:
     id: details
     attributes:
       label: Details
-      description: What you tried, what you saw, and anything that helps someone else reproduce it.
+      description: What you tried and what you saw. For an older TV, it helps to know if it opens, plays a video, blocks a channel, opens the PIN pad, and still plays after you press Home and come back.
     validations:
       required: true

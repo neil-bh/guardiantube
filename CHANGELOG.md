@@ -4,7 +4,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow `VERSIO
 
 ## [Unreleased]
 
+## [1.3.1]
+
+### Fixed
+- The Home screen could be shown unfiltered when the app was slow to start: YouTube's page asks for Home before the filter is running, and an answer that came back
+  first was used as it was. That answer is now thrown away and Home is asked for again, through the filter. Blocked videos were still refused when opened.
+- The filter now starts before YouTube's own code. If it cannot start, YouTube is stopped and a message says so.
+
+### Added
+- **Untested:** a separate package for older Samsung TVs, 2017 to 2020 (Tizen 3 to 5.5), `GuardianTube-Old-Untested.wgt`. No TV has run it yet; testers are welcome.
+
 ### The website
+- The install page says which file is for which TV, and how to report a test on an older one.
 - Sponsor page: Buy Me a Coffee's own button in the site's colours, and the buttons in one row on wide screens.
 
 ## [1.3.0]

@@ -24,6 +24,8 @@ There is nothing to `npm install`; `package.json` has scripts and an engines lin
 | `node --test --test-name-pattern="word" tests/words.test.js` | one test file, filtered by name |
 | `tools/build` (`npm run build`) | `dist/userScript.js` (needs the network once for the pinned TizenTube) |
 | `tools/build-standalone` | `dist/GuardianTube.wgt` (unsigned); see [clients/tizen/standalone.md](../clients/tizen/standalone.md) |
+| `tools/build-standalone --old` | `dist/GuardianTube-Old-Untested.wgt`, for Samsung TVs from 2017 to 2020 |
+| `tools/old-tv-run.js 47\|63\|69 OUT [steps]` | run that package in an old Chromium |
 | `tools/data-build [--check]` | validate and export the offline list format |
 | `tools/channel-id <url or @handle>` | find a channel's ID |
 | `tools/family-import FILE [--block]` | add channel IDs from a file (for example Google Takeout `subscriptions.csv`) to `family.json` |
@@ -52,6 +54,12 @@ It loads youtube.com/tv in a headless Chromium with the bundle added, to see the
 `playwright-core` somewhere on your `NODE_PATH` and point `CHROMIUM` at a headless Chromium. `CAPTURE=1` saves raw
 responses (never commit them); `BUNDLE=` runs another script; `PROBE=` adds one first. Guest mode from a fresh start:
 `Enter,ArrowDown,ArrowDown,ArrowDown,Enter`.
+
+## Running `tools/old-tv-run.js`
+
+It starts the older-TV package's own service and opens it in the Chromium that generation of TV has (47 for Tizen 3, 63 for 5.0, 69 for 5.5).
+It needs `Xvfb` and old Chromium builds in `$OLD_CHROMIUM/<version>/chrome-linux/`. The top of the file lists the steps and settings; `SLOW=700`
+makes our script arrive late, as on a slow TV. It does not replace a test on a TV.
 
 ## Updating TizenTube
 

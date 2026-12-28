@@ -347,19 +347,23 @@ test('stored settings that cannot be used give the strictest rules, never none',
 });
 
 // hook.js itself, with a stand-in window.
-function hooked(stored, brokenStore, session) {
+function hooked(stored, brokenStore, session, extra) {
   const fs = require('node:fs'), vm = require('node:vm'), path = require('node:path');
   const core = require('../core/youtube-tv.js');
   const local = mem(stored);
   if (brokenStore) brokenStore(local);
   const window = { localStorage: local, sessionStorage: mem(session), location: { hash: '#/', reload() { window.reloads++; } }, reloads: 0,
     setTimeout() {}, setInterval() {}, document: { addEventListener() {}, visibilityState: 'visible' } };
+  Object.assign(window, extra);
   const ctx = vm.createContext({ window, GT: core, console: { error() {}, log() {} } });
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../clients/tizen/hook.js'), 'utf8'), ctx);
   return { window, parse: (text) => vm.runInContext('JSON.parse', ctx)(text) };
 }
 const tilePage = (channel) => JSON.stringify({ nav: { buttonRenderer: { text: 'Home' } }, contents: { items: [{ gridVideoRenderer: { videoId: 'v'.repeat(11),
   title: { simpleText: 'A video' }, shortBylineText: { runs: [{ text: 'Someone', navigationEndpoint: { browseEndpoint: { browseId: channel } } }] } } }] } });
+test('a Home answer YouTube read before the filter started is thrown away', () => {
+  assert.equal('pendingEarlyBrowse' in hooked({}, null, undefined, { pendingEarlyBrowse: {} }).window, false);
+});
 
 test('the hook still filters when stored settings are damaged, and counts it for the parent', () => {
   const BAD = 'UC' + 'b'.repeat(22), OK = 'UC' + 'g'.repeat(22);

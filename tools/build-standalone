@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: GPL-3.0-only
-// build-standalone: dist/GuardianTube.wgt = the official TizenTube Standalone release, pinned, with
+// build-standalone [--old]: dist/GuardianTube.wgt = the official TizenTube Standalone release, pinned, with
 // literal replacements so it injects our dist/userScript.js from inside the package. Unsigned.
+// --old: dist/GuardianTube-Old-Untested.wgt, for TVs without Cobalt (Tizen 3 to 5.5, 2017 to 2020). No TV has run it.
 // Every replacement states how often its text must occur; anything else stops the build.
 'use strict';
 const fs = require('fs');
@@ -9,7 +10,16 @@ const path = require('path');
 const crypto = require('crypto');
 const { execFileSync } = require('child_process');
 
-const UPSTREAM = {
+if (process.argv.slice(2).some((a) => a !== '--old')) {
+  console.error('usage: tools/build-standalone [--old]');
+  process.exit(2);
+}
+const OLD = process.argv.includes('--old');
+const UPSTREAM = OLD ? {
+  version: '2.1.1',
+  asset: 'TizenTubeOld.wgt',
+  sha256: '97dd00e3229b47f9892586fcd35ae7f7c8812b18f4be749b19c57a75b9ed6344'
+} : {
   version: '2.1.1',
   asset: 'TizenTubeCobalt.wgt',
   sha256: 'd5ebcf5b61e907912d5200b033f0d366717cb952c9f543a6332d36bef771b3b5'
@@ -45,7 +55,7 @@ function patch(file, edits) {
 execFileSync(path.join(__dirname, 'build'), { stdio: 'inherit' });
 
 const cache = path.join(dist, 'cache');
-const source = path.join(cache, 'TizenTubeCobalt-' + UPSTREAM.version + '.wgt');
+const source = path.join(cache, UPSTREAM.asset.replace('.wgt', '-' + UPSTREAM.version + '.wgt'));
 fs.mkdirSync(cache, { recursive: true });
 if (!fs.existsSync(source)) {
   execFileSync('curl', ['-fsSL', '-o', source,
@@ -62,11 +72,24 @@ execFileSync('unzip', ['-q', source, '-d', work]);
 
 // Upstream's signatures no longer match; the user signs the result when installing.
 for (const name of ['signature1.xml', 'author-signature.xml']) fs.unlinkSync(path.join(work, name));
+fs.rmSync(path.join(work, 'config.xml.bak'), { force: true });
 
 const CDN = 'https://cdn.jsdelivr.net/npm/@foxreis/tizentube/dist/userScript.js';
 const LOCAL = '/yt-guardian/userScript.js';
 const READ = "require('fs').readFileSync(__dirname + '/userScript.js', 'utf8')";
 const TYPE = "'application/javascript; charset=utf-8'";
+
+// Our script goes first in the page's body, before YouTube's own code, and a check after it stops and covers the page if it
+// is not running: YouTube is never shown without the filter. A page it cannot be put in is not shown either.
+const STOPPED = 'GuardianTube could not start, so YouTube is not shown. Close the app and open it again. ' +
+  'If this stays, turn the TV off and on again at the wall.';
+const CHECK = '<script>if(!(window.guardianTube&&window.guardianTube.settings)){if(window.stop)window.stop();(function(d){' +
+  'var e=d.createElement("div");e.id="guardiantube-stopped";e.style.cssText="position:fixed;top:0;left:0;width:100%;height:100%;' +
+  'z-index:2147483647;background:#0b1513;color:#fff;font:36px sans-serif;padding:20% 10%;box-sizing:border-box;text-align:center";' +
+  'e.textContent="' + STOPPED + '";d.body.appendChild(e)})(document)}</script>';
+const first = (page) => 'if (' + page + '.search(/<body[^>]*>/) === -1) ' + page + ' = ' + JSON.stringify('<html><body>' + STOPPED + '</body></html>') + ';\n' +
+  '            else ' + page + ' = ' + page + '.replace(/<body[^>]*>/, function (tag) { return tag + `<script src="' + LOCAL +
+  '?ver=${Date.now()}"></script>` + ' + JSON.stringify(CHECK) + '; });';
 
 const OWN = "function ytgOwn(a){if(!a)return true;a=String(a).replace(/^::ffff:/,'');if(/^127\\./.test(a)||a==='::1')return true;try{var n=require('os').networkInterfaces();for(var k in n)for(var i=0;i<n[k].length;i++)if(n[k][i].address===a)return true;}catch(e){return true;}return false;}";
 patch(path.join(work, 'service/dist/index.js'), [
@@ -80,8 +103,7 @@ patch(path.join(work, 'service/dist/index.js'), [
     '          return response.end(' + READ + ');\n' +
     '        }\n' +
     "        var isTvPath = request.url === '/tv' || request.url.startsWith('/tv?');", 1],
-  ['<script src="' + CDN + '?ver=${Date.now()}"></script></body>',
-    '<script src="' + LOCAL + '?ver=${Date.now()}"></script></body>', 1],
+  ["body = body.replace('</body>', `<script src=\"" + CDN + '?ver=${Date.now()}"></script></body>`);', first('body'), 1],
 
   // Web route (TVs without Cobalt).
   ["app.all('*', function (req, res) {",
@@ -92,8 +114,13 @@ patch(path.join(work, 'service/dist/index.js'), [
     '});\n' +
     "app.all('*', function (req, res) {", 1],
   ['text += `<script src="' + CDN + '?ver=${Date.now()}"></script>`;',
-    'text += `<script src="' + LOCAL + '?ver=${Date.now()}"></script>`;', 1],
+    first('text'), 1],
 
+  // Our launcher page only asks whether the service is up (older TVs always take the web route). Upstream's answer waits,
+  // without end, for the TV's own service on port 8001.
+].concat(OLD ? [
+  ['  injector.canConnectToDaemon().then(function (r) {\n    res.json(r);\n  });', '  res.json({});', 1]
+] : []).concat([
   // Debugger route: evaluate the packaged file instead of fetching it.
   ["fetch('" + CDN + "').then(function (res) {\n          return res.text();\n        })",
     'new Promise(function (resolve) {\n          resolve(' + READ + ');\n        })', 1],
@@ -119,31 +146,43 @@ patch(path.join(work, 'service/dist/index.js'), [
   ['/home/owner/share/tizentube-', '/home/owner/share/yt-guardian-', 8],
   ['friendlyName: "TizenTube (', 'friendlyName: "GuardianTube (', 1],
   ['4bcbc514-bdd6-4163-8215-316526fd1d9b', 'b1f0d6a2-7c4e-4f0b-9a53-2e8d1c6a7f41', 1]
-]);
+]));
 
 patch(path.join(work, 'config.xml'), [
   ['id="https://tizentube.app" version="' + UPSTREAM.version + '"', 'id="https://yt-guardian.invalid" version="' + VERSION + '"', 1],
   ['id="xvvl3S1TT1.TizenTubeStandalone" package="xvvl3S1TT1"', 'id="' + PKG + '.' + APP + '" package="' + PKG + '"', 1],
   ['xvvl3S1TT1.StandaloneService', PKG + '.StandaloneService', 1],
-  ['<name>TizenTube</name>', '<name>GuardianTube</name>', 1],
+  ['<name>TizenTube</name>', '<name>GuardianTube</name>', 1]
+].concat(OLD ? [] : [
   // Upstream PR 770 (issue 753): a Cobalt slot of its own, so a running stock YouTube is not reused.
   ['value="com.samsung.tv.cobalt-yt"', 'value="com.samsung.tv.cobalt-app-test"', 1],
   ['--proxy=http://127.0.0.2:8101', '--proxy=http://127.0.0.2:' + PORTS.proxy, 1],
   ['--content=/home/owner/share/tizentube-content', '--content=/home/owner/share/yt-guardian-content', 1],
   ['--dial_name=TizenTube', '--dial_name=' + APP, 1]
-]);
+]));
 
 patch(path.join(work, 'index.html'), [
   ['localhost:8100', 'localhost:' + PORTS.web, 3],
   ['localhost%3A8100', 'localhost%3A' + PORTS.web, 1],
   ['\n        TizenTube\n', '\n        GuardianTube\n', 1]
-]);
+].concat(OLD ? [
+  // Older TVs report the service as failed when it is only slow to start (TizenTube issues 731 and 758): keep asking for
+  // up to a minute, then say so.
+  ['alert("Launch Service failed: " + e.message);', 'useInjectorOrProxy();', 1],
+  ['}).catch(() => window.location.reload());',
+    '}).catch(() => { if (performance.now() - started < 60000) setTimeout(useInjectorOrProxy, 500); ' +
+    'else alert("GuardianTube could not start. Turn the TV off and on again at the wall, then try once more."); });', 1],
+  ['        function useInjectorOrProxy() {', '        const started = performance.now();\n        function useInjectorOrProxy() {', 1],
+  // Always the web route: it puts our script into the page itself. The debugger route adds it after YouTube has started.
+  ['if (res.canConnectToDaemon && !res.isConnecting) {', 'if (false) {', 1],
+  ['} else if (!res.canConnectToDaemon) location.href', '} else location.href', 1]
+] : []));
 
 // The loopback guard is only right while Cobalt is sent to a loopback proxy, and only useful if both guards are in.
 {
   const config = fs.readFileSync(path.join(work, 'config.xml'), 'utf8');
   const built = fs.readFileSync(path.join(work, 'service/dist/index.js'), 'utf8');
-  if (!/--proxy=http:\/\/127\.\d+\.\d+\.\d+:/.test(config)) fail('config.xml no longer sends Cobalt to a 127.x proxy: the loopback guard would cut the app off');
+  if (OLD ? /cobalt/i.test(config) : !/--proxy=http:\/\/127\.\d+\.\d+\.\d+:/.test(config)) fail(OLD ? 'the package for older TVs must not mention Cobalt' : 'config.xml no longer sends Cobalt to a 127.x proxy: the loopback guard would cut the app off');
   if (built.split('if (!ytgOwn(').length - 1 !== 2 || built.split(OWN).length - 1 !== 1) fail('the proxy must have the ytgOwn helper once and exactly two guards using it');
 }
 // The launcher icons are ours (tools/make-icon.py --all), not TizenTube's: same names and sizes as the ones in the package.
@@ -153,10 +192,14 @@ for (const name of ['icon.png', 'icon_16b9.png']) {
   fs.copyFileSync(ours, path.join(work, name));
 }
 fs.copyFileSync(path.join(dist, 'userScript.js'), path.join(work, 'service/dist/userScript.js'));
+// Browsers before Chromium 105 have no Request.body, so TizenTube sent YouTube's player request empty and no video played
+// (its issue 666). Read the body of every request (the video stream's too),
+// but not of its constant usage reports: copying those has made a 2017 TV run out of memory (same issue).
+if (OLD) patch(path.join(work, 'service/dist/userScript.js'), [['return i.body&&!i.bodyUsed?', 'return(i.body||!/\\/log_event|\\/api\\/stats\\//.test(i.url))&&!i.bodyUsed?', 1]]);
 execFileSync(process.execPath, ['--check', path.join(work, 'service/dist/index.js')], { stdio: 'inherit' });
 
-const output = path.join(dist, APP + '.wgt');
+const output = path.join(dist, APP + (OLD ? '-Old-Untested' : '') + '.wgt');
 fs.rmSync(output, { force: true });
 execFileSync('zip', ['-q', '-r', '-X', output, '.'], { cwd: work });
-console.log('build-standalone: dist/' + APP + '.wgt (' + fs.statSync(output).size + ' bytes, unsigned, TizenTube Standalone ' +
+console.log('build-standalone: dist/' + path.basename(output) + ' (' + fs.statSync(output).size + ' bytes, unsigned, TizenTube Standalone ' +
   UPSTREAM.version + ')');

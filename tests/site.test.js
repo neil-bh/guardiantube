@@ -35,6 +35,13 @@ test('the install page has a download button, three big steps, and the detail wi
   assert.ok(/<ol class="steps">/.test(h));
   for (const p of ['index.html', 'for-parents/index.html']) assert.ok(read(p).includes('<a class="btn" href="/set-up">Download and install</a>'), p);
 });
+test('the version for older TVs is always called untested, with a way to report back', () => {
+  const card = (read('set-up/index.html').match(/id="older"[\s\S]*?<h2 id="update"/) || [''])[0];
+  assert.ok(/<h2>[^<]*Untested<\/h2>/.test(card));
+  assert.ok(card.includes(C.GT_REPO_URL + '/releases/latest/download/GuardianTube-Old-Untested.wgt"'));
+  assert.ok(card.includes('/issues/new?template=device_support.yml"') && card.includes(C.GT_REPO_URL + '/discussions"'));
+  for (const p of ['index.html', 'faq/index.html']) assert.ok(/href="\/set-up#older">[^<]*untested/.test(read(p)), p);
+});
 test('the user guide is at /guide, and the home page has no two-projects callout', () => {
   assert.ok(/<h1>User guide<\/h1>/.test(read('guide/index.html')));
   const h = read('index.html');

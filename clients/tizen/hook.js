@@ -177,6 +177,9 @@
         againTimer = window.setTimeout(function () { againTimer = 0; GT.poolFlushPaced(); }, Math.min(Math.max(Number(delay) || 3000, 1000), 3700000));
       } });
   };
+  // YouTube's page asks for Home before any script of ours can run. An answer that came back first was read without the
+  // filter, so it is thrown away: YouTube then asks again, through the filter.
+  try { delete window.pendingEarlyBrowse; } catch (e) { window.pendingEarlyBrowse = undefined; }
   JSON.parse = function () {
     var result = parse.apply(this, arguments);
     var judged = false;

@@ -96,9 +96,10 @@ The Worker modules, databases, migrations and the service website belong to Guar
 | File | Job |
 |---|---|
 | `check` | the gate |
-| `build`, `build-standalone` | `dist/userScript.js`; `dist/GuardianTube.wgt` |
+| `build`, `build-standalone` | `dist/userScript.js`; `dist/GuardianTube.wgt`, or with `--old` `dist/GuardianTube-Old-Untested.wgt` |
 | `data-build`, `channel-id`, `family-import` | offline list format, channel ID lookup, import channel IDs into `family.json` |
 | `tv-run.js` | run the bundle on youtube.com/tv headless (needs Playwright, see [DEVELOPMENT](DEVELOPMENT.md)) |
+| `old-tv-run.js` | run the older-TV package in an old Chromium (see [DEVELOPMENT](DEVELOPMENT.md)) |
 | `make-icon.py` | regenerate the shield icons (Settings icon and launcher icons in `clients/tizen/assets/`; needs Pillow) |
 | `qr.js`, `support-qr.js` | the QR encoder and the build step that writes the Sponsor page QR into the bundle |
 
