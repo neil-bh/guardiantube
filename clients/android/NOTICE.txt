@@ -1,0 +1,41 @@
+GuardianTube for Android TV and Google TV
+Copyright (C) GuardianTube contributors. GNU General Public Licence v3.0 only: see LICENSE.txt beside this file.
+Source and build instructions: the GuardianTube repository, clients/android/README.md and tools/build-android.
+
+script.js holds GuardianTube's filter and TizenTube (https://github.com/reisxd/TizenTube, GPL-3.0), unmodified.
+
+The app around it is TizenTube Cobalt 2.0.3 (https://github.com/reisxd/TizenTubeCobalt), itself built from YouTube's
+Cobalt and from Chromium, changed by tools/build-android. Its licence:
+
+// Copyright 2015 The Chromium Authors
+//
+// Redistribution and use in source and binary forms, with or without
+// modification, are permitted provided that the following conditions are
+// met:
+//
+//    * Redistributions of source code must retain the above copyright
+// notice, this list of conditions and the following disclaimer.
+//    * Redistributions in binary form must reproduce the above
+// copyright notice, this list of conditions and the following disclaimer
+// in the documentation and/or other materials provided with the
+// distribution.
+//    * Neither the name of Google LLC nor the names of its
+// contributors may be used to endorse or promote products derived from
+// this software without specific prior written permission.
+//
+// THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+// "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+// LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+// A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+// OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+// SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+// LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+// DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+// THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+// (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+// OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+Cobalt includes other open source software under its own licences; see the third_party folders of the source above.
+
+GuardianTube is not affiliated with, endorsed by or sponsored by YouTube, Google or TizenTube.
+YouTube and Android TV are trademarks of Google LLC.

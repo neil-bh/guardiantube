@@ -30,12 +30,15 @@ const heroArt = svg('art', '0 0 360 250', '<rect fill="var(--raised)" stroke="va
 const RELEASE_URL = C.GT_REPO_URL + '/releases/latest';
 const DOWNLOAD_URL = RELEASE_URL + '/download/GuardianTube.wgt';
 const OLD_URL = RELEASE_URL + '/download/GuardianTube-Old-Untested.wgt';
+const ANDROID_URL = RELEASE_URL + '/download/GuardianTube-AndroidTV-Untested.apk';
+const ANDROID64_URL = RELEASE_URL + '/download/GuardianTube-AndroidTV-64bit-Untested.apk';
 const WHICH_TV_URL = C.GT_REPO_URL + '/blob/main/docs/WHICH-TV.md';
 // Samsung's own list: developer.samsung.com/smarttv/develop/specifications/tv-model-groups.html
 const TV_YEARS = [
   ['2021 to 2026', 'Q60<b>A</b>, QN85<b>B</b>, Q60<b>C</b>, <b>C</b>U7100, S90<b>D</b>, U8000<b>F</b>', '<a href="' + DOWNLOAD_URL + '" rel="noopener noreferrer">GuardianTube.wgt</a>'],
   ['2017 to 2020', '<b>M</b>U6400, <b>N</b>U7100, Q60<b>R</b>, Q80<b>T</b>, <b>T</b>U7100', '<a href="' + OLD_URL + '" rel="noopener noreferrer">GuardianTube-Old-Untested.wgt</a> (<a href="#older">Untested</a>)'],
-  ['2016 or earlier', '<b>K</b>S7000, <b>J</b>U6400, <b>H</b>U7500', 'Neither: GuardianTube does not run on it']
+  ['2016 or earlier', '<b>K</b>S7000, <b>J</b>U6400, <b>H</b>U7500', 'None: GuardianTube does not run on it'],
+  ['Android TV or Google TV', 'A TV, stick or box with the Google Play Store and its own remote', '<a href="#android">Android TV version</a> (Untested)']
 ];
 const DEVICE_REPORT_URL = C.GT_REPO_URL + '/issues/new?template=device_support.yml';
 const DISCUSS_URL = C.GT_REPO_URL + '/discussions';
@@ -94,7 +97,7 @@ pages.push({ path: '/', title: 'GuardianTube', head: 'Parental controls for YouT
     '<p><a class="btn" href="/set-up">Download and install</a><a class="btn ghost" href="/how-it-works">How it works</a></p></div>' + heroArt + '</div>' +
     '<h2>The short answers</h2><div class="grid">' +
     '<div class="card"><h3>Who is it for?</h3><p>Parents and guardians of a child who has outgrown YouTube Kids but is not ready for the whole of YouTube, even on a supervised account.</p></div>' +
-    '<div class="card"><h3>Which devices?</h3><p>Samsung smart TVs (the Tizen system) today, tested on one Samsung TV running Tizen 9. TVs from 2017 to 2020 have <a href="/set-up#older">a separate, untested version</a>. Android phones, tablets and TVs, Fire TV, Roku and others are planned.</p></div>' +
+    '<div class="card"><h3>Which devices?</h3><p>Samsung smart TVs (the Tizen system) today, tested on one Samsung TV running Tizen 9. TVs from 2017 to 2020 have <a href="/set-up#older">a separate, untested version</a>, and so do <a href="/set-up#android">Android TV and Google TV</a>. Android phones and tablets, Fire TV, Roku and others are planned.</p></div>' +
     '<div class="card"><h3>What does it cost?</h3><p>Nothing. No charge, no adverts, no paid version, and no account for your family.</p></div>' +
     '<div class="card"><h3>Can I install it today?</h3><p>Yes. ' + INSTALL_LINE + ' <a href="/set-up">Step by step</a>.</p></div></div>' +
     '<h2>What it does</h2><div class="grid">' +
@@ -129,12 +132,12 @@ pages.push({ path: '/set-up', title: 'Install GuardianTube', head: 'Download and
   body: '<p class="lead">Download the app, put it on your Samsung TV with a free tool called Apps2Samsung, then choose your settings.</p>' +
     '<p>' + DOWNLOAD_BTN + '<a class="btn ghost" href="#steps">Step by step</a></p>' +
     '<p class="note">Free, straight from ' + ext(RELEASE_URL, 'the latest release on GitHub') + ', which also lists what is new. The file is for the TV: it does not open on a computer or phone.</p>' +
-    '<p class="note"><strong>Which TV?</strong> This download is for Samsung TVs from 2021 or later. TVs from 2017 to 2020 need a different file. <a href="#which">How to tell which TV you have</a>.</p>' +
+    '<p class="note"><strong>Which TV?</strong> This download is for Samsung TVs from 2021 or later. TVs from 2017 to 2020, and Android TV or Google TV, need a different file. <a href="#which">How to tell which TV you have</a>.</p>' +
     '<ol class="big3"><li><span class="num" aria-hidden="true">1</span>' + ICON.download + '<strong>Download</strong><p>Save <a href="' + DOWNLOAD_URL + '" rel="noopener noreferrer">GuardianTube.wgt</a> on your computer or phone.</p></li>' +
     '<li><span class="num" aria-hidden="true">2</span>' + ICON.install + '<strong>Install</strong><p>Send it to your TV with ' + ext(C.APPS2SAMSUNG_URL, 'Apps2Samsung') + '.</p></li>' +
     '<li><span class="num" aria-hidden="true">3</span>' + ICON.age + '<strong>Open and set up</strong><p>Choose a PIN, then an age preset for your child.</p></li></ol>' +
     '<h2 id="which">Which TV do I have?</h2>' +
-    '<p>On the TV, open Settings, then Support, then About This TV, and find the model code, such as QE50<strong>Q60C</strong>AUXXU. Skip the first two letters and the screen size, then match the rest to the table. The bold letter shows the year.</p>' +
+    '<p>On a Samsung TV, open Settings, then Support, then About This TV, and find the model code, such as QE50<strong>Q60C</strong>AUXXU. Skip the first two letters and the screen size, then match the rest to the table. The bold letter shows the year.</p>' +
     '<div class="scroll"><table class="data whole"><caption>Which file to install</caption><thead><tr><th scope="col">TV from</th><th scope="col">Looks like</th><th scope="col">File to install</th></tr></thead><tbody>' +
     TV_YEARS.map((r) => '<tr>' + r.map((c) => '<td>' + c + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>' +
     '<p class="note">Not sure, or your code is not like these? See the ' + ext(WHICH_TV_URL, 'full guide on GitHub') + '.</p>' +
@@ -152,6 +155,16 @@ pages.push({ path: '/set-up', title: 'Install GuardianTube', head: 'Download and
     '<p><a class="btn ghost" href="' + OLD_URL + '" rel="noopener noreferrer">Download the untested version</a>' +
     '<a class="btn ghost" href="' + DEVICE_REPORT_URL + '" rel="noopener noreferrer">Tell us how it went</a></p>' +
     '<p class="note">The report form is on GitHub and is public, so leave out names and your PIN. To ask something first, use ' + ext(DISCUSS_URL, 'Discussions') + '.</p></div>' +
+    '<div class="card warn" id="android"><h2>Android TV and Google TV: Untested</h2>' +
+    '<p>There is a version for TVs, sticks and boxes that run Android TV or Google TV (Android 7 or later) and have a remote. <strong>It is untested: it has only run in Google\'s TV simulators, never on a real TV.</strong> It may not install, start or play videos, so check that it blocks what you expect before a child uses it. It is not for phones or tablets.</p>' +
+    '<ol class="steps"><li>On the TV, install the free app <strong>Send Files to TV</strong> from the Play Store, and put the same app on your phone or computer.</li>' +
+    '<li>On the phone or computer, download the file below and send it to the TV.</li>' +
+    '<li>Open the file on the TV. If the TV asks, allow that app to install unknown apps, then choose Install. If the TV refuses the file, try the 64-bit one.</li>' +
+    '<li>Open GuardianTube, sign in with your own (parent) account, and press Up, Up, Down, Down, Left, Right, Left, Right to choose a PIN.</li></ol>' +
+    '<p><a class="btn ghost" href="' + ANDROID_URL + '" rel="noopener noreferrer">Download the untested version</a>' +
+    '<a class="btn ghost" href="' + ANDROID64_URL + '" rel="noopener noreferrer">64-bit file</a>' +
+    '<a class="btn ghost" href="' + DEVICE_REPORT_URL + '" rel="noopener noreferrer">Tell us how it went</a></p>' +
+    '<p class="note">Testers are very welcome, whether it works or not. The report form is on GitHub and is public, so leave out names and your PIN. To ask something first, use ' + ext(DISCUSS_URL, 'Discussions') + '. When you have finished setting up, turn unknown apps off again.</p></div>' +
     '<h2 id="update">Updating</h2><p>Download the new version and install it over the old one from the same computer or phone, then restart the TV. Your PIN and blocks should stay as they are, but <a href="/guide#backup">make a backup</a> first to be safe. ' +
     'From a different computer or phone, the TV may refuse until you delete the old app, which also clears its settings.</p>' +
     '<div class="card warn"><h2>One more thing</h2><p>The TV\'s own YouTube app is still there, and a child can open it. The <a href="/guide#limits">lock-down checklist</a> shows how to lock it, and takes a few minutes.</p></div>' +
@@ -194,7 +207,7 @@ const QA = [
   ['Can I install it today?', 'Yes. ' + INSTALL_LINE + ' <a href="/set-up">Step by step</a>. It has been tested on one Samsung TV running Tizen 9.'],
   ['Do I need an account?', 'No. Families have no accounts and there is no sign-up. The app makes a random install code for itself.'],
   ['Is it free?', 'Yes. No charge, no adverts and no paid version. It is a volunteer project that costs very little to run.'],
-  ['Which devices does it work on?', 'Samsung smart TVs, which run a system called Tizen. It has been tested on one Samsung TV running Tizen 9, so other models may behave differently. Samsung TVs from 2017 to 2020 need <a href="/set-up#older">a separate version, which is untested</a>. Android phones, tablets and TVs, Fire TV, Roku and others are planned; until then it does not run on other makes of TV, phones or tablets.'],
+  ['Which devices does it work on?', 'Samsung smart TVs, which run a system called Tizen. It has been tested on one Samsung TV running Tizen 9, so other models may behave differently. Samsung TVs from 2017 to 2020 need <a href="/set-up#older">a separate version, which is untested</a>. There is also <a href="/set-up#android">an untested version for Android TV and Google TV</a>. Android phones and tablets, Fire TV, Roku and others are planned; until then it does not run on them.'],
   ['Who decides what is on the shared list?', 'A person. Reports from parents only go into a queue. A volunteer reviewer looks at each one and decides, following the ' + ext(gsb('/guidelines'), 'guidelines') + '. Nothing is listed automatically.'],
   ['Will it block everything unsuitable?', 'No. New channels and videos appear all the time, and the app does not judge videos by itself. It helps, but it is not a lock. Keep a supervised Google account (Family Link) on too, and see <a href="/guide#limits">what it does not stop</a>.'],
   ['What do the age presets do?', 'They choose which categories of the shared list apply, switch Shorts on or off, and add a few starter words that hide videos by title. They are a starting point, not an age rating. <a href="/guide#presets">The user guide</a> has the table.'],
@@ -234,7 +247,7 @@ pages.push({ path: '/for-developers', title: 'For developers', desc: 'Build Guar
     '<h2>Install from source</h2><pre><code>git clone ' + C.GT_REPO_URL + '.git\ncd guardiantube\ntools/check          # the gate: syntax, invariants, all tests\ntools/build          # writes dist/userScript.js</code></pre>' +
     '<p>You need Node 22.13 or newer, Python 3, <code>curl</code>, <code>sha256sum</code> and <code>zip</code>.</p>' +
     '<h2>Build the TV package</h2><p><code>tools/build-standalone</code> repackages the pinned TizenTube release with the GuardianTube bundle into an unsigned <code>dist/GuardianTube.wgt</code> (add <code>--old</code> for the untested package for 2017 to 2020 TVs). ' + ext(C.APPS2SAMSUNG_URL, 'Apps2Samsung') + ' installs it on a Samsung TV and signs it for you.</p>' +
-    '<h2>Other platforms</h2><p>The filter engine in <code>core/</code> is platform-neutral. The repository has folders for the Samsung TV client (works today) and planned clients for Android, Fire TV and Roku. A client for another platform is a welcome contribution.</p>' +
+    '<h2>Other platforms</h2><p>The filter engine in <code>core/</code> is platform-neutral. The repository has folders for the Samsung TV client (works today), an untested one for Android TV and Google TV, and planned clients for Fire TV and Roku. A client for another platform is a welcome contribution.</p>' +
     '<h2>Contribute</h2><p>Read <code>CONTRIBUTING.md</code> and <code>CODE_OF_CONDUCT.md</code> in the repository, run <code>tools/check</code> before you send a change, and use the issue templates for bugs and ideas. To report a security problem privately, see <code>SECURITY.md</code> or write to <a href="mailto:' + C.CONTACT_EMAIL + '">' + C.CONTACT_EMAIL + '</a>.</p>' +
     '<h2>The shared list and its API</h2><p>The block list is a separate project, GuardianSupportBlock, with its own website, ' + ext(gsb('/api-docs'), 'API documentation') + ' and open data.</p>' });
 
@@ -287,7 +300,7 @@ const sponsorBody = (cfg) => {
     '</div>' + spArt() + '</section>';
   const goes = '<h2 class="sp-h2" id="goes">Where your support goes</h2><div class="sp-cards">' +
     spCard('cloud', 'Running costs', 'This website runs on Cloudflare\'s free tier, so there is little to pay today. Support helps if that changes.') +
-    spCard('devices', 'More devices', 'Android phones and tablets, Android TVs, Fire TV and Roku are planned. Sponsorship does not guarantee dates or features.') +
+    spCard('devices', 'More devices', 'Android phones and tablets, Fire TV and Roku are planned. Sponsorship does not guarantee dates or features.') +
     spCard('code', 'Keeping it open and safe', 'Public source, tests and security fixes, so anyone can check the work.') + '</div>';
   const help = '<h2 class="sp-h2" id="help">Other ways to help</h2><p class="sp-sub">Money is not the only way, and it is not needed first.</p><div class="sp-cards">' +
     spCard('share', 'Tell other parents', 'Pass it on to a family that would find it useful.', '/for-parents') +

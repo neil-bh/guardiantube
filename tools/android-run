@@ -1,0 +1,71 @@
+#!/usr/bin/env node
+// SPDX-License-Identifier: GPL-3.0-only
+// android-run: drives a TEST build (tools/build-android --test) in an Android TV emulator, signed out, with pictures.
+// Usage: tools/android-run SERIAL OUTDIR [step ...]      SERIAL must be an emulator (emulator-5580), never a real TV.
+//   steps: install:APK, clear, start, stop, key:NAME (DPAD_DOWN, ENTER, BACK...), hold:NAME, type:1234, wait:SECONDS, shot:NAME,
+//   eval:JS (in the page), file:FILE.js (the same, from a file), until:TEXT (on the page, 60 s at most), uitext (what the app's own screen says), log (our log lines)
+// Needs ANDROID_HOME. Only a TEST build is debuggable, which is what lets run-as reach the app's files.
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const { execFileSync } = require('child_process');
+
+const [serial, out, ...steps] = process.argv.slice(2);
+if (!/^emulator-\d+$/.test(serial || '') || !out) { console.error('usage: tools/android-run emulator-PORT OUTDIR [step ...]'); process.exit(2); }
+const PACKAGE = 'uk.onedev.guardiantube', FILES = '/data/data/' + PACKAGE + '/files';
+const program = path.join(process.env.ANDROID_HOME || '', 'platform-tools', 'adb');
+const adb = (...list) => execFileSync(program, ['-s', serial, ...list], { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] });
+const shell = (line) => adb('shell', line);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let shots = 0;
+
+async function evaluate(code) {
+  shell('logcat -c -b main || true');
+  const file = path.join(out, 'eval.js');
+  fs.writeFileSync(file, code);
+  adb('push', file, '/data/local/tmp/gt-test.js');
+  shell('run-as ' + PACKAGE + ' cp /data/local/tmp/gt-test.js ' + FILES + '/gt-new.js && run-as ' + PACKAGE + ' mv ' + FILES + '/gt-new.js ' + FILES + '/gt-test.js');
+  for (let i = 0; i < 60; i++) {
+    await sleep(300);
+    const lines = adb('logcat', '-d', '-v', 'raw', '-s', 'GuardianTubeTest:I').split('\n').filter((l) => /^\d+ (end|more) /.test(l));
+    if (lines.some((l) => /^\d+ end /.test(l))) return lines.map((l) => l.replace(/^\d+ (end|more) /, '')).join('');
+  }
+  return 'NO ANSWER';
+}
+
+const actions = {
+  install: (v) => adb('install', '-r', v).trim(),
+  clear: () => shell('pm clear ' + PACKAGE).trim(),
+  start: () => { shell('logcat -G 8M; logcat -c'); return shell('am start -W -n ' + PACKAGE + '/dev.cobalt.app.MainActivity').split('\n').filter((l) => /Status|TotalTime/.test(l)).join(' '); },
+  stop: () => shell('am force-stop ' + PACKAGE),
+  key: (v) => shell('input keyevent KEYCODE_' + v),
+  hold: (v) => shell('input keyevent --longpress KEYCODE_' + v),
+  type: async (v) => { for (const c of v) { shell('input keyevent KEYCODE_' + c); await sleep(250); } },
+  wait: (v) => sleep(Number(v) * 1000),
+  shot: (v) => {
+    const file = path.join(out, String(shots++).padStart(2, '0') + '-' + v + '.png');
+    fs.writeFileSync(file, execFileSync(program, ['-s', serial, 'exec-out', 'screencap', '-p'], { maxBuffer: 1 << 28 }));
+    return file;
+  },
+  eval: evaluate,
+  file: (v) => evaluate(fs.readFileSync(v, 'utf8')),
+  until: async (v) => {
+    for (let i = 0; i < 20; i++) {
+      if (await evaluate('document.body && document.body.innerText.indexOf(' + JSON.stringify(v) + ') !== -1') === 'true') return 'found';
+      await sleep(2000);
+    }
+    return 'NOT FOUND';
+  },
+  uitext: () => { shell('uiautomator dump /data/local/tmp/ui.xml'); return (shell('cat /data/local/tmp/ui.xml').match(/ text="[^"]+"/g) || []).join('\n'); },
+  log: () => adb('logcat', '-d', '-v', 'time', '-s', 'GuardianTube:*', 'AndroidRuntime:E', 'libc:F', 'DEBUG:F').split('\n').slice(-60).join('\n')
+};
+
+(async () => {
+  fs.mkdirSync(out, { recursive: true });
+  for (const step of steps) {
+    const at = step.indexOf(':'), kind = at === -1 ? step : step.slice(0, at), value = at === -1 ? '' : step.slice(at + 1);
+    if (!actions[kind]) throw new Error('unknown step ' + step);
+    const got = await actions[kind](value);
+    console.log(step.slice(0, 80) + (got === undefined || got === '' ? '' : ' => ' + got));
+  }
+})().catch((e) => { console.error(String(e.stderr || e.stack || e)); process.exit(1); });

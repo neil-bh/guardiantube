@@ -1,5 +1,7 @@
 # Which TV do I have?
 
+**Not a Samsung?** If your TV, stick or box runs **Android TV or Google TV**, see [Android TV and Google TV](#android-tv-and-google-tv) below.
+
 There are two GuardianTube files for Samsung TVs. The right one depends on the year your TV **model** came out, not
 the year you bought it.
 
@@ -47,10 +49,21 @@ Go by the model year and not the Tizen version the TV shows now: updates can rai
 
 The years come from [Samsung's own list of TV models](https://developer.samsung.com/smarttv/develop/specifications/tv-model-groups.html).
 
+## Android TV and Google TV
+
+**This version is untested: it has never run on a real TV.** It is for TVs from makers such as Sony, TCL, Philips and Hisense, and for
+sticks and boxes such as Chromecast with Google TV, when they run Android TV or Google TV.
+
+- **How to tell:** the TV has the Google Play Store. In Settings, look under System, then About, for the Android TV OS version. It must be 7 or later.
+- **Which file:** try [`GuardianTube-AndroidTV-Untested.apk`](https://github.com/neil-bh/guardiantube/releases/latest/download/GuardianTube-AndroidTV-Untested.apk) first. If the TV says the app is not
+  compatible or not installed, use [`GuardianTube-AndroidTV-64bit-Untested.apk`](https://github.com/neil-bh/guardiantube/releases/latest/download/GuardianTube-AndroidTV-64bit-Untested.apk).
+- **Not for:** a Chromecast with no remote of its own (it cannot install apps), phones and tablets, or TVs with another system such as
+  Roku, LG webOS or Hisense VIDAA. Fire TV is based on Android, but has not been tried even in a simulator.
+
 ## Still not sure?
 
 Search for your full model code and the word "year", or ask in
 [Discussions](https://github.com/neil-bh/guardiantube/discussions).
 
 Tried GuardianTube on your TV? [Tell us how it went](https://github.com/neil-bh/guardiantube/issues/new?template=device_support.yml),
-good or bad. The version for 2017 to 2020 TVs has never run on a real TV, so testers are very welcome.
+good or bad. The versions for 2017 to 2020 Samsung TVs and for Android TV have never run on a real TV, so testers are very welcome.

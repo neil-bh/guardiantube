@@ -36,11 +36,20 @@ test('the install page has a download button, three big steps, and the detail wi
   for (const p of ['index.html', 'for-parents/index.html']) assert.ok(read(p).includes('<a class="btn" href="/set-up">Download and install</a>'), p);
 });
 test('the version for older TVs is always called untested, with a way to report back', () => {
-  const card = (read('set-up/index.html').match(/id="older"[\s\S]*?<h2 id="update"/) || [''])[0];
+  const card = (read('set-up/index.html').match(/id="older"[\s\S]*?id="android"/) || [''])[0];
   assert.ok(/<h2>[^<]*Untested<\/h2>/.test(card));
   assert.ok(card.includes(C.GT_REPO_URL + '/releases/latest/download/GuardianTube-Old-Untested.wgt"'));
   assert.ok(card.includes('/issues/new?template=device_support.yml"') && card.includes(C.GT_REPO_URL + '/discussions"'));
   for (const p of ['index.html', 'faq/index.html']) assert.ok(/href="\/set-up#older">[^<]*untested/.test(read(p)), p);
+});
+test('the Android TV version is always called untested, for TVs only, with a way to report back', () => {
+  const card = (read('set-up/index.html').match(/id="android"[\s\S]*?<h2 id="update"/) || [''])[0];
+  assert.ok(/<h2>[^<]*Untested<\/h2>/.test(card) && /not for phones or tablets/.test(card));
+  const build = fs.readFileSync(path.join(__dirname, '../tools/build-android'), 'utf8');
+  assert.ok(build.includes("'-AndroidTV' + (name === 'arm64' ? '-64bit' : '')") && build.includes("'-Untested'"));
+  for (const f of ['GuardianTube-AndroidTV-Untested.apk', 'GuardianTube-AndroidTV-64bit-Untested.apk']) assert.ok(card.includes('/releases/latest/download/' + f + '"'), f);
+  assert.ok(card.includes('/issues/new?template=device_support.yml"') && card.includes(C.GT_REPO_URL + '/discussions"'));
+  for (const p of ['index.html', 'faq/index.html']) assert.ok(read(p).includes('href="/set-up#android"'), p);
 });
 test('the install page says how to tell which TV you have, and which file each year needs', () => {
   const part = (read('set-up/index.html').match(/id="which"[\s\S]*?<h2 id="steps"/) || [''])[0];

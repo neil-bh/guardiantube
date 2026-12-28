@@ -97,6 +97,7 @@ The Worker modules, databases, migrations and the service website belong to Guar
 |---|---|
 | `check` | the gate |
 | `build`, `build-standalone` | `dist/userScript.js`; `dist/GuardianTube.wgt`, or with `--old` `dist/GuardianTube-Old-Untested.wgt` |
+| `build-android`, `android-run` | `dist/GuardianTube-AndroidTV-Untested.apk` and `dist/GuardianTube-AndroidTV-64bit-Untested.apk`; drive a test build in an emulator ([clients/android](../clients/android/README.md)) |
 | `data-build`, `channel-id`, `family-import` | offline list format, channel ID lookup, import channel IDs into `family.json` |
 | `tv-run.js` | run the bundle on youtube.com/tv headless (needs Playwright, see [DEVELOPMENT](DEVELOPMENT.md)) |
 | `old-tv-run.js` | run the older-TV package in an old Chromium (see [DEVELOPMENT](DEVELOPMENT.md)) |

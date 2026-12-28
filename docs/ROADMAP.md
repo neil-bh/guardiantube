@@ -16,7 +16,8 @@ NOTICE). Nothing below is a promise of a date.
 - **API conveniences for integrators**: a changes feed, published removals.
 - **A reference client** in a second language to prove the API documentation.
 - **TizenBrew module** of the same bundle for TVs where sideloading a package is awkward.
-- **Android** client reading the same list ([research](research/android.md)).
+- **Android TV**: reports from real TVs, then drop the Untested mark.
+- **Android phones and tablets**: a separate app made for touch ([research](research/android.md)).
 - **More reviewers**, and a reviewer handbook that evolves with their feedback.
 - **A second reviewer's confirmation for listing a channel**, when there are three or more reviewers.
 

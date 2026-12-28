@@ -4,6 +4,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow `VERSIO
 
 ## [Unreleased]
 
+## [1.4.0]
+
+### Added
+- **Untested:** a version for Android TV and Google TV (Android 7 and up), `GuardianTube-AndroidTV-Untested.apk`, and `GuardianTube-AndroidTV-64bit-Untested.apk` for TVs that refuse the first. It has only run in Google's TV simulators, signed out; no real TV has run it, and testers are welcome. It is for TVs, TV sticks and boxes with a remote, not phones or tablets.
+
+### Unchanged
+- The two Samsung versions work as in 1.3.2.
+
 ## [1.3.2]
 
 ### Changed

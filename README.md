@@ -59,6 +59,8 @@ GuardianTube runs on the TV, on top of a pinned copy of [TizenTube](https://gith
 
 Download `GuardianTube.wgt` from the [latest release](https://github.com/neil-bh/guardiantube/releases/latest) and put it on a Samsung Tizen TV with [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung). The [install page](https://guardiantube.onedev-uk.workers.dev/set-up) has the steps. It is for Samsung TVs from 2021 or later (Tizen 6 and up), and has been tested on one TV, a 2023 model running Tizen 9; other models are untested.
 
+**Android TV and Google TV: Untested.** For TVs, sticks and boxes with Android 7 or later, a remote and the Play Store: [`GuardianTube-AndroidTV-Untested.apk`](https://github.com/neil-bh/guardiantube/releases/latest/download/GuardianTube-AndroidTV-Untested.apk), or [`GuardianTube-AndroidTV-64bit-Untested.apk`](https://github.com/neil-bh/guardiantube/releases/latest/download/GuardianTube-AndroidTV-64bit-Untested.apk) if the TV refuses the first. It has only run in Google's TV simulators, never on a real TV. The [install page](https://guardiantube.onedev-uk.workers.dev/set-up#android) has the steps. It is not for phones or tablets. Testers are very welcome: [tell us how it went](https://github.com/neil-bh/guardiantube/issues/new?template=device_support.yml), good or bad.
+
 **Older Samsung TVs, 2017 to 2020 (Tizen 3 to 5.5): Untested.** The same release has a separate file, `GuardianTube-Old-Untested.wgt`. It has only been tried in old browsers on a computer, never on a real TV. If you have one, please try it and [tell us how it went](https://github.com/neil-bh/guardiantube/issues/new?template=device_support.yml), good or bad; for questions, use [Discussions](https://github.com/neil-bh/guardiantube/discussions).
 
 ## For developers and contributors
@@ -67,6 +69,7 @@ Download `GuardianTube.wgt` from the [latest release](https://github.com/neil-bh
 |---|---|
 | `core/` | The filter engine: shared, platform-neutral rules (ES5) |
 | `clients/tizen/` | The TV hook: parent panel, PIN, profiles, word filter, backup |
+| `clients/android/` | What the Android TV app adds around the same hook (untested) |
 | `site/` | The website (plain HTML and CSS, built by `tools/build-site`) |
 | `data/` | The offline list format |
 | `tools/` `tests/` `docs/` | Build scripts, tests and documentation |

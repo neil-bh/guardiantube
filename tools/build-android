@@ -1,0 +1,347 @@
+#!/usr/bin/env node
+// SPDX-License-Identifier: GPL-3.0-only
+// build-android: dist/GuardianTube-AndroidTV[-64bit]-Untested.apk = a TizenTube Cobalt release, pinned, with counted literal
+// replacements so that it runs our dist/userScript.js from inside the package before any script of YouTube's page.
+// Usage: tools/build-android [arm|arm64 ...] [--test] [--break=syntax|throw|missing] [--no-pool]
+//   --test: debuggable, with a hook that lets tools/android-run look inside. Never give that one to anybody.
+//   --no-pool: build without pool.url, so without the shared list, sharing and backup.
+//   --break: a test build whose script is broken on purpose, to see that YouTube is then not shown.
+// Signing: GT_KEYSTORE (file) and GT_KEYSTORE_PASS_FILE (file holding its password), optional GT_KEY_ALIAS. Without them
+// the result is left unsigned (-unsigned.apk). ANDROID_HOME: an SDK with build-tools and a platform. Needs Java 17+.
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const { execFileSync } = require('child_process');
+
+const UPSTREAM = {
+  version: '2.0.3',
+  arm: { abi: 'armeabi-v7a', asset: 'cobalt-arm.apk', sha256: '72a3527f520db3a1b414916ad96481244e451c41e272ae33344ae5e79abb37dd' },
+  arm64: { abi: 'arm64-v8a', asset: 'cobalt-arm64.apk', sha256: '4e3df211abb243cb06b06ba3676fe62c3d5b59baa47c1a0050cb180b3493e539' }
+};
+const APKTOOL = { version: '3.0.3', sha256: 'dbf930b076c6b9be08d57c449cacefc3bdd6b71ebd59b3066fc0e1f5b14f9423' };
+const PACKAGE = 'uk.onedev.guardiantube';
+const NAME = 'GuardianTube';
+
+const root = path.join(__dirname, '..');
+const dist = path.join(root, 'dist');
+const cache = path.join(dist, 'cache');
+const own = path.join(root, 'clients', 'android');
+const VERSION = fs.readFileSync(path.join(root, 'VERSION'), 'utf8').trim();
+
+function fail(message) {
+  console.error('build-android: ' + message);
+  process.exit(1);
+}
+
+const args = process.argv.slice(2);
+const broken = (args.find((a) => a.startsWith('--break=')) || '').slice(8);
+if (broken && !['syntax', 'throw', 'missing'].includes(broken)) fail('--break is syntax, throw or missing');
+const test = args.includes('--test') || !!broken;
+const abis = args.filter((a) => !a.startsWith('--'));
+for (const a of args) if (!(a === '--test' || a === '--no-pool' || a.startsWith('--break=') || a === 'arm' || a === 'arm64')) fail('unknown argument ' + a);
+if (!abis.length) abis.push('arm', 'arm64');
+if (!/^\d+\.\d+\.\d+$/.test(VERSION)) fail('VERSION must be x.y.z');
+const VERSION_CODE = VERSION.split('.').reduce((sum, part) => sum * 1000 + Number(part), 0);
+
+// ---- Helpers ----
+
+function count(text, from) {
+  return text.split(from).length - 1;
+}
+
+function patch(file, edits) {
+  let text = fs.readFileSync(file, 'utf8');
+  for (const [from, to, times] of edits) {
+    if (count(text, from) !== times) fail(path.basename(file) + ': expected ' + times + ' x ' + JSON.stringify(from.slice(0, 200)) + ', found ' + count(text, from));
+    text = text.split(from).join(to);
+  }
+  fs.writeFileSync(file, text);
+}
+
+// Same length, once, and only where it is allowed: the native library keeps its layout.
+function patchBinary(file, edits) {
+  const data = fs.readFileSync(file);
+  for (const [from, to, pad] of edits) {
+    const old = Buffer.from(from), wanted = Buffer.from(to);
+    if (wanted.length > old.length) fail(path.basename(file) + ': replacement is ' + wanted.length + ' bytes, room for ' + old.length);
+    const at = data.indexOf(old);
+    if (at === -1 || data.indexOf(old, at + 1) !== -1) fail(path.basename(file) + ': expected exactly one ' + JSON.stringify(from.slice(0, 80)));
+    if (wanted.length < old.length && !pad) fail(path.basename(file) + ': length differs for ' + JSON.stringify(from));
+    Buffer.concat([wanted, Buffer.alloc(old.length - wanted.length, ' ')]).copy(data, at);
+  }
+  fs.writeFileSync(file, data);
+}
+
+function download(url, file, sha256) {
+  fs.mkdirSync(cache, { recursive: true });
+  if (!fs.existsSync(file)) {
+    execFileSync('curl', ['-fsSL', '-o', file + '.part', url], { stdio: 'inherit' });
+    fs.renameSync(file + '.part', file);
+  }
+  if (crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex') !== sha256) {
+    fail(path.basename(file) + ' does not match its pinned checksum (' + file + ')');
+  }
+  return file;
+}
+
+function newest(folder, wanted) {
+  const names = fs.existsSync(folder) ? fs.readdirSync(folder).filter((n) => wanted.test(n)) : [];
+  if (!names.length) fail('nothing suitable in ' + folder + ' (set ANDROID_HOME)');
+  return path.join(folder, names.sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).pop());
+}
+
+const sdk = process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT || '';
+const buildTools = newest(path.join(sdk, 'build-tools'), /^\d+\.\d+\.\d+$/);
+const androidJar = path.join(newest(path.join(sdk, 'platforms'), /^android-\d+$/), 'android.jar');
+const run = (program, list, options) => execFileSync(program, list, { stdio: ['ignore', 'ignore', 'inherit'], ...options });
+
+// The same date on every entry of a zip, so that the same inputs give the same file.
+function sameTime(file) {
+  const zip = fs.readFileSync(file), stamp = Buffer.from([0x00, 0x00, 0x21, 0x2a]); // 1 January 2001, 00:00
+  const end = zip.lastIndexOf(Buffer.from('PK\x05\x06', 'latin1'));
+  if (end === -1) fail('the package is not a zip');
+  let at = zip.readUInt32LE(end + 16);
+  for (let i = zip.readUInt16LE(end + 10); i > 0; i--) {
+    const local = zip.readUInt32LE(at + 42);
+    if (zip.readUInt32LE(at) !== 0x02014b50 || zip.readUInt32LE(local) !== 0x04034b50) fail('the package has an unexpected layout');
+    stamp.copy(zip, at + 12);
+    stamp.copy(zip, local + 10);
+    at += 46 + zip.readUInt16LE(at + 28) + zip.readUInt16LE(at + 30) + zip.readUInt16LE(at + 32);
+  }
+  fs.writeFileSync(file, zip);
+}
+
+// ---- The script ----
+
+function script() {
+  execFileSync(path.join(__dirname, 'build'), { stdio: ['ignore', 'ignore', 'inherit'] });
+  let text = fs.readFileSync(path.join(dist, 'userScript.js'), 'utf8');
+  if (!/^var GT_POOL = /m.test(text) && !args.includes('--no-pool')) fail('no pool.url: the shared list, sharing and backup would be missing. Add the file, or say --no-pool');
+  // A family's own settings never go in a package that is handed on.
+  text = text.replace(/^var GT_FAMILY = .*\n/m, '');
+  if (/GT_FAMILY\s*=[^=]/.test(text)) fail('family settings are still in the script');
+  const [tube] = fs.readFileSync(path.join(root, 'clients', 'tizen', 'tizentube.pin'), 'utf8').split(/\s+/);
+  const tizentube = fs.readFileSync(path.join(cache, 'tizentube-' + tube + '.js'), 'utf8');
+  if (count(text, tizentube) !== 1) fail('expected TizenTube once in dist/userScript.js');
+  const [filter, after] = text.split(tizentube);
+  const origins = [];
+  for (const name of ['GT_POOL', 'GT_UPDATE']) {
+    const found = filter.match(new RegExp('^var ' + name + ' = (".*");$', 'm'));
+    if (found) origins.push(new URL(JSON.parse(found[1])).origin);
+  }
+  const part = (name) => fs.readFileSync(path.join(own, name), 'utf8');
+  const parts = ['var GT_ANDROID_ORIGINS = ' + JSON.stringify(origins) + ';', part('prelude.js'), filter,
+    'GT_ANDROID_BODY([function () {', tizentube, '}, function () {', after, '}]);'];
+  if (test) parts.push(part('test-hook.js'));
+  if (broken === 'syntax') parts.push('this is not a script');
+  if (broken === 'throw') parts.splice(1, 0, 'throw new Error("broken on purpose");');
+  return { text: parts.join('\n'), origins };
+}
+
+// ---- Our Java, as one more dex file ----
+
+function dex(work) {
+  const source = path.join(work, 'java'), classes = path.join(work, 'classes'), out = path.join(work, 'dex');
+  fs.cpSync(path.join(own, 'java'), source, { recursive: true });
+  for (const folder of [classes, out]) fs.mkdirSync(folder);
+  const folder = path.join(source, ...PACKAGE.split('.'));
+  patch(path.join(folder, 'Guard.java'), [['    // TEST-HOOK\n', test ? '    objects.add(new TestHook(activity));\n' : '', 1]]);
+  if (!test) fs.unlinkSync(path.join(folder, 'TestHook.java'));
+  const list = (dir, end) => fs.readdirSync(dir, { recursive: true }).filter((f) => f.endsWith(end)).sort().map((f) => path.join(dir, f));
+  run('javac', ['-nowarn', '-Xlint:-options', '--release', '8', '-encoding', 'UTF-8', '-g:none', '-d', classes,
+    '-cp', androidJar, ...list(path.join(own, 'stubs'), '.java'), ...list(source, '.java')]);
+  run(path.join(buildTools, 'd8'), ['--release', '--min-api', '24', '--lib', androidJar, '--classpath', classes, '--output', out,
+    ...list(path.join(classes, ...PACKAGE.split('.')), '.class')]);
+  return path.join(out, 'classes.dex');
+}
+
+// ---- The package ----
+
+function build(name) {
+  const upstream = UPSTREAM[name];
+  const source = download('https://github.com/reisxd/TizenTubeCobalt/releases/download/v' + UPSTREAM.version + '/' + upstream.asset,
+    path.join(cache, 'TizenTubeCobalt-' + UPSTREAM.version + '-' + name + '.apk'), upstream.sha256);
+  const apktool = download('https://github.com/iBotPeaches/Apktool/releases/download/v' + APKTOOL.version + '/apktool_' + APKTOOL.version + '.jar',
+    path.join(cache, 'apktool-' + APKTOOL.version + '.jar'), APKTOOL.sha256);
+  const work = fs.mkdtempSync(path.join(dist, 'android-'));
+  process.on('exit', () => fs.rmSync(work, { recursive: true, force: true }));
+  const app = path.join(work, 'app');
+  const frame = path.join(work, 'framework');
+  run('java', ['-jar', apktool, 'd', '-q', '-p', frame, '-o', app, source]);
+  const smali = (cls) => path.join(app, 'smali_classes2', 'dev', 'cobalt', ...cls.split('.')) + '.smali';
+
+  // Name, version and permissions. n0 is the prefix apktool gives the android namespace.
+  const permission = (p) => ['    <uses-permission n0:name="' + p + '" />\n', '', 1];
+  patch(path.join(app, 'AndroidManifest.xml'), [
+    ['package="io.gh.reisxd.tizentube.cobalt"', 'package="' + PACKAGE + '"', 1],
+    ['io.gh.reisxd.tizentube.cobalt.fileprovider', PACKAGE + '.fileprovider', 1],
+    ['n0:versionCode="203" n0:versionName="2.0.3"', 'n0:versionCode="' + VERSION_CODE + '" n0:versionName="' + VERSION + '-untested"', 1],
+    ['n0:label="TizenTube"', 'n0:label="' + NAME + '" n0:allowBackup="false"', 1],
+    [' n0:debuggable="true"', test ? ' n0:debuggable="true"' : '', 1],
+    ['        <profileable n0:enabled="true" n0:shell="true" />\n', '', 1],
+    // Nothing answers on that address: the casting server it belongs to is switched off below.
+    ['https://www.youtube.com/tv?additionalDataUrl=http://localhost:8012/apps/YouTube', 'https://www.youtube.com/tv', 1],
+    // Not needed to watch YouTube, or (the first) the way another app could take our place.
+    permission('android.permission.REQUEST_INSTALL_PACKAGES'),
+    permission('android.permission.CAMERA'),
+    permission('android.permission.ACCESS_COARSE_LOCATION'),
+    permission('android.permission.WRITE_EXTERNAL_STORAGE'),
+    permission('android.permission.QUERY_ALL_PACKAGES'),
+    permission('android.permission.GET_TASKS'),
+    permission('com.google.android.gms.permission.AD_ID')
+  ]);
+  patch(path.join(app, 'apktool.yml'), [
+    ['versionCode: 203', 'versionCode: ' + VERSION_CODE, 1],
+    ['versionName: 2.0.3', 'versionName: ' + VERSION + '-untested', 1]
+  ]);
+
+  // Our calls into Guard.java.
+  patch(smali('app.MainActivity'), [
+    ['    invoke-super {p0, p1}, Ldev/cobalt/coat/CobaltActivity;->onCreate(Landroid/os/Bundle;)V\n',
+      '    invoke-super {p0, p1}, Ldev/cobalt/coat/CobaltActivity;->onCreate(Landroid/os/Bundle;)V\n\n' +
+      '    invoke-static {p0}, Luk/onedev/guardiantube/Guard;->cover(Landroid/app/Activity;)V\n', 1],
+    ['.method public onCreate(Landroid/os/Bundle;)V\n',
+      '.method public dispatchKeyEvent(Landroid/view/KeyEvent;)Z\n    .locals 1\n\n' +
+      '    invoke-static {p0, p1}, Luk/onedev/guardiantube/Guard;->swallows(Landroid/app/Activity;Landroid/view/KeyEvent;)Z\n\n' +
+      '    move-result v0\n\n    if-nez v0, :gt_done\n\n' +
+      '    invoke-super {p0, p1}, Ldev/cobalt/coat/CobaltActivity;->dispatchKeyEvent(Landroid/view/KeyEvent;)Z\n\n' +
+      '    move-result v0\n\n    :gt_done\n    return v0\n.end method\n\n' +
+      '.method public onCreate(Landroid/os/Bundle;)V\n', 1]
+  ]);
+  patch(smali('coat.CobaltActivity'), [
+    // Upstream names no address here, which gives the objects to no page at all (its own one included).
+    ['    new-instance v7, Ljava/util/ArrayList;\n\n    invoke-direct {v7}, Ljava/util/ArrayList;-><init>()V\n',
+      '    invoke-static {}, Luk/onedev/guardiantube/Guard;->pages()Ljava/util/List;\n\n    move-result-object v7\n', 1],
+    ['    invoke-direct {v3, p0}, Ldev/cobalt/coat/javabridge/HTMLMediaElementExtension;-><init>(Landroid/content/Context;)V\n\n' +
+      '    invoke-interface {v2, v3}, Ljava/util/List;->add(Ljava/lang/Object;)Z\n',
+    '    invoke-direct {v3, p0}, Ldev/cobalt/coat/javabridge/HTMLMediaElementExtension;-><init>(Landroid/content/Context;)V\n\n' +
+      '    invoke-interface {v2, v3}, Ljava/util/List;->add(Ljava/lang/Object;)Z\n\n' +
+      '    invoke-static {p0, v2}, Luk/onedev/guardiantube/Guard;->register(Landroid/app/Activity;Ljava/util/List;)V\n', 1],
+    // The casting server answers anyone on the home network and allows every website (upstream issue 423): not started.
+    ['.method private startDIALServers()V\n    .locals 6\n', '.method private startDIALServers()V\n    .locals 6\n\n    return-void\n', 1]
+  ]);
+  // Upstream installs whatever address the page names: never.
+  patch(smali('coat.BaseStarboardBridge'), [
+    ['    invoke-static {}, Ljava/util/concurrent/Executors;->newSingleThreadExecutor()Ljava/util/concurrent/ExecutorService;\n\n' +
+      '    move-result-object v0\n\n    .line 1041\n',
+    '    const/4 v0, 0x0\n\n    return v0\n\n    .line 1041\n', 1]
+  ]);
+
+  // The native library: only text, each the same length as what it replaces.
+  const boot = fs.readFileSync(path.join(own, 'boot.js'), 'utf8').trimEnd().split('\n').pop();
+  patchBinary(path.join(app, 'lib', upstream.abi, 'libchrobalt.so'), [
+    [POLYFILL, boot, true],
+    // The remote script: an address that is an empty script instead.
+    ['https://cdn.jsdelivr.net/npm/@foxreis/tizentube/dist/userScript.js?v=', 'data:text/javascript,//', true],
+    // ... and the check that the remote server can be reached.
+    [CHECK, '', true],
+    // Two of the servers upstream lets every page contact: where that script came from, and where updates came from.
+    ['\0cdn.jsdelivr.net\0', '\0cdn.jsdelivr.off\0'],
+    ['\0api.github.com\0', '\0api.github.off\0']
+  ]);
+
+  // Our files.
+  const { text, origins } = script();
+  const assets = path.join(app, 'assets', 'guardiantube');
+  fs.mkdirSync(assets);
+  if (broken !== 'missing') fs.writeFileSync(path.join(assets, 'script.js'), text);
+  if (!broken) execFileSync(process.execPath, ['--check', path.join(assets, 'script.js')], { stdio: 'inherit' });
+  fs.writeFileSync(path.join(assets, 'origins.txt'), origins.join('\n') + '\n');
+  fs.copyFileSync(path.join(root, 'LICENSE'), path.join(assets, 'LICENSE.txt'));
+  fs.copyFileSync(path.join(own, 'NOTICE.txt'), path.join(assets, 'NOTICE.txt'));
+  for (const [file, wide] of icons(app)) {
+    const shape = wide ? 'icon_16b9.png' : 'icon.png';
+    const [width, height] = size(file);
+    run('python3', ['-I', '-c', 'import sys; from PIL import Image\n' +
+      'Image.open(sys.argv[1]).resize((int(sys.argv[3]), int(sys.argv[4])), Image.LANCZOS).save(sys.argv[2], "PNG")',
+    path.join(root, 'clients', 'tizen', 'assets', shape), file, String(width), String(height)]);
+  }
+
+  // Together again.
+  const raw = path.join(work, 'raw.apk'), aligned = path.join(work, 'aligned.apk');
+  run('java', ['-jar', apktool, 'b', '-q', '-p', frame, '-o', raw, app]);
+  const extra = path.join(work, 'extra');
+  fs.mkdirSync(extra);
+  fs.copyFileSync(dex(work), path.join(extra, 'classes4.dex'));
+  if (execFileSync('unzip', ['-Z1', raw], { encoding: 'utf8' }).split('\n').includes('classes4.dex')) fail('upstream already has a classes4.dex');
+  run('zip', ['-q', '-X', raw, 'classes4.dex'], { cwd: extra });
+  run(path.join(buildTools, 'zipalign'), ['-f', '-P', '16', '4', raw, aligned]);
+  sameTime(aligned);
+
+  const output = path.join(dist, NAME + '-AndroidTV' + (name === 'arm64' ? '-64bit' : '') + (broken ? '-BROKEN-' + broken : test ? '-TEST' : '-Untested'));
+  for (const old of ['.apk', '-unsigned.apk']) fs.rmSync(output + old, { force: true });
+  let file = output + '-unsigned.apk';
+  if (process.env.GT_KEYSTORE) {
+    file = output + '.apk';
+    if (!process.env.GT_KEYSTORE_PASS_FILE) fail('GT_KEYSTORE needs GT_KEYSTORE_PASS_FILE');
+    run(path.join(buildTools, 'apksigner'), ['sign', '--ks', process.env.GT_KEYSTORE, '--ks-pass', 'file:' + process.env.GT_KEYSTORE_PASS_FILE,
+      '--ks-key-alias', process.env.GT_KEY_ALIAS || 'guardiantube', '--v1-signing-enabled', 'false', '--v2-signing-enabled', 'true',
+      '--v3-signing-enabled', 'true', '--v4-signing-enabled', 'false', '--out', file, aligned]);
+    run(path.join(buildTools, 'apksigner'), ['verify', file]);
+  } else {
+    fs.copyFileSync(aligned, file);
+  }
+  inspect(file, app);
+  console.log('build-android: ' + path.relative(root, file) + ' (' + fs.statSync(file).size + ' bytes, ' +
+    (process.env.GT_KEYSTORE ? 'signed' : 'unsigned') + ', TizenTube Cobalt ' + UPSTREAM.version + ' ' + upstream.abi + ')' +
+    (test ? ' TEST BUILD: do not give it to anybody' : ''));
+}
+
+const POLYFILL = `/**
+ * @license
+ * Copyright The Cobalt Authors.
+ * SPDX-License-Identifier: Apache-2.0
+ */
+if (typeof HTMLMediaElementExtension !== 'undefined') {
+    HTMLMediaElement.prototype.canPlayType = (mimeType, keySystem) =>
+        HTMLMediaElementExtension.canPlayType(mimeType, keySystem);
+}
+`;
+const CHECK = `
+      const errMsg = 'JSDelivr is not reachable, TizenTube userscript will not be loaded. This can happen due to network issues (such as your DNS server not resolving cdn.jsdelivr.net) or if your ISP is blocking access to JSDelivr.';
+        fetch('https://cdn.jsdelivr.net/npm/@foxreis/tizentube/dist/userScript.js', { method: 'HEAD' })
+          .then(response => {
+            if (!response.ok) {
+              console.error('JSDelivr is not reachable. Status:', response.status);
+              h5vcc.tizentube.ShowAlertDialog('Error', errMsg);
+            }
+          })
+          .catch(error => {
+            h5vcc.tizentube.ShowAlertDialog('Error', errMsg);
+          });
+      `;
+
+// Upstream's launcher pictures: the names stay, the pictures become ours at the same size.
+function icons(app) {
+  const found = [];
+  for (const folder of fs.readdirSync(path.join(app, 'res')).sort()) {
+    for (const [name, wide] of [['ic_app', false], ['app_banner', true]]) {
+      const file = path.join(app, 'res', folder, name);
+      if (fs.existsSync(file)) found.push([file, wide]);
+    }
+  }
+  if (found.length !== 10) fail('expected 10 launcher pictures, found ' + found.length);
+  return found;
+}
+
+function size(file) {
+  const png = fs.readFileSync(file);
+  if (png.toString('latin1', 1, 4) !== 'PNG') fail(file + ' is not a PNG');
+  return [png.readUInt32BE(16), png.readUInt32BE(20)];
+}
+
+// What must be true of the finished file, read back from it.
+function inspect(file) {
+  const badging = execFileSync(path.join(buildTools, 'aapt2'), ['dump', 'badging', file], { encoding: 'utf8', maxBuffer: 1 << 26 });
+  if (!badging.startsWith("package: name='" + PACKAGE + "' versionCode='" + VERSION_CODE + "'")) fail('wrong package name or version in the result');
+  if (/application-debuggable/.test(badging) !== test) fail('debuggable is wrong in the result');
+  if (/REQUEST_INSTALL_PACKAGES/.test(badging)) fail('the result can still install packages');
+  if (/TizenTube/.test(badging)) fail('the result still calls itself TizenTube');
+  const read = (name) => execFileSync('unzip', ['-p', file, name], { maxBuffer: 1 << 28 });
+  if (read('classes4.dex').includes('TestHook') !== test) fail('the test hook is wrong in the result');
+  const library = execFileSync('unzip', ['-Z1', file], { encoding: 'utf8' }).split('\n').find((n) => n.endsWith('/libchrobalt.so'));
+  if (read(library).includes('cdn.jsdelivr.net')) fail('the result still names the remote script');
+}
+
+for (const name of abis) build(name);
