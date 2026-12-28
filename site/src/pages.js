@@ -250,12 +250,17 @@ const sponsorBody = (cfg) => {
   const gh = host === 'github.com';
   const label = gh ? 'Sponsor on GitHub' : 'Sponsor on ' + host;
   // Buy Me a Coffee is the preferred way; the other funding page is second, or first when it is the only one.
-  const coffee = coffeeUrl ? '<a class="btn" href="' + coffeeUrl + '" rel="noopener noreferrer">' + COFFEE_SVG + '<span>Buy me a coffee</span></a>' : '';
+  // Buy Me a Coffee's own button, made by its generator in this site's colours and served from here, so nobody is sent to
+  // it before they click. An address on another service gets a plain button.
+  const bmc = coffeeUrl && /^(www\.)?buymeacoffee\.com$/.test(new URL(coffeeUrl).hostname);
+  const coffee = !coffeeUrl ? '' : '<a class="btn' + (bmc ? ' sp-bmc' : '') + '" href="' + coffeeUrl + '" rel="noopener noreferrer">' + (bmc
+    ? '<picture><source media="(prefers-color-scheme: dark)" srcset="/assets/coffee-dark.svg"><img src="/assets/coffee-light.svg" alt="Buy me a coffee" width="180" height="50"></picture>'
+    : COFFEE_SVG + '<span>Buy me a coffee</span>') + '</a>';
   const button = sponsorUrl ? '<a class="btn' + (coffee ? ' ghost' : '') + '" href="' + sponsorUrl + '" rel="noopener noreferrer">' + (gh ? GH_SVG : '') + '<span>' + label + '</span>' + HEART_SVG + '</a>' : '';
   const star = '<a class="btn ghost" href="' + cfg.GT_REPO_URL + '" rel="noopener noreferrer">' + STAR_SVG + '<span>Star it on GitHub</span></a>';
   const hero = '<section class="sp-hero"><div><p class="sp-eyebrow">Sponsor</p><h1>Help keep it free</h1>' +
-    '<p class="lead">GuardianTube is a free app that keeps YouTube suitable for your child. Sponsors help keep it free.' + (funding ? '' : ' There is nothing to pay for today.') + ' A star on GitHub costs nothing and helps other parents find it.</p>' +
-    '<div class="sp-actions">' + coffee + button + star + '<a class="sp-quiet" href="#help">Other ways to help</a></div>' +
+    '<p class="lead">GuardianTube is a free app that keeps YouTube suitable for your child. Sponsors help keep it free.' + (funding ? '' : ' There is nothing to pay for today.') + ' A star on GitHub costs nothing and helps other parents find it.</p></div>' +
+    '<div class="sp-give"><div class="sp-actions">' + coffee + button + star + '</div><a class="sp-quiet" href="#help">Other ways to help</a>' +
     (funding ? '<p class="note">' + (coffee && button ? 'These open ' + new URL(coffeeUrl).hostname + ' and ' + host : 'This opens ' + new URL(funding).hostname) + ' in your browser. Payment is handled there, never on this site.</p>' : '') +
     '</div>' + spArt() + '</section>';
   const goes = '<h2 class="sp-h2" id="goes">Where your support goes</h2><div class="sp-cards">' +

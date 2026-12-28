@@ -96,12 +96,15 @@ test('the Sponsor page is honest, has no button without a funding address and no
 test('the Sponsor page shows a safe button only for an https funding address', () => {
   const pages = require(path.join(root, 'site', 'src', 'pages.js'));
   const withUrl = pages.sponsorBody(Object.assign({}, C, { FUNDING_URL: 'https://github.com/sponsors/example' }));
-  assert.ok(withUrl.includes('<a class="btn" href="' + C.COFFEE_URL + '" rel="noopener noreferrer">'), 'Buy Me a Coffee is the main button');
+  assert.ok(withUrl.includes('<a class="btn sp-bmc" href="' + C.COFFEE_URL + '" rel="noopener noreferrer"><picture>'), 'Buy Me a Coffee is the main button');
+  for (const f of withUrl.match(/\/assets\/coffee-[a-z]+\.svg/g)) assert.ok(!/<script|(href|src)="https?:/i.test(read(f.slice(1))), f + ' is ours and asks nobody else for anything');
+  const other = pages.sponsorBody(Object.assign({}, C, { COFFEE_URL: 'https://ko-fi.com/example' }));
+  assert.ok(other.includes('<a class="btn" href="https://ko-fi.com/example"') && other.includes('<span>Buy me a coffee</span>') && !other.includes('sp-bmc'));
   assert.ok(withUrl.includes('<a class="btn ghost" href="https://github.com/sponsors/example" rel="noopener noreferrer">'));
   assert.ok(withUrl.indexOf('Buy me a coffee') < withUrl.indexOf('Sponsor on GitHub'), 'and comes first');
   assert.ok(/buys no features and no priority/.test(withUrl));
   const coffeeOnly = pages.sponsorBody(Object.assign({}, C, { FUNDING_URL: '' }));
-  assert.ok(coffeeOnly.includes('<span>Buy me a coffee</span>') && coffeeOnly.includes('This opens buymeacoffee.com in') && coffeeOnly.includes('handled by Buy Me a Coffee, a separate site'));
+  assert.ok(coffeeOnly.includes('alt="Buy me a coffee"') && coffeeOnly.includes('This opens buymeacoffee.com in') && coffeeOnly.includes('handled by Buy Me a Coffee, a separate site'));
   const githubOnly = pages.sponsorBody(Object.assign({}, C, { COFFEE_URL: '' }));
   assert.ok(githubOnly.includes('<a class="btn" href="' + C.FUNDING_URL + '"') && githubOnly.includes('This opens github.com in') && !/coffee/i.test(githubOnly));
   assert.ok(withUrl.includes('href="' + C.GT_REPO_URL + '" rel="noopener noreferrer"') && withUrl.includes('<span>Star it on GitHub</span>'));
@@ -114,7 +117,8 @@ test('the Sponsor page shows a safe button only for an https funding address', (
 
 test('the Sponsor page uses the shared sponsor layout, with an accessible button and decorative art', () => {
   const h = read('sponsor/index.html');
-  for (const c of ['sp-hero', 'sp-eyebrow', 'sp-actions', 'sp-quiet', 'sp-art', 'sp-cards', 'sp-card', 'sp-know', 'sp-ico']) assert.ok(h.includes(c), c);
+  assert.ok(/<div class="sp-give"><div class="sp-actions">(<a class="btn[\s\S]*?<\/a>)+<\/div><a class="sp-quiet"/.test(h), 'the buttons, then the quiet link on its own line');
+  for (const c of ['sp-hero', 'sp-eyebrow', 'sp-give', 'sp-actions', 'sp-quiet', 'sp-art', 'sp-cards', 'sp-card', 'sp-know', 'sp-ico']) assert.ok(h.includes(c), c);
   assert.ok(!/<script/i.test(h));
   assert.ok(/<svg class="sp-art"[^>]*aria-hidden="true"/.test(h), 'art is hidden from screen readers');
   assert.ok(/<a class="btn ghost" href="https:[^"]+" rel="noopener noreferrer"><svg[^>]*aria-hidden="true"[\s\S]*?<span>Sponsor on GitHub<\/span>/.test(h) || C.FUNDING_URL === '', 'button name is its text');

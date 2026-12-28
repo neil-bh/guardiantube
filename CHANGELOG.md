@@ -2,6 +2,11 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow `VERSION`.
 
+## [Unreleased]
+
+### The website
+- Sponsor page: Buy Me a Coffee's own button in the site's colours, and the buttons in one row on wide screens.
+
 ## [1.3.0]
 
 ### Changed
