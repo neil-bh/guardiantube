@@ -40,7 +40,7 @@ engine, so without the filter. Remove TizenTube from the child's TV.
 
 ## Limits
 
-- Run on one TV (a 2025 Samsung, Tizen 9); other models are untested. A TV whose firmware has no `cobalt-app-test` slot would fail to open the app.
+- Run on one TV (a 2023 Samsung, Tizen 9); other models are untested. A TV whose firmware has no `cobalt-app-test` slot would fail to open the app.
 - On Tizen 6+ casting is handled by Samsung's Cobalt engine (`--dial_name=GuardianTube`), not by the
   DIAL server above; which app a phone then opens is untested. Samsung's YouTube app stays unfiltered.
 - The proxy still listens on every network interface (as upstream), but the package patches it to drop any client that

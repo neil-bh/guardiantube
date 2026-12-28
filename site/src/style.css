@@ -100,6 +100,8 @@ pre code { padding: 0; background: none; }
 .steps li { counter-increment: s; position: relative; margin: .7rem 0; padding-left: 2.6rem; }
 .steps li::before { content: counter(s); position: absolute; left: 0; top: .05rem; width: 1.9rem; height: 1.9rem; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-weight: 700; text-align: center; line-height: 1.9rem; }
 .scroll { position: relative; overflow-x: auto; min-width: 0; max-width: 100%; }
+/* Keep words whole in a table of file names */
+table.whole td, table.whole th { overflow-wrap: normal; }
 table { border-collapse: collapse; width: 100%; }
 th, td { padding: .55rem .6rem; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
 thead th { background: var(--raised); }

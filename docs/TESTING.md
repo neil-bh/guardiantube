@@ -24,7 +24,7 @@ Tests use only Node's built-in runner and `node:sqlite` (Node >= 22.13). The app
 ## What only a real TV can show
 
 Unit tests and the headless run cannot prove how a Tizen TV draws a screen, what Family Link does to a supervised
-profile, or how YouTube changes its pages. The app has been run on one TV (a 2025 Samsung, Tizen 9). Each release
+profile, or how YouTube changes its pages. The app has been run on one TV (a 2023 Samsung, Tizen 9). Each release
 that changes the TV's behaviour ships with a checklist of things to try on the set; results are recorded in the
 release notes and the changelog. Treat anything not in a release's "seen on TV" list as unverified on a real TV.
 

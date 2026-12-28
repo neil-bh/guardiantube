@@ -4,6 +4,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow `VERSIO
 
 ## [Unreleased]
 
+### The website
+- The install page shows how to tell which Samsung TV you have, and so which file to install. The full guide is in [docs/WHICH-TV.md](docs/WHICH-TV.md).
+
 ## [1.3.1]
 
 ### Fixed

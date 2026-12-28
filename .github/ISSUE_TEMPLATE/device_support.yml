@@ -11,7 +11,7 @@ body:
     id: device
     attributes:
       label: Device and model
-      description: For example the TV make, model and year, or the streaming box.
+      description: The TV make and full model code (on a Samsung TV: Settings, Support, About This TV), or the streaming box.
     validations:
       required: true
   - type: input

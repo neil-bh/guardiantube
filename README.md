@@ -50,7 +50,14 @@ GuardianTube runs on the TV, on top of a pinned copy of [TizenTube](https://gith
 
 ## Get it
 
-Download `GuardianTube.wgt` from the [latest release](https://github.com/neil-bh/guardiantube/releases/latest) and put it on a Samsung Tizen TV with [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung). The [install page](https://guardiantube.onedev-uk.workers.dev/set-up) has the steps. It is for Samsung TVs from 2021 or later (Tizen 6 and up), and has been tested on one 2025 TV running Tizen 9; other models are untested.
+**Which file?** It depends on the year your Samsung TV came out, which is in its model code (Settings, Support, About This TV). **[Which TV do I have?](docs/WHICH-TV.md)** shows how to read it.
+
+| Year letter | TV from | File |
+|---|---|---|
+| A, B, C, D, F, H | 2021 to 2026 | `GuardianTube.wgt` |
+| M, N, R, T | 2017 to 2020 | `GuardianTube-Old-Untested.wgt` (**Untested**) |
+
+Download `GuardianTube.wgt` from the [latest release](https://github.com/neil-bh/guardiantube/releases/latest) and put it on a Samsung Tizen TV with [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung). The [install page](https://guardiantube.onedev-uk.workers.dev/set-up) has the steps. It is for Samsung TVs from 2021 or later (Tizen 6 and up), and has been tested on one TV, a 2023 model running Tizen 9; other models are untested.
 
 **Older Samsung TVs, 2017 to 2020 (Tizen 3 to 5.5): Untested.** The same release has a separate file, `GuardianTube-Old-Untested.wgt`. It has only been tried in old browsers on a computer, never on a real TV. If you have one, please try it and [tell us how it went](https://github.com/neil-bh/guardiantube/issues/new?template=device_support.yml), good or bad; for questions, use [Discussions](https://github.com/neil-bh/guardiantube/discussions).
 

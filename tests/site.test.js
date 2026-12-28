@@ -42,6 +42,14 @@ test('the version for older TVs is always called untested, with a way to report 
   assert.ok(card.includes('/issues/new?template=device_support.yml"') && card.includes(C.GT_REPO_URL + '/discussions"'));
   for (const p of ['index.html', 'faq/index.html']) assert.ok(/href="\/set-up#older">[^<]*untested/.test(read(p)), p);
 });
+test('the install page says how to tell which TV you have, and which file each year needs', () => {
+  const part = (read('set-up/index.html').match(/id="which"[\s\S]*?<h2 id="steps"/) || [''])[0];
+  const row = (years) => (part.match(new RegExp('<tr><td>' + years + '[\\s\\S]*?</tr>')) || [''])[0];
+  assert.ok(/About This TV/.test(part));
+  assert.ok(row('2021 to 2026').includes('/GuardianTube.wgt"') && row('2017 to 2020').includes('/GuardianTube-Old-Untested.wgt"') && /Untested<\/a>/.test(row('2017 to 2020')));
+  assert.ok(!/href=/.test(row('2016 or earlier')));
+  assert.ok(part.includes('/blob/main/docs/WHICH-TV.md') && fs.existsSync(path.join(__dirname, '../docs/WHICH-TV.md')));
+});
 test('the user guide is at /guide, and the home page has no two-projects callout', () => {
   assert.ok(/<h1>User guide<\/h1>/.test(read('guide/index.html')));
   const h = read('index.html');

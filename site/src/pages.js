@@ -29,6 +29,13 @@ const heroArt = svg('art', '0 0 360 250', '<rect fill="var(--raised)" stroke="va
 const RELEASE_URL = C.GT_REPO_URL + '/releases/latest';
 const DOWNLOAD_URL = RELEASE_URL + '/download/GuardianTube.wgt';
 const OLD_URL = RELEASE_URL + '/download/GuardianTube-Old-Untested.wgt';
+const WHICH_TV_URL = C.GT_REPO_URL + '/blob/main/docs/WHICH-TV.md';
+// Samsung's own list: developer.samsung.com/smarttv/develop/specifications/tv-model-groups.html
+const TV_YEARS = [
+  ['2021 to 2026', 'Q60<b>A</b>, QN85<b>B</b>, Q60<b>C</b>, <b>C</b>U7100, S90<b>D</b>, U8000<b>F</b>', '<a href="' + DOWNLOAD_URL + '" rel="noopener noreferrer">GuardianTube.wgt</a>'],
+  ['2017 to 2020', '<b>M</b>U6400, <b>N</b>U7100, Q60<b>R</b>, Q80<b>T</b>, <b>T</b>U7100', '<a href="' + OLD_URL + '" rel="noopener noreferrer">GuardianTube-Old-Untested.wgt</a> (<a href="#older">Untested</a>)'],
+  ['2016 or earlier', '<b>K</b>S7000, <b>J</b>U6400, <b>H</b>U7500', 'Neither: GuardianTube does not run on it']
+];
 const DEVICE_REPORT_URL = C.GT_REPO_URL + '/issues/new?template=device_support.yml';
 const DISCUSS_URL = C.GT_REPO_URL + '/discussions';
 const DOWNLOAD_BTN = '<a class="btn" href="' + DOWNLOAD_URL + '" rel="noopener noreferrer">Download GuardianTube</a>';
@@ -121,15 +128,20 @@ pages.push({ path: '/set-up', title: 'Install GuardianTube', head: 'Download and
   body: '<p class="lead">Download the app, put it on your Samsung TV with a free tool called Apps2Samsung, then choose your settings.</p>' +
     '<p>' + DOWNLOAD_BTN + '<a class="btn ghost" href="#steps">Step by step</a></p>' +
     '<p class="note">Free, straight from ' + ext(RELEASE_URL, 'the latest release on GitHub') + ', which also lists what is new. The file is for the TV: it does not open on a computer or phone.</p>' +
-    '<p class="note"><strong>Which TV?</strong> This download is for Samsung TVs from 2021 or later (Tizen 6 and up). For one from 2017 to 2020, see <a href="#older">older Samsung TVs</a>.</p>' +
+    '<p class="note"><strong>Which TV?</strong> This download is for Samsung TVs from 2021 or later. TVs from 2017 to 2020 need a different file. <a href="#which">How to tell which TV you have</a>.</p>' +
     '<ol class="big3"><li><span class="num" aria-hidden="true">1</span>' + ICON.download + '<strong>Download</strong><p>Save <a href="' + DOWNLOAD_URL + '" rel="noopener noreferrer">GuardianTube.wgt</a> on your computer or phone.</p></li>' +
     '<li><span class="num" aria-hidden="true">2</span>' + ICON.install + '<strong>Install</strong><p>Send it to your TV with ' + ext(C.APPS2SAMSUNG_URL, 'Apps2Samsung') + '.</p></li>' +
     '<li><span class="num" aria-hidden="true">3</span>' + ICON.age + '<strong>Open and set up</strong><p>Choose a PIN, then an age preset for your child.</p></li></ol>' +
+    '<h2 id="which">Which TV do I have?</h2>' +
+    '<p>On the TV, open Settings, then Support, then About This TV, and find the model code, such as QE50<strong>Q60C</strong>AUXXU. Skip the first two letters and the screen size, then match the rest to the table. The bold letter shows the year.</p>' +
+    '<div class="scroll"><table class="data whole"><caption>Which file to install</caption><thead><tr><th scope="col">TV from</th><th scope="col">Looks like</th><th scope="col">File to install</th></tr></thead><tbody>' +
+    TV_YEARS.map((r) => '<tr>' + r.map((c) => '<td>' + c + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>' +
+    '<p class="note">Not sure, or your code is not like these? See the ' + ext(WHICH_TV_URL, 'full guide on GitHub') + '.</p>' +
     '<h2 id="steps">Step by step</h2><ol class="steps">' +
-    '<li><strong>Download GuardianTube.</strong> Save <a href="' + DOWNLOAD_URL + '" rel="noopener noreferrer">GuardianTube.wgt</a> on the computer or phone you will install from. It must be on the same home network as the TV.</li>' +
+    '<li><strong>Download GuardianTube.</strong> <a href="#which">Check which file your TV needs</a> first. For a TV from 2021 or later, save <a href="' + DOWNLOAD_URL + '" rel="noopener noreferrer">GuardianTube.wgt</a> on the computer or phone you will install from. It must be on the same home network as the TV.</li>' +
     '<li><strong>Get Apps2Samsung on the same computer or phone.</strong> It is free and runs on Windows, Mac, Linux, Android and iPhone: ' + ext(C.APPS2SAMSUNG_URL + '#get-it', 'how to get Apps2Samsung') + '.</li>' +
     '<li><strong>Turn on Developer Mode on the TV.</strong> Samsung TVs only take apps from outside their own store in this mode: ' + ext(C.APPS2SAMSUNG_URL + '/wiki/FAQ#-how-to-enable-developer-mode-on-your-tv', 'how to turn it on') + '.</li>' +
-    '<li><strong>Install.</strong> Open Apps2Samsung, pick your TV, choose the GuardianTube.wgt file you saved and press Install. The first time, it asks you to sign in to your Samsung account, to make the certificate the TV needs.</li>' +
+    '<li><strong>Install.</strong> Open Apps2Samsung, pick your TV, choose the file you saved and press Install. The first time, it asks you to sign in to your Samsung account, to make the certificate the TV needs.</li>' +
     '<li><strong>Open it.</strong> Restart the TV, open GuardianTube from the TV\'s apps and pick your own (parent) profile.</li>' +
     '<li><strong>Choose your settings.</strong> Choose a PIN, then an age preset for your child. The shared list is on from the start. The <a href="/guide">user guide</a> explains each one.</li></ol>' +
     '<p>Stuck on steps 2 to 4? Those belong to Apps2Samsung, a separate project with its own ' + ext(C.APPS2SAMSUNG_URL + '/wiki/FAQ', 'help page') + '.</p>' +
@@ -142,7 +154,7 @@ pages.push({ path: '/set-up', title: 'Install GuardianTube', head: 'Download and
     '<h2 id="update">Updating</h2><p>Download the new version and install it over the old one from the same computer or phone, then restart the TV. Your PIN and blocks should stay as they are, but <a href="/guide#backup">make a backup</a> first to be safe. ' +
     'From a different computer or phone, the TV may refuse until you delete the old app, which also clears its settings.</p>' +
     '<div class="card warn"><h2>One more thing</h2><p>The TV\'s own YouTube app is still there, and a child can open it. The <a href="/guide#limits">lock-down checklist</a> shows how to lock it, and takes a few minutes.</p></div>' +
-    '<p class="note">Tested on a Samsung TV running Tizen 9; other models are untested. The app sends an anonymous count of TVs in use and which features are on, with no ID, to help improve it. You can switch it off: <a href="/privacy#counts">what is sent</a>.</p>' +
+    '<p class="note">Tested on one Samsung TV (a 2023 model running Tizen 9); other models are untested. The app sends an anonymous count of TVs in use and which features are on, with no ID, to help improve it. You can switch it off: <a href="/privacy#counts">what is sent</a>.</p>' +
     next([['/guide', 'User guide'], ['/for-parents', 'For parents'], ['/faq', 'FAQ']]) });
 
 pages.push({ path: '/guide', title: 'User guide', desc: 'Using GuardianTube day to day: the parent menu, age presets, blocking as you go, the lock-down checklist, what your child sees, the PIN and backups.',
