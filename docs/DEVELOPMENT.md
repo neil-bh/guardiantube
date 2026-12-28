@@ -7,7 +7,7 @@ This is the GuardianTube repository (the app and its website). GuardianSupportBl
 | Need | Version | For |
 |---|---|---|
 | Node.js | **>= 22.13** | tests use `node:sqlite`, unflagged from 22.13 |
-| Python 3 | 3.8+ | the gate's syntax pass; `tools/make-icon.py` also needs Pillow |
+| Python 3 | 3.8+ | the gate's syntax pass; `tools/make-art` also needs Pillow, and `rsvg-convert` |
 | `curl`, `sha256sum` | any | `tools/build` downloads and verifies TizenTube |
 | `zip`, `unzip` | any | `tools/build-standalone` |
 | `git`, `bash` | any | the gate |
@@ -30,7 +30,7 @@ There is nothing to `npm install`; `package.json` has scripts and an engines lin
 | `tools/channel-id <url or @handle>` | find a channel's ID |
 | `tools/family-import FILE [--block]` | add channel IDs from a file (for example Google Takeout `subscriptions.csv`) to `family.json` |
 | `tools/tv-run.js OUT [rules.json] [keys]` | run the bundle headless, signed out |
-| `tools/make-icon.py --all` | redraw the launcher icons in `clients/tizen/assets/` (the Settings icon: `tools/make-icon.py - 128`, pasted into `menu.js`); colours come from `clients/tizen/brand.js` |
+| `tools/make-art` | redraw every picture that shows the logo: the README pictures, the launcher icons in `clients/tizen/assets/` and the Settings icon in `menu.js`. The logo itself is `tools/mark.js` |
 | `tools/support-qr.js` | prints the Sponsor page address and QR code that `tools/build` adds to the bundle (made by `tools/qr.js`, from `SITE_URL` in `site/src/config.js`) |
 | `tools/build-site` | build the website (`site/src` to `site/dist`) |
 | `tools/build-shots` | redraw the TV pictures used on the website |

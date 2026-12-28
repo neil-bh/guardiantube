@@ -5,6 +5,7 @@ const gsb = (p) => C.GSB_SITE_URL + (p || '');
 const ext = (href, label) => '<a href="' + href + '" rel="noopener noreferrer">' + label + '</a>';
 const next = (links) => '<p class="next"><strong>Next:</strong> ' + links.map((l) => '<a href="' + l[0] + '">' + l[1] + '</a>').join(' · ') + '</p>';
 const toc = (items) => '<nav class="toc" aria-label="On this page"><h2>On this page</h2><ol>' + items.map((i) => '<li><a href="#' + i[0] + '">' + i[1] + '</a></li>').join('') + '</ol></nav>';
+const { mark } = require('../../tools/mark.js');
 const svg = (cls, view, inner) => '<svg class="' + cls + '" viewBox="' + view + '" aria-hidden="true" focusable="false">' + inner + '</svg>';
 const tile = '<rect class="f-tile" x="2" y="2" width="60" height="60" rx="16"/>';
 const ICON = {
@@ -23,7 +24,7 @@ const heroArt = svg('art', '0 0 360 250', '<rect fill="var(--raised)" stroke="va
       '<rect fill="var(--line)" x="' + x + '" y="' + (y + 56) + '" width="60" height="6" rx="3"/>'
       : '<rect fill="var(--raised)" x="' + x + '" y="' + y + '" width="88" height="50" rx="6"/><path fill="var(--line)" d="M' + (x + 36) + ' ' + (y + 17) + 'v16l15-8z"/><rect fill="var(--line)" x="' + x + '" y="' + (y + 56) + '" width="' + (r ? 70 : 78) + '" height="6" rx="3"/>'; }).join('')).join('') +
   '<rect fill="var(--raised)" x="140" y="212" width="80" height="12" rx="4"/><rect fill="var(--raised)" x="108" y="224" width="144" height="12" rx="6"/>' +
-  '<g transform="translate(262 150)"><circle fill="var(--accent)" cx="24" cy="24" r="24"/><path d="M24 11l11 4v8c0 7-4.8 12.6-11 15-6.2-2.4-11-8-11-15v-8z M19 24l4 4 7-8" fill="none" stroke="var(--on-accent)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g>');
+  '<g transform="translate(250 134) scale(.09)">' + mark('h') + '</g>');
 
 // GitHub sends /latest/ to the newest release, so these never name a version.
 const RELEASE_URL = C.GT_REPO_URL + '/releases/latest';
@@ -254,12 +255,11 @@ const SP_ICONS = {
   share: '<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8l7.6-3.6M8.2 13.2l7.6 3.6"/>',
 };
 const spIcon = (d) => '<span class="sp-ico"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + d + '</svg></span>';
-// Decorative picture: a shield with a check mark and a heart, with small hearts rising. Moves only for visitors who have not asked for less motion.
+// Decorative picture: the logo and a heart, with small hearts rising. Moves only for visitors who have not asked for less motion.
 const spArt = () => '<svg class="sp-art" viewBox="0 0 240 240" aria-hidden="true" focusable="false">' +
   '<circle class="sp-ring" cx="120" cy="124" r="108"/>' +
-  '<g class="sp-bob"><path class="sp-shield" transform="translate(36 28) scale(7)" d="M12 2l8 3v6c0 5-3.4 9.2-8 11-4.6-1.8-8-6-8-11V5z"/>' +
-  '<path class="sp-hold" d="' + heartPath(120, 88, 6) + '"/><path class="sp-tick" d="M96 130l16 16 32-34"/></g>' +
-  '<g class="sp-hearts">' + [[48, 190, .8], [190, 200, 1], [30, 120, .6], [205, 130, .7], [150, 215, .6]].map(([x, y, k]) => '<path class="sp-float" d="' + heartPath(x, y, k) + '"/>').join('') + '</g></svg>';
+  '<g class="sp-hearts">' + [[48, 190, .8], [190, 200, 1], [30, 120, .6], [205, 130, .7], [150, 215, .6]].map(([x, y, k]) => '<path class="sp-float" d="' + heartPath(x, y, k) + '"/>').join('') + '</g>' +
+  '<g class="sp-bob"><g transform="translate(32 32) scale(.2)">' + mark('s') + '</g><path class="sp-hold" d="' + heartPath(184, 176, 5) + '"/></g>' + '</svg>';
 const spCard = (icon, title, text, href, external) => (href ? '<a class="sp-card" href="' + href + '"' + (external ? ' rel="noopener noreferrer"' : '') + '>' : '<div class="sp-card">') + spIcon(SP_ICONS[icon]) + '<h3>' + title + '</h3><p>' + text + '</p>' + (href ? '</a>' : '</div>');
 const GH_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>';
 const HEART_SVG = '<svg class="sp-heart" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 14.5C-4 7 2.5-.5 8 4.2 13.5-.5 20 7 8 14.5z"/></svg>';

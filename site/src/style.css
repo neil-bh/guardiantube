@@ -24,7 +24,7 @@ a { color: var(--accent); text-underline-offset: 3px; }
 /* Header: brand left, plain links, a divider and the secondary links on the right, a hairline underneath. */
 header.top { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-4); min-height: 64px; padding: var(--sp-1) 0; border-bottom: 1px solid var(--border); }
 .brand { display: inline-flex; align-items: center; gap: .55rem; min-height: 2.75rem; font-size: 1.15rem; font-weight: 700; letter-spacing: -.01em; color: var(--text); text-decoration: none; white-space: nowrap; }
-.brand svg { width: 1.75rem; height: 1.75rem; fill: var(--accent); }
+.brand svg { width: 2rem; height: 2rem; } .brand .tube { color: var(--red); }
 header.top nav { flex: 1; display: flex; align-items: center; gap: var(--sp-1) var(--sp-3); min-width: 0; }
 header.top .nav-l, header.top .nav-r { display: flex; align-items: center; gap: .1rem; }
 header.top .nav-r { margin-left: auto; padding-left: var(--sp-3); border-left: 1px solid var(--border); }
@@ -157,9 +157,8 @@ footer.bottom .gh { width: 1rem; height: 1rem; fill: currentColor; }
 .sp-give .note { margin-bottom: 0; }
 .sp-give a.sp-quiet { display: inline-block; margin-top: var(--sp-4); color: var(--accent-strong); font-weight: 500; }
 .sp-art { width: 100%; max-width: 22rem; height: auto; margin: 0 auto; overflow: visible; }
-.sp-art .sp-shield { fill: var(--accent); }
 .sp-art .sp-ring { fill: none; stroke: var(--border); stroke-width: 2; stroke-dasharray: 3 8; stroke-linecap: round; }
-.sp-art .sp-hold { fill: var(--on-accent); }
+.sp-art .sp-hold { fill: var(--red); stroke: var(--bg); stroke-width: 7; paint-order: stroke; }
 .sp-art .sp-float { fill: var(--accent); opacity: 0; }
 .sp-art .sp-bob { animation: sp-bob 5s ease-in-out infinite; }
 .sp-art .sp-float { animation: sp-rise 7s ease-in infinite; }
@@ -188,14 +187,12 @@ a.sp-card h3 { color: var(--accent-strong); }
 @media (max-width: 63.99rem) { .sp-hero .lead { margin-bottom: 0; } .sp-hero { grid-template-columns: minmax(0, 1fr); padding-top: var(--sp-5); } .sp-art { max-width: 15rem; } }
 @media (prefers-reduced-motion: reduce) { .sp-art .sp-bob, .sp-art .sp-float { animation: none !important; } .sp-art .sp-float { opacity: .6; } }
 /* SPONSOR-PAGE END */
-/* GuardianTube only: the check mark on the sponsor shield. */
-.sp-art .sp-tick { fill: none; stroke: var(--on-accent); stroke-width: 12; stroke-linecap: round; stroke-linejoin: round; }
 
 /* GuardianTube accent and palette (teal and green). The two sites differ only here and in the mark. */
 :root {
   --bg: #f4faf9; --surface: #ffffff; --raised: #e6f2f0;
   --text: #12211f; --muted: #455a57; --border: #cfe0dd; --edge: #6f8985;
-  --accent: #0f766e; --accent-strong: #0a5a54; --on-accent: #ffffff;
+  --accent: #0f766e; --accent-strong: #0a5a54; --on-accent: #ffffff; --red: #d3202f;
   --keep: #15803d; --block: #b3261e; --block-solid: #b3261e;
   --warn: #7a4f00; --shadow: 0 6px 24px #0f2a2814;
 }
@@ -203,7 +200,7 @@ a.sp-card h3 { color: var(--accent-strong); }
   :root {
     --bg: #0b1514; --surface: #12201e; --raised: #1b2e2b;
     --text: #e6f3f1; --muted: #a3bbb7; --border: #2a403d; --edge: #6f8c88;
-    --accent: #5eead4; --accent-strong: #99f6e4; --on-accent: #062321;
+    --accent: #5eead4; --accent-strong: #99f6e4; --on-accent: #062321; --red: #ff6b73;
     --keep: #86efac; --block: #ff9d93; --block-solid: #c4372d;
     --warn: #f1c56a; --shadow: 0 6px 24px #00000080;
   }

@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.svg">
-  <img src="docs/images/banner.svg" alt="GuardianTube: a teal shield with a tick, and the words Parental controls for YouTube" width="880">
+  <img src="docs/images/banner.svg" alt="GuardianTube: a teal shield holding a red TV screen and a white padlock, and the words Parental controls for YouTube" width="880">
 </picture>
 
 **Parental controls for YouTube: block the channels, videos and words you choose, with a profile for each child.**

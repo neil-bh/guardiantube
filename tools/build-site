@@ -9,8 +9,9 @@ const C = require(path.join(src, 'config.js'));
 const pages = require(path.join(src, 'pages.js'));
 const VERSION = fs.readFileSync(path.join(root, 'VERSION'), 'utf8').trim();
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const MARK = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2l8 3v6c0 5-3.4 9.2-8 11-4.6-1.8-8-6-8-11V5z"/><path class="s-on" d="M8.5 12.2l2.5 2.5 4.6-5" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const FAVICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path fill="#0f766e" d="M16 2 4 6.5v8.6c0 7.2 5 12.6 12 14.9 7-2.3 12-7.7 12-14.9V6.5z"/><path fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="m10.5 16 4 4 7-8"/></svg>\n';
+const { small, svg } = require('./mark.js');
+const MARK = svg(small(), 0, ' aria-hidden="true" focusable="false"');
+const FAVICON = svg(small()) + '\n';
 const NAV_LEFT = [['/', 'Home'], ['/how-it-works', 'How it works'], ['/for-parents', 'For parents'], ['/set-up', 'Install'], ['/guide', 'User guide'], ['/faq', 'FAQ']];
 const NAV_RIGHT = [['/for-developers', 'For developers']];
 // The footer link row: six pages, then the GitHub link and Contact (added in layout).
@@ -31,7 +32,7 @@ function layout(p) {
   return '<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
     '<title>' + esc(full) + '</title><meta name="description" content="' + esc(p.desc || '') + '">' +
     '<meta name="theme-color" content="#f4faf9" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0b1514" media="(prefers-color-scheme: dark)"><meta name="generator" content="GuardianTube site"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/style.css"></head><body>' +
-    '<a class="skip" href="#main">Skip to content</a><header class="top"><a class="brand" href="/">' + MARK + 'GuardianTube</a>' +
+    '<a class="skip" href="#main">Skip to content</a><header class="top"><a class="brand" href="/">' + MARK + '<span>Guardian<span class="tube">Tube</span></span></a>' +
     '<input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="Menu"><label for="nav-toggle" class="nav-btn" aria-hidden="true"></label>' +
     '<nav id="nav" aria-label="Main"><div class="nav-l">' + NAV_LEFT.map(link).join('') + '</div><div class="nav-r">' + NAV_RIGHT.map(link).join('') + '</div></nav></header>' +
     '<main id="main">' + (p.body.indexOf('<h1>') < 0 ? '<h1>' + esc(p.title) + '</h1>' : '') + p.body + '</main><footer class="bottom">' + foot + '</footer></body></html>\n';

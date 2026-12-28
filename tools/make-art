@@ -1,0 +1,57 @@
+#!/usr/bin/env node
+// SPDX-License-Identifier: GPL-3.0-only
+// Redraws every picture that shows the GuardianTube logo, from tools/mark.js:
+//   docs/images/logo.svg, logo-dark.svg (mark, name and tagline); the parts between <!--mark--> and <!--/mark--> in the
+//   README banners, the how-it-works pictures and the social preview, and its PNG; the launcher icons in
+//   clients/tizen/assets; the Settings icon in clients/tizen/menu.js.
+// The website draws its own from the same file (tools/build-site). Usage: tools/make-art. Needs rsvg-convert and Pillow.
+'use strict';
+const fs = require('fs'), path = require('path');
+const { execFileSync } = require('child_process');
+const M = require('./mark.js'), BRAND = require('../clients/tizen/brand.js').BRAND;
+const root = path.join(__dirname, '..');
+const at = (f) => path.join(root, f);
+const put = (f, text) => { fs.writeFileSync(at(f), text); console.log(f); };
+const png = (svg) => execFileSync('rsvg-convert', [], { input: svg, maxBuffer: 1 << 26 });
+const place = (x, y, size, inner) => '<g transform="translate(' + x + ' ' + y + ') scale(' + (size / M.BOX).toFixed(4) + ')">' + inner + '</g>';
+const LIGHT = { guardian: '#0b3530', tube: BRAND.red, small: '#3f5f5b' }, DARK = { guardian: '#f0fdfa', tube: BRAND.redOnDark, small: '#9fd0c9' };
+const FONT = ' font-family="system-ui,-apple-system,\'Segoe UI\',Roboto,\'Helvetica Neue\',Arial,sans-serif"';
+
+function between(file, parts) { // each part replaces the next <!--mark-->...<!--/mark-->
+  let n = 0;
+  const text = fs.readFileSync(at(file), 'utf8').replace(/<!--mark-->[\s\S]*?<!--\/mark-->/g, () => '<!--mark-->' + parts[n++] + '<!--/mark-->');
+  if (n !== parts.length) throw new Error(file + ': expected ' + parts.length + ' marked parts, found ' + n);
+  put(file, text);
+  return text;
+}
+
+for (const [name, c] of [['logo', LIGHT], ['logo-dark', DARK]]) {
+  put('docs/images/' + name + '.svg', '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="600" viewBox="0 0 640 600" role="img" aria-labelledby="t"><title id="t">GuardianTube: parental controls for YouTube</title>' +
+    place(120, 6, 400, M.mark('m')) + M.word(40, 504, 560, c.guardian, c.tube) +
+    '<text x="320" y="560" text-anchor="middle"' + FONT + ' font-size="22" font-weight="600" letter-spacing="3.6" fill="' + c.small + '">PARENTAL CONTROLS FOR YOUTUBE</text></svg>\n');
+}
+for (const [end, c] of [['', LIGHT], ['-dark', DARK]]) {
+  between('docs/images/banner' + end + '.svg', [place(62, 52, 216, M.mark('m')), M.word(320, 160, 500, c.guardian, c.tube)]);
+  between('docs/images/how-it-works' + end + '.svg', [place(582, 42, 76, M.mark('m'))]);
+}
+
+// The launcher icons: the logo on a pale tile, so the dark shield stands out in a row of dark apps.
+const tile = (w, h, inner) => '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '"><defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cdeee8"/></linearGradient></defs><rect width="' + w + '" height="' + h + '" fill="url(#bg)"/>' + inner + '</svg>';
+fs.writeFileSync(at('clients/tizen/assets/icon.png'), png(tile(1024, 1024, place(132, 132, 760, M.mark('m')))));
+fs.writeFileSync(at('clients/tizen/assets/icon_16b9.png'), png(tile(1920, 1080, place(590, 36, 740, M.mark('m')) + M.word(350, 965, 1220, LIGHT.guardian, LIGHT.tube))));
+console.log('clients/tizen/assets/icon.png, icon_16b9.png');
+
+const icon = execFileSync('python3', ['-I', '-c', 'import io, sys; from PIL import Image\nout = io.BytesIO()\n' +
+  'Image.open(io.BytesIO(sys.stdin.buffer.read())).convert("RGBA").quantize(96, method=Image.Quantize.FASTOCTREE).save(out, "PNG", optimize=True)\nsys.stdout.buffer.write(out.getvalue())'],
+{ input: png(M.svg(M.mark('m'), 128)) });
+const menu = fs.readFileSync(at('clients/tizen/menu.js'), 'utf8'), LINE = /var ICON = 'data:image\/png;base64,[^']*';/;
+if (!LINE.test(menu)) throw new Error('menu.js: no ICON line');
+put('clients/tizen/menu.js', menu.replace(LINE, "var ICON = 'data:image/png;base64," + icon.toString('base64') + "';"));
+
+// The social preview. Its foot (with the maker's picture) is not in the SVG: it is kept from the PNG already there.
+const social = between('docs/images/social-preview.svg', [place(74, 78, 170, M.mark('m')), M.word(80, 326, 560, DARK.guardian, DARK.tube)]);
+const file = at('docs/images/social-preview.png'), made = file + '.new';
+fs.writeFileSync(made, png(social));
+execFileSync('python3', ['-I', '-c', 'import os, sys; from PIL import Image\nnew = Image.open(sys.argv[1]).convert("RGB"); old = Image.open(sys.argv[2]).convert("RGB")\n' +
+  'new.paste(old.crop((0, 585, 1280, 640)), (0, 585)); new.save(sys.argv[2], "PNG", optimize=True); os.remove(sys.argv[1])', made, file]);
+console.log('docs/images/social-preview.png');

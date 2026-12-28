@@ -21,7 +21,7 @@ Cobalt (Tizen 3 to 5.5, 2017 to 2020). **Untested: no TV has run it.** See "The 
 - Phone casting through the app's own DIAL server relaunches this app.
 - Cobalt slot `com.samsung.tv.cobalt-app-test` ([PR 770](https://github.com/reisxd/TizenTube/pull/770),
   [issue 753](https://github.com/reisxd/TizenTube/issues/753); open upstream, not merged).
-- Launcher icons (`icon.png`, `icon_16b9.png`) are GuardianTube's own (`clients/tizen/assets/`, made by `tools/make-icon.py --all`).
+- Launcher icons (`icon.png`, `icon_16b9.png`) are GuardianTube's own (`clients/tizen/assets/`, made by `tools/make-art`).
 - The script goes first in the page's body, before YouTube's own code, and a check after it stops and covers YouTube if it is not running.
 - Upstream signature files are removed.
 

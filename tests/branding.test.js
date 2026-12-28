@@ -57,7 +57,8 @@ test('app-drawn colours come from the brand constants, which are the website pal
   const B = GT.BRAND;
   const css = read('site/src/style.css');
   assert.ok(css.toLowerCase().includes('--accent: ' + B.accent) && css.toLowerCase().includes('--accent: ' + B.accentLight));
-  assert.ok(read('tools/build-site').includes(B.accent));
+  assert.ok(read('tools/build-site').includes("require('./mark.js')") && require('../tools/mark.js').small().includes(B.accent));
+  assert.ok(css.includes('--red: ' + B.red) && css.includes('--red: ' + B.redOnDark));
   for (const f of ['backup.js', 'panel.js', 'hook.js', 'menu.js', 'shortsmenu.js']) {
     const code = read('clients/tizen/' + f).split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n');
     assert.ok(!/#(?:3ea6ff|2e7d32|7be07f|1f5f99|0f0f0f|383838)/i.test(code), f + ' has an old hard-coded colour');
@@ -76,6 +77,15 @@ test('the launcher icons exist and the package build uses them', () => {
   assert.equal(fs.readFileSync(path.join(root, 'clients/tizen/assets/icon.png')).readUInt32BE(16), 1024);
   assert.equal(fs.readFileSync(path.join(root, 'clients/tizen/assets/icon_16b9.png')).readUInt32BE(16), 1920);
   assert.ok(read('tools/build-standalone').includes('clients/tizen/assets') || read('tools/build-standalone').includes("'assets'"));
+});
+
+test('the logo is one drawing: every picture that shows it matches tools/mark.js', () => {
+  const M = require('../tools/mark.js');
+  const inner = M.mark('m');
+  for (const f of ['logo', 'logo-dark', 'banner', 'banner-dark', 'how-it-works', 'how-it-works-dark', 'social-preview']) {
+    assert.ok(read('docs/images/' + f + '.svg').includes(inner), f + '.svg shows an old logo: run tools/make-art');
+  }
+  assert.ok(!/undefined|NaN/.test(inner + M.small() + M.word(0, 0, 100, '#000', '#000')));
 });
 
 test('the built bundle sets the Sponsor page address only after GT exists (the TV runs the bundle top to bottom)', () => {

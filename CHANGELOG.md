@@ -4,6 +4,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow `VERSIO
 
 ## [Unreleased]
 
+## [1.3.2]
+
+### Changed
+- A new logo: a teal shield holding a red TV screen and a white padlock. It is on the TV's app icon, the Settings entry, the website and the GitHub pictures.
+
 ### The website
 - The install page shows how to tell which Samsung TV you have, and so which file to install. The full guide is in [docs/WHICH-TV.md](docs/WHICH-TV.md).
 
