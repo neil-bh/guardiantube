@@ -4,6 +4,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow `VERSIO
 
 ## [Unreleased]
 
+## [1.4.1]
+
+### Fixed
+- Samsung: the logo beside "GuardianTube Settings" was blurred. Its picture is now larger and in full colour.
+- Samsung: the app icon is now only the shield, in the middle, so it still fits when the TV cuts icons down to a square. The name was cut off at the sides.
+
+### Unchanged
+- Blocking, the PIN and the settings work as in 1.4.0. The Android TV versions, still **Untested**, also get the sharper Settings logo.
+
 ## [1.4.0]
 
 ### Added

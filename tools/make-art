@@ -3,7 +3,7 @@
 // Redraws every picture that shows the GuardianTube logo, from tools/mark.js:
 //   docs/images/logo.svg, logo-dark.svg (mark, name and tagline); the parts between <!--mark--> and <!--/mark--> in the
 //   README banners, the how-it-works pictures and the social preview, and its PNG; the launcher icons in
-//   clients/tizen/assets; the Settings icon in clients/tizen/menu.js.
+//   clients/tizen/assets and the Android TV banner in clients/android/assets; the Settings icon in clients/tizen/menu.js.
 // The website draws its own from the same file (tools/build-site). Usage: tools/make-art. Needs rsvg-convert and Pillow.
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -37,13 +37,17 @@ for (const [end, c] of [['', LIGHT], ['-dark', DARK]]) {
 
 // The launcher icons: the logo on a pale tile, so the dark shield stands out in a row of dark apps.
 const tile = (w, h, inner) => '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '"><defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cdeee8"/></linearGradient></defs><rect width="' + w + '" height="' + h + '" fill="url(#bg)"/>' + inner + '</svg>';
-fs.writeFileSync(at('clients/tizen/assets/icon.png'), png(tile(1024, 1024, place(132, 132, 760, M.mark('m')))));
-fs.writeFileSync(at('clients/tizen/assets/icon_16b9.png'), png(tile(1920, 1080, place(590, 36, 740, M.mark('m')) + M.word(350, 965, 1220, LIGHT.guardian, LIGHT.tube))));
-console.log('clients/tizen/assets/icon.png, icon_16b9.png');
+fs.writeFileSync(at('clients/tizen/assets/icon.png'), png(tile(1024, 1024, place(172, 172, 680, M.mark('m')))));
+// Samsung TVs can cut the wide picture down to a square with rounded corners, so it holds only the shield, in the middle
+// (the TV writes the app's name itself). Android TV shows its banner whole and without a name, so that one has the name.
+fs.writeFileSync(at('clients/tizen/assets/icon_16b9.png'), png(tile(1920, 1080, place(600, 180, 720, M.mark('m')))));
+fs.writeFileSync(at('clients/android/assets/banner.png'), png(tile(1920, 1080, place(590, 36, 740, M.mark('m')) + M.word(350, 965, 1220, LIGHT.guardian, LIGHT.tube))));
+console.log('clients/tizen/assets/icon.png, icon_16b9.png, clients/android/assets/banner.png');
 
+// Bigger than the picture YouTube uses there (336), and in full colour: a 256-colour one shows stripes in the red.
 const icon = execFileSync('python3', ['-I', '-c', 'import io, sys; from PIL import Image\nout = io.BytesIO()\n' +
-  'Image.open(io.BytesIO(sys.stdin.buffer.read())).convert("RGBA").quantize(96, method=Image.Quantize.FASTOCTREE).save(out, "PNG", optimize=True)\nsys.stdout.buffer.write(out.getvalue())'],
-{ input: png(M.svg(M.mark('m'), 128)) });
+  'Image.open(io.BytesIO(sys.stdin.buffer.read())).convert("RGBA").save(out, "PNG", optimize=True)\nsys.stdout.buffer.write(out.getvalue())'],
+{ input: png(M.svg(M.mark('m'), 540)) });
 const menu = fs.readFileSync(at('clients/tizen/menu.js'), 'utf8'), LINE = /var ICON = 'data:image\/png;base64,[^']*';/;
 if (!LINE.test(menu)) throw new Error('menu.js: no ICON line');
 put('clients/tizen/menu.js', menu.replace(LINE, "var ICON = 'data:image/png;base64," + icon.toString('base64') + "';"));

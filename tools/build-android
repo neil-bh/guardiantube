@@ -251,11 +251,10 @@ function build(name) {
   fs.copyFileSync(path.join(root, 'LICENSE'), path.join(assets, 'LICENSE.txt'));
   fs.copyFileSync(path.join(own, 'NOTICE.txt'), path.join(assets, 'NOTICE.txt'));
   for (const [file, wide] of icons(app)) {
-    const shape = wide ? 'icon_16b9.png' : 'icon.png';
     const [width, height] = size(file);
     run('python3', ['-I', '-c', 'import sys; from PIL import Image\n' +
       'Image.open(sys.argv[1]).resize((int(sys.argv[3]), int(sys.argv[4])), Image.LANCZOS).save(sys.argv[2], "PNG")',
-    path.join(root, 'clients', 'tizen', 'assets', shape), file, String(width), String(height)]);
+    path.join(root, 'clients', wide ? 'android/assets/banner.png' : 'tizen/assets/icon.png'), file, String(width), String(height)]);
   }
 
   // Together again.

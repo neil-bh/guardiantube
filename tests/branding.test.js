@@ -79,6 +79,13 @@ test('the launcher icons exist and the package build uses them', () => {
   assert.ok(read('tools/build-standalone').includes('clients/tizen/assets') || read('tools/build-standalone').includes("'assets'"));
 });
 
+test('the Settings picture is big enough to stay sharp, and Android TV keeps a banner with the name', () => {
+  const icon = Buffer.from(/var ICON = 'data:image\/png;base64,([^']+)'/.exec(read('clients/tizen/menu.js'))[1], 'base64');
+  assert.ok(icon.readUInt32BE(16) >= 540 && icon.length < 90000, icon.readUInt32BE(16) + ' px, ' + icon.length + ' bytes');
+  assert.equal(fs.readFileSync(path.join(root, 'clients/android/assets/banner.png')).readUInt32BE(16), 1920);
+  assert.ok(read('tools/build-android').includes('android/assets/banner.png'));
+});
+
 test('the logo is one drawing: every picture that shows it matches tools/mark.js', () => {
   const M = require('../tools/mark.js');
   const inner = M.mark('m');
