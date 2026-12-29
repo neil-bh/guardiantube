@@ -4,6 +4,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow `VERSIO
 
 ## [Unreleased]
 
+## [1.4.2]
+
+### Fixed
+- Samsung: the app icon was not sharp. It is now drawn for the size the TV shows it at, with bolder shapes and the name GuardianTube under the shield.
+
+### Unchanged
+- Everything inside the app works as in 1.4.1.
+
 ## [1.4.1]
 
 ### Fixed

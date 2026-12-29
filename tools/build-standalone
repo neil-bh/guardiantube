@@ -152,7 +152,9 @@ patch(path.join(work, 'config.xml'), [
   ['id="https://tizentube.app" version="' + UPSTREAM.version + '"', 'id="https://yt-guardian.invalid" version="' + VERSION + '"', 1],
   ['id="xvvl3S1TT1.TizenTubeStandalone" package="xvvl3S1TT1"', 'id="' + PKG + '.' + APP + '" package="' + PKG + '"', 1],
   ['xvvl3S1TT1.StandaloneService', PKG + '.StandaloneService', 1],
-  ['<name>TizenTube</name>', '<name>GuardianTube</name>', 1]
+  ['<name>TizenTube</name>', '<name>GuardianTube</name>', 1],
+  ['    <icon src="icon_16b9.png" width="1920" height="1080"' + (OLD ? '></icon>' : '/>') + '\n', '', 1],
+  ['<icon src="icon.png" width="1024" height="1024"' + (OLD ? '></icon>' : '/>'), '<icon src="icon.png"/>', 1]
 ].concat(OLD ? [] : [
   // Upstream PR 770 (issue 753): a Cobalt slot of its own, so a running stock YouTube is not reused.
   ['value="com.samsung.tv.cobalt-yt"', 'value="com.samsung.tv.cobalt-app-test"', 1],
@@ -185,11 +187,12 @@ patch(path.join(work, 'index.html'), [
   if (OLD ? /cobalt/i.test(config) : !/--proxy=http:\/\/127\.\d+\.\d+\.\d+:/.test(config)) fail(OLD ? 'the package for older TVs must not mention Cobalt' : 'config.xml no longer sends Cobalt to a 127.x proxy: the loopback guard would cut the app off');
   if (built.split('if (!ytgOwn(').length - 1 !== 2 || built.split(OWN).length - 1 !== 1) fail('the proxy must have the ytgOwn helper once and exactly two guards using it');
 }
-// The launcher icons are ours (tools/make-art), not TizenTube's: same names and sizes as the ones in the package.
-for (const name of ['icon.png', 'icon_16b9.png']) {
-  const ours = path.join(root, 'clients', 'tizen', 'assets', name);
-  if (!fs.existsSync(path.join(work, name)) || !fs.existsSync(ours)) fail('icon ' + name + ' is missing from the package or from clients/tizen/assets');
-  fs.copyFileSync(ours, path.join(work, name));
+// The launcher icon is ours (tools/make-art): one 512 px square. TizenTube's 16:9 picture goes, so the TV cannot pick it.
+{
+  const ours = path.join(root, 'clients', 'tizen', 'assets', 'icon.png');
+  if (!fs.existsSync(path.join(work, 'icon.png')) || !fs.existsSync(ours)) fail('icon.png is missing from the package or from clients/tizen/assets');
+  fs.copyFileSync(ours, path.join(work, 'icon.png'));
+  fs.rmSync(path.join(work, 'icon_16b9.png'));
 }
 fs.copyFileSync(path.join(dist, 'userScript.js'), path.join(work, 'service/dist/userScript.js'));
 // Browsers before Chromium 105 have no Request.body, so TizenTube sent YouTube's player request empty and no video played

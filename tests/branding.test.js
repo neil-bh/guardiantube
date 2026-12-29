@@ -69,14 +69,13 @@ test('app-drawn colours come from the brand constants, which are the website pal
   assert.equal(root.style.backgroundColor, B.bg);
 });
 
-test('the launcher icons exist and the package build uses them', () => {
-  for (const f of ['clients/tizen/assets/icon.png', 'clients/tizen/assets/icon_16b9.png']) {
-    const b = fs.readFileSync(path.join(root, f));
-    assert.equal(b.subarray(1, 4).toString(), 'PNG');
-  }
-  assert.equal(fs.readFileSync(path.join(root, 'clients/tizen/assets/icon.png')).readUInt32BE(16), 1024);
-  assert.equal(fs.readFileSync(path.join(root, 'clients/tizen/assets/icon_16b9.png')).readUInt32BE(16), 1920);
-  assert.ok(read('tools/build-standalone').includes('clients/tizen/assets') || read('tools/build-standalone').includes("'assets'"));
+test('the launcher icon is one 512 px square, and the package build uses only that', () => {
+  const b = fs.readFileSync(path.join(root, 'clients/tizen/assets/icon.png'));
+  assert.equal(b.subarray(1, 4).toString(), 'PNG');
+  assert.deepEqual([b.readUInt32BE(16), b.readUInt32BE(20)], [512, 512]);
+  assert.ok(read('tools/make-art').includes('<rect width="512" height="512" fill='), 'square corners: the TV rounds them itself');
+  assert.ok(!fs.existsSync(path.join(root, 'clients/tizen/assets/icon_16b9.png')));
+  assert.ok(read('tools/build-standalone').includes("'assets', 'icon.png'"));
 });
 
 test('the Settings picture is big enough to stay sharp, and Android TV keeps a banner with the name', () => {
