@@ -70,3 +70,15 @@ test('the page reading is saved only after two identical reads in a row', () => 
   tick();
   assert.strictEqual(JSON.parse(s.getItem('yt-guardian-shortsmenu'))[key].shown, false);
 });
+
+test('Shorts switched off: the entry leaves the menu, and the page without it says nothing about Family Link', () => {
+  const sent = guide(...BASE, 'YOUTUBE_SHORTS_FILL_24');
+  menu.cut(sent);
+  assert.deepStrictEqual(sent.items[0].guideSectionRenderer.items.map((e) => e.guideEntryRenderer.icon.iconType), BASE);
+  assert.strictEqual(menu.wasCut, true);
+  menu.wasCut = false;
+  const none = guide(...BASE), other = { contents: {} };
+  menu.cut(none);
+  menu.cut(other);
+  assert.strictEqual(menu.wasCut, false);
+});

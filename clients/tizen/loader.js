@@ -681,6 +681,9 @@ var GT = typeof GT === 'object' ? GT : require('../../core/rules.js');
     }
   };
 
+  // YouTube's names for a child's supervised profile (a TV has shown FULL_UNICORN).
+  GT.isChild = function (type) { return /^(UNICORN|FULL_UNICORN|PERSONA_CHILD|SUPEX)/.test(type); };
+
   // A grown-up's "stop filtering" is a short grant, never a lasting mark: the TV can reopen on the last
   // profile used, so a lasting one would hand the next viewer an unfiltered app. It lives in session
   // storage (gone when the app closes), names one ordinary account and expires.

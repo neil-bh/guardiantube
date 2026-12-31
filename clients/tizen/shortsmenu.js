@@ -29,6 +29,18 @@
       if (entries.length < 5) return null;
       return entries.some(function (e) { return /SHORTS/.test((e.icon && e.icon.iconType) || ''); });
     },
+    // Shorts switched off here: its entry leaves the side menu too, or the whole feed is still one press away.
+    cut: function (response) {
+      if (menu.sent(response) !== true) return;
+      menu.wasCut = true;
+      response.items.forEach(function (i) {
+        var section = i && i.guideSectionRenderer;
+        if (section && section.items) section.items = section.items.filter(function (e) {
+          var icon = e && e.guideEntryRenderer && e.guideEntryRenderer.icon;
+          return !/SHORTS/.test((icon && icon.iconType) || '');
+        });
+      });
+    },
     // The same for the menu in the page: null until enough of it is there to judge.
     shown: function (document) {
       var found = document.querySelectorAll('ytlr-guide-entry-renderer');
@@ -55,7 +67,8 @@
     window.setInterval(function () {
       try {
         var who = GT.who(window.localStorage).key, listed = menu.shown(window.document);
-        if (!who || listed === null) return;
+        // Without the entry because it was taken out here: that says nothing about Family Link.
+        if (!who || listed === null || menu.wasCut) return;
         // Twice running: straight after a profile change the old menu may still be there.
         var now = who + ':' + listed;
         if (now === last) menu.note(window.localStorage, who, 'shown', listed);

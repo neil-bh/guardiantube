@@ -240,6 +240,7 @@
           GT.shortsMenu.parse = parse;
           GT.shortsMenu.note(window.localStorage, identity.key, 'sent', listed);
         }
+        if (GT.shortsMenu && config().enableShorts === false) GT.shortsMenu.cut(result);
       } catch (e) {
         console.error('Guardian: cannot read the Shorts menu entry', e);
       }

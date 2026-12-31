@@ -438,6 +438,20 @@ test('on the TV: five wrong PINs lock the pad until a stated time, and the next 
   assert.equal(t.window.localStorage.getItem('yt-guardian-pin-level'), null, 'the right PIN starts the count again');
 });
 
+test('something for the parent outside the settings: the PIN first, once for that, and it opens nothing else', () => {
+  const t = tv({ 'yt-guardian-settings': JSON.stringify({ pin: '2580' }) }), done = [];
+  t.window.guardianTube.adult(() => done.push('in'), 'Enter your PIN to sign in');
+  assert.match(t.text(t.last()), /Enter your PIN to sign in/);
+  t.type('1111');
+  assert.deepEqual(done, []);
+  t.type('2580');
+  assert.deepEqual(done, ['in']);
+  assert.equal(GT.unlockedFor(t.window.sessionStorage, 'CORE_ID:parent-1', t.clock.now), 0);
+  const free = tv({});
+  free.window.guardianTube.adult(() => done.push('no PIN set'));
+  assert.deepEqual(done, ['in', 'no PIN set']);
+});
+
 test('on the TV: a PIN given for one block from a video does not open the settings', () => {
   const t = tv({ 'yt-guardian-settings': JSON.stringify({ pin: '2580' }) });
   const BAD = 'UC' + 'z'.repeat(22);
@@ -797,4 +811,71 @@ test('the version line reads the same everywhere: latest version, new version av
   assert.equal(GT.versionText('1.2.0', true, false), 'Version 1.2.0 (new version available)');
   assert.equal(GT.versionText('1.2.0', false, false), 'Version 1.2.0', 'not known: nothing is claimed');
   assert.equal(GT.versionText('', true, false), '');
+});
+
+test('the empty panel a lost "close" leaves behind goes by itself, but never one that is in use', () => {
+  const t = tv({ 'yt-guardian-settings': JSON.stringify({ pin: '1397' }) });
+  let rows = ['Enter the PIN'];
+  t.window.document.querySelectorAll = (s) => (s === 'ytlr-menu-item' ? rows.map((r) => ({ textContent: r, getBoundingClientRect: () => ({ width: 300 }) })) : []);
+  const closes = () => t.sent.filter((c) => c.signalAction && c.signalAction.signal === 'POPUP_BACK').length;
+  t.window.guardianTube.settings();
+  t.tick(1000); t.tick(1000);
+  assert.equal(closes(), 0, 'the pad is open over it');
+  t.key(10009); t.flush();
+  const before = closes();
+  t.tick(1000);
+  assert.equal(closes(), before, 'it may be just closing');
+  t.tick(1000);
+  assert.equal(closes(), before + 1);
+  rows = ['Enter the PIN', 'Content filters'];
+  t.tick(1000); t.tick(1000);
+  assert.equal(closes(), before + 1, 'another menu is on top');
+});
+
+test('PIN to open a parent profile: off by default, asked on arrival, Back leads to Who\'s watching, a child\'s profile closes it again', () => {
+  const start = (extra) => {
+    const t = tv({ 'yt-guardian-settings': JSON.stringify({ pin: '2597', ...extra }) }, 0, { identityType: 'CORE_ID', gaiaId: 'mum' });
+    let on = {}; t.window.document.querySelector = (name) => (on[name] ? { getBoundingClientRect: () => ({ width: 900 }) } : null);
+    on['ytlr-guide-response'] = true;
+    return Object.assign(t, { on, ticks: (n) => { for (let i = 0; i < n; i++) { t.clock.now += 700; t.tick(700); } t.flush(); } });
+  };
+  let t = start({}); t.ticks(8);
+  assert.equal(t.pad(), null, 'off');
+  const row = (s) => GT.settingsRows({ hasPin: true, list: {}, ...s }, { type: 'CORE_ID' }, true, 0, 'pin').find((r) => r.id === 'parentpin');
+  assert.deepEqual([row({}).subtitle, row({ parentPin: true }).box], ['Off', 'on']);
+  t = start({ parentPin: true });
+  t.on['ytlr-account-selector'] = true; t.ticks(5); assert.equal(t.pad(), null, 'nobody was picked yet');
+  t.on['ytlr-account-selector'] = false; t.ticks(5);
+  assert.match(t.pad().join(' '), /open this profile/);
+  t.key(27); t.flush();
+  assert.equal(t.pad(), null); assert.match(t.sent.map((c) => JSON.stringify(c)).pop(), /CONFIRM_ACCOUNT_STATUS/);
+  t.ticks(3); assert.equal(t.pad(), null, 'on its way');
+  t.ticks(12); assert.ok(t.pad(), 'it did not come');
+  t.type('2597'); t.ticks(10); assert.equal(t.pad(), null, 'the PIN');
+  const who = (type) => t.window.localStorage.setItem(GT.identityKey, JSON.stringify({ identityType: type, effectiveObfuscatedGaiaId: 'x' }));
+  who('FULL_UNICORN'); t.ticks(5); assert.equal(t.pad(), null);
+  who('CORE_ID'); t.ticks(5); assert.ok(t.pad());
+  who('FULL_UNICORN'); t.ticks(1); assert.equal(t.pad(), null, 'a profile that changes late takes the pad away');
+  // "Stay unlocked for", given to the parent, is over once a child's profile was used.
+  t = start({ parentPin: true, unlockMinutes: 30 });
+  t.window.guardianTube.settings(); t.type('2597'); t.ticks(2);
+  t.window.localStorage.setItem(GT.identityKey, JSON.stringify({ identityType: 'FULL_UNICORN', effectiveObfuscatedGaiaId: 'kid' })); t.ticks(2);
+  t.window.localStorage.setItem(GT.identityKey, JSON.stringify({ identityType: 'CORE_ID', gaiaId: 'mum' }));
+  assert.equal(GT.unlockedFor(t.window.sessionStorage, 'mum', t.clock.now), 0);
+  // On a video: Back must not bring the pad up again before "Who's watching" is there.
+  t = start({ parentPin: true }); t.window.location.hash = '#/watch?v=x'; t.ticks(1); assert.ok(t.pad());
+  t.key(27); t.tick(700); assert.equal(t.pad(), null);
+});
+
+test('"Add icon to home screen": only on a phone that can do it, and only when it is chosen', () => {
+  const rows = () => GT.settingsRows({ hasPin: true, list: {} }, { type: 'CORE_ID' }, true, 0, 'about').filter((r) => r.id === 'homeicon').length;
+  const t = tv({ 'yt-guardian-settings': JSON.stringify({ pin: '2597' }) });
+  assert.equal(rows(), 0, 'a TV');
+  let added = 0, can = false; t.window.GuardianTubeTouch = { canAddIcon: () => can, addIcon: () => { added++; } };
+  assert.equal(rows(), 0, 'a store put it there');
+  can = true; assert.equal(rows(), 1);
+  t.window.guardianTube.settings();
+  t.type('2597');
+  t.cmd({ act: 'homeicon', from: 'about' });
+  assert.equal(added, 1);
 });

@@ -4,6 +4,19 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow `VERSIO
 
 ## [Unreleased]
 
+## [1.5.0]
+
+### Added
+- **PIN to open a parent profile**, under PIN security. Off until you turn it on. When it is on, the PIN is asked before a parent's profile, or watching as a guest, opens. A child's profile opens without it.
+
+### Changed
+- The PIN's number pad: all keys are the same size, Delete shows the usual arrow and Clear is a C.
+
+### Fixed
+- With Shorts switched off, Shorts could still be opened from YouTube's side menu. The entry is now taken out.
+- After Back was pressed quickly on the PIN pad, an empty panel could stay on the screen. It now closes by itself.
+- Android TV (**Untested**): if YouTube's page for signing in with the remote opens, the app now goes back instead of stopping there.
+
 ## [1.4.2]
 
 ### Fixed

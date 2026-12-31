@@ -276,11 +276,14 @@ test('names come from the Who\'s watching list when an account matches a known p
     ? JSON.stringify({ data: [{ identityType: 'UNICORN_LITE_PROFILE', effectiveObfuscatedGaiaId: 'GAIA-SAMMY-123456', identityCredentials: 'SECRET-TOKEN' }] }) : null };
   const known = GT.knownIdentities(store);
   assert.deepEqual(known, [{ key: kid, name: null }], 'only the fingerprint is read, never the credentials');
+  const whole = []; GT.accountSeen = (a) => whole.push(a.accountName.simpleText);
   GT.accountItems.length = 0;
   GT.filterResponse({ contents: [{ accountItem: { accountName: { simpleText: 'Sammy' }, serviceEndpoint: { x: { id: 'GAIA-SAMMY-123456', token: 'a'.repeat(200) } } } },
     { accountItem: { accountName: { simpleText: 'Stranger' }, serviceEndpoint: { id: 'OTHER-ID-9999999' } } }] },
     { mode: 'blocklist', block: [], blockNames: [], allow: [], allowNames: [], words: [], videos: {}, channels: {} });
   const seen = GT.accountItems.splice(0);
+  delete GT.accountSeen;
+  assert.deepEqual(whole.sort(), ['Sammy', 'Stranger'], 'the phone version sees the accounts too');
   assert.equal(seen.length, 2);
   assert.ok(!JSON.stringify(seen).includes('aaaa'), 'long tokens are never kept');
   assert.deepEqual(GT.nameProbe(known, seen), { listed: 2, known: 1, matched: 1 });

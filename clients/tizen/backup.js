@@ -587,7 +587,7 @@ if (!GT.BRAND && typeof require === 'function') GT.BRAND = require('./brand.js')
       }) };
   };
 
-  // ---- The PIN's number pad, laid out as on a phone, with Delete and Clear beside the 0. The fourth digit finishes.
+  // ---- The PIN's number pad, laid out as on a phone, with Delete (its usual arrow) and Clear (C, as on a calculator) beside the 0. The fourth digit finishes.
   // state = { entry, row, col }; it opens on the 5. ----
   var PIN_ROWS = [['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9'], ['Delete', '0', 'Clear']];
   GT.pinPadNew = function () { return { entry: '', row: 1, col: 1 }; };
@@ -615,6 +615,22 @@ if (!GT.BRAND && typeof require === 'function') GT.BRAND = require('./brand.js')
       return keys.map(function (label, c) { return { label: label, active: false, on: state.row === r && state.col === c, off: false }; });
     }) };
   };
+
+  // The arrow with a cross that phones have for "delete the last one", in the colour of the key's text.
+  function deleteIcon(doc) {
+    var part = function (name, values) {
+      var node = doc.createElementNS('http://www.w3.org/2000/svg', name);
+      for (var k in values) node.setAttribute(k, values[k]);
+      return node;
+    };
+    var icon = part('svg', { viewBox: '0 0 24 24', width: '1.25em', height: '1.25em', fill: 'none', stroke: 'currentColor',
+      'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+    // Not as an attribute: the page's security policy refuses that.
+    if (icon.style) icon.style.verticalAlign = 'middle';
+    icon.appendChild(part('path', { d: 'M8.5 5H20a1.5 1.5 0 0 1 1.5 1.5v11A1.5 1.5 0 0 1 20 19H8.5L2.5 12z' }));
+    icon.appendChild(part('path', { d: 'M11.5 9.2l5.6 5.6M17.1 9.2l-5.6 5.6' }));
+    return icon;
+  }
 
   // Draws the view over the app. unit = 1% of the screen width, in pixels. Returns the element.
   GT.keypadDraw = function (doc, view, title, hint, unit) {
@@ -662,7 +678,12 @@ if (!GT.BRAND && typeof require === 'function') GT.BRAND = require('./brand.js')
     view.rows.forEach(function (keys, r) {
       var row = line(root, r === 0 || r === 4 ? 2 : 0.7);
       keys.forEach(function (k) {
-        var node = box(row, k.label, k.label === 'Space' ? 16 : k.label.length > 1 ? 10 : 5, k.on, false);
+        var icon = view.pin && k.label === 'Delete' && doc.createElementNS, name = view.pin && k.label.length > 1 ? k.label : '';
+        // One size for all the keys of the number pad.
+        var label = icon ? '' : name === 'Clear' ? 'C' : k.label;
+        var node = box(row, label, view.pin ? 5 : k.label === 'Space' ? 16 : k.label.length > 1 ? 10 : 5, k.on, false);
+        if (icon) { node.style.fontSize = Math.round(2.3 * unit) + 'px'; node.appendChild(deleteIcon(doc)); }
+        if (name && node.setAttribute) { node.setAttribute('role', 'button'); node.setAttribute('aria-label', name); }
         if ((k.label === 'Add' || k.active) && !k.on) node.style.backgroundColor = k.active ? BR.accentStrong : BR.accent;
         if (k.active) node.style.borderColor = BR.accentPale;
       });

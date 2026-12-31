@@ -24,7 +24,7 @@ function page(script, address) {
     GuardianTubeApp: { script: () => { if (script === null) throw new Error('no asset'); return script; },
       running: (e) => calls.push(['running', String(e)]), failed: (e) => calls.push(['failed', String(e)]), log: (m) => calls.push(['log', m]),
       fetch: (...list) => calls.push(['app', ...list]), fetched: () => JSON.stringify({ status: 200, type: 'application/json', body: '{"a":1}' }) } };
-  window.window = window.top = window;
+  window.window = window.self = window.top = window;
   vm.createContext(window);
   window.eval = (code) => vm.runInContext(code, window);
   return { window, calls, stored, boot: () => vm.runInContext(boot, window) };
@@ -35,7 +35,7 @@ const prelude = 'var GT_ANDROID_ORIGINS = ["https://ours.example"];\n' + read('p
 
 test('the start line fits the place it is written to in the native library', () => {
   assert.ok(Buffer.byteLength(boot) <= 288, Buffer.byteLength(boot) + ' bytes');
-  assert.match(boot, /^\(w=>\{/);
+  assert.match(boot, /^if\(top==self&&origin\[5\]\)\{/);
 });
 
 test('filter in place: the app is told so and the page is left alone', () => {
@@ -50,6 +50,14 @@ test('no filter, for whatever reason: the page is stopped and emptied, and the a
     p.boot();
     assert.deepEqual(names(p.calls), ['stop', 'emptied', 'failed'], String(script));
   }
+});
+
+test('a page that is not YouTube\'s, so without the app\'s object, is emptied and goes back once', () => {
+  const p = page(good);
+  delete p.window.GuardianTubeApp;
+  p.window.history = { back: () => p.calls.push(['back']) };
+  p.boot();
+  assert.deepEqual(names(p.calls), ['stop', 'emptied', 'back']);
 });
 
 test('any other page of YouTube counts as no filter', () => {

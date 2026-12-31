@@ -447,11 +447,21 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
       if (parent) {
         rows.push({ id: 'switchpin', title: 'PIN to relax a profile', icon: 'LOCK', box: box(s.switchPin === true),
           subtitle: s.switchPin !== true ? 'Off' : !s.hasPin ? 'Needs a PIN to be set' : 'On: the stricter rules stay until the PIN' });
+        // The phone and tablet version always asks (see touch.js): a phone is handed over, a TV stands in the living room.
+        if (!(typeof window === 'object' && window.GuardianTubeTouch)) {
+          rows.push({ id: 'parentpin', title: 'PIN to open a parent profile', icon: 'LOCK', box: box(s.parentPin === true),
+            subtitle: s.parentPin !== true ? 'Off' : !s.hasPin ? 'Needs a PIN to be set' : 'On: also for watching as a guest' });
+        }
       }
     } else if (menu === 'about') {
       // The app's own switches, under the About text (GT.aboutItems); updates first, next to the version line.
       rows.push({ id: 'updatecheck', title: 'Check for GT updates', icon: 'INFO', box: box(s.updateCheck !== false), subtitle: onText(s.updateCheck !== false) });
       rows.push({ id: 'startmsg', title: 'Show GT Welcome Message', icon: 'INFO', box: box(s.startMessage !== false), subtitle: onText(s.startMessage !== false) });
+      // Phone and tablet version, installed from a file.
+      var phone = typeof window === 'object' && window.GuardianTubeTouch;
+      if (phone && phone.canAddIcon && phone.canAddIcon()) {
+        rows.push({ id: 'homeicon', title: 'Add icon to home screen', icon: 'INFO', subtitle: 'Your device then asks you to confirm' });
+      }
     } else if (menu === 'backup') {
       // s.backup = { supported, on, auto, note }. Off until a parent turns it on; nothing to do with sharing.
       var b = s.backup || {};
@@ -581,7 +591,7 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
   var BOX = { on: 'CHECK_BOX', off: 'CHECK_BOX_OUTLINE_BLANK', more: 'CHEVRON_RIGHT' };
   var recent = [], channel = null;
   // The PIN pad: kind 'enter' | 'choose' | 'confirm'; then = what to do once it is right.
-  var pad = null, padUntil = 0, padKey = 0;
+  var pad = null, padUntil = 0, padKey = 0, PAD_ROW = 'Enter the PIN', alone = 0;
   // Choices apply at once. base = the rules when the menus were opened: when the last panel closes the app restarts
   // only if the change cannot take effect without it (GT.needsReload).
   var level = 0, base = null;
@@ -874,10 +884,24 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
     pad = null;
     padUntil = 0;
   }
+  // YouTube loses a "close" that comes while its panel is still opening (a quick Back, a slow machine): the empty panel
+  // under the pad stayed behind. Closed as soon as it is the only thing open.
+  function sweepPad() {
+    if (pad || keys) { alone = 0; return; }
+    var rows = [].filter.call(window.document.querySelectorAll('ytlr-menu-item'), function (row) { return row.getBoundingClientRect().width > 1; });
+    // Seen twice running: one that is just closing is left to close.
+    alone = rows.length === 1 && String(rows[0].textContent).trim() === PAD_ROW ? alone + 1 : 0;
+    if (alone < 2) return;
+    alone = 0;
+    run({ signalAction: { signal: 'POPUP_BACK' } });
+  }
   // Left alone, or the app went away: closed as Back would.
   function cancelPad() {
+    var door = pad && pad.parent;
+    if (door) sentAt = Date.now();
     dropPad();
     back();
+    if (door) later(whosWatching);
   }
 
   // grant = what a right PIN opens: 'door' (the menus, for "Stay unlocked for"), 'task' (one thing only) or
@@ -887,7 +911,7 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
     pad = { kind: kind, keys: GT.pinPadNew(), first: '', then: then, grant: grant || 'door', hint: hint || '',
       first_run: kind === 'choose' && settings().fresh === true };
     level++;
-    run(GT.popup('GuardianTube PIN', '', [{ title: 'Enter the PIN', command: {} }], 0, false, 'guardiantube-pin'));
+    run(GT.popup('GuardianTube PIN', '', [{ title: PAD_ROW, command: {} }], 0, false, 'guardiantube-pin'));
     drawPad(null);
   }
 
@@ -908,12 +932,69 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
     }, 'task');
   }
 
+  // Something outside the settings that is for the parent: with a PIN set, that first. The phone version's sign-in asks here.
+  window.guardianTube.adult = function (then, hint) {
+    if (!hasPin() || minutesLeft()) return then();
+    ask('enter', then, 'none', hint);
+  };
+
+  // The phone version's guided set-up asks for the first PIN here. False: there is one, or this is no parent's profile.
+  window.guardianTube.choosePin = function () {
+    if (hasPin() || !parent()) return false;
+    ask('choose', null, 'door', 'Choose a PIN: ' + GT.PIN_RULE + '.');
+    return true;
+  };
+
+  // ---- "PIN to open a parent profile" (off until a parent turns it on) ----
+  // Asked when such a profile is there, not when it is picked: YouTube has several ways to change the profile. Good until a
+  // child's profile is used, the TV goes to sleep or the app is closed.
+  var OPENED = 'yt-guardian-parent-open', doorAt = 0, sentAt = 0, pickedAt = 0, born = Date.now();
+  function onScreen(name) {
+    var at = window.document.querySelector(name);
+    return !!at && at.getBoundingClientRect().width > 1;
+  }
+  // YouTube's "Who's watching".
+  function whosWatching() {
+    sentAt = Date.now();
+    run({ signalAction: { signal: 'CONFIRM_ACCOUNT_STATUS' } });
+  }
+  function parentDoor() {
+    if (window.GuardianTubeTouch) return;
+    var store = window.sessionStorage;
+    if (GT.isChild(identity().type)) {
+      store.removeItem(OPENED);
+      doorAt = 0;
+      // The profile changed late, under the pad.
+      if (pad && pad.parent) { dropPad(); back(); }
+      // "Stay unlocked for", given to the parent's profile, would open it again.
+      if (settings().parentPin === true && !minutesLeft() && !taskOk()) GT.lock(store);
+      return;
+    }
+    if (store.getItem(OPENED) === '1' || settings().parentPin !== true || !hasPin()) { doorAt = 0; return; }
+    if (minutesLeft()) return store.setItem(OPENED, '1');
+    if (pad || keys || level > 0) { doorAt = 0; return; }
+    if (onScreen('ytlr-account-selector') || onScreen('ytlr-url-sign-in-renderer')) { doorAt = sentAt = 0; pickedAt = Date.now(); return; }
+    // YouTube is still starting, "Who's watching" is on its way, or the profile changes a moment after it was picked.
+    var watch = String(window.location.hash).indexOf('/watch') !== -1;
+    if (!ready() || (!watch && !window.document.querySelector('ytlr-guide-response') && Date.now() - born < 10000)) return;
+    [].forEach.call(window.document.querySelectorAll('video'), function (film) { try { film.pause(); } catch (e) { /* not playing */ } });
+    if (sentAt && Date.now() - sentAt < 5000) return;
+    if (!doorAt) doorAt = Date.now();
+    if (Date.now() - doorAt < (watch && Date.now() - pickedAt > 10000 ? 0 : 2000)) return;
+    doorAt = sentAt = 0;
+    if (locked()) { toast(lockText()); return whosWatching(); }
+    ask('enter', null, 'none', 'Enter your PIN to open this profile. Back: Who\'s watching');
+    pad.parent = true;
+  }
+
   function finishPad() {
-    var done = pad.then, grant = pad.grant, didLift = pad.lifted === true;
+    var done = pad.then, grant = pad.grant, door = pad.parent, didLift = pad.lifted === true;
+    // No menus behind this one: with new rules, the restart follows at once.
+    if (door) { window.sessionStorage.setItem(OPENED, '1'); lifted = didLift; }
     dropPad();
     back();
     // Only now: the pad closing is not the menus closing.
-    if (didLift) lifted = true;
+    if (didLift && !door) lifted = true;
     // After back(): closing the last panel ends a task grant.
     if (grant === 'door') GT.unlock(window.sessionStorage, whoKey(), Date.now(), settings().unlockMinutes);
     else if (grant === 'task' && !minutesLeft()) GT.unlock(window.sessionStorage, whoKey(), Date.now(), 0, true);
@@ -950,7 +1031,7 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
       window.localStorage.removeItem(PINFAILS);
       if (tried) window.setTimeout(function () { toast(tried); }, 1500);
       // The PIN at the settings door: a profile held on the rules of the one before now gets its own.
-      if (pad.grant === 'door') {
+      if (pad.grant === 'door' || pad.parent) {
         try { if (GT.switchLift(window.localStorage, family, window.sessionStorage)) pad.lifted = true; } catch (e) { /* the stricter rules stay */ }
         if (pad.lifted) { window.guardianTube.rules = GT.loadRules(window.localStorage, family); heldNotice(); }
       }
@@ -1343,6 +1424,7 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
       return ask('enter', choose, 'none', 'Enter your current PIN');
     }
     if (id === 'guide') return later(showGuide);
+    if (id === 'homeicon') return window.GuardianTubeTouch.addIcon();
     if (id === 'faults') {
       GT.faultsClear(window.localStorage);
       return refresh(null);
@@ -1387,6 +1469,11 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
       sp.switchPin = s.switchPin !== true;
       save(sp);
       toast(sp.switchPin ? 'On: a child who picks a less strict profile keeps the stricter rules until the PIN.' : 'Off');
+    } else if (id === 'parentpin') {
+      var pp = device();
+      pp.parentPin = s.parentPin !== true;
+      save(pp);
+      toast(pp.parentPin ? 'On: a parent\'s profile, or watching as a guest, opens after the PIN. A child\'s profile opens without it.' : 'Off');
     } else if (id === 'startmsg') {
       var sm = device();
       sm.startMessage = s.startMessage === false;
@@ -2017,6 +2104,7 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
       }
     }
     if (BACK[e.keyCode]) {
+      if (pad && pad.parent) { sentAt = Date.now(); later(whosWatching); }
       dropPad();
       // What was typed is kept for next time.
       closeKeys();
@@ -2055,12 +2143,15 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
   window.document.addEventListener('visibilitychange', function () {
     if (window.document.visibilityState !== 'visible') return;
     GT.lock(window.sessionStorage);
+    window.sessionStorage.removeItem(OPENED);
     if (pad) cancelPad();
     closeKeys();
   });
 
   window.setInterval(function () { GT.handleCommands(window._yttv, command); }, 500);
   window.setInterval(hideBlocked, 1500);
+  window.setInterval(sweepPad, 1000);
+  window.setInterval(parentDoor, 700);
   window.setInterval(heldNotice, 3000);
   window.setTimeout(heldNotice, 4000);
   // Left alone too long, or the menus have locked: the keypad must not stay over the app.

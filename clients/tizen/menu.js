@@ -30,12 +30,14 @@ var GT = typeof GT === 'object' ? GT : require('../../core/youtube-tv.js');
     // our command handler is not installed.
     var blocked = typeof window === 'object' && window.guardianTube && GT.isBlocked && GT.isBlocked(window.guardianTube.rules, id, name);
     var who = name || 'this channel';
-    items.push({ menuNavigationItemRenderer: { text: { runs: [{ text: (blocked ? 'Unblock ' : 'Block ') + who }] },
+    // On a phone or tablet the menu shows four entries before it scrolls: ours come right after Play there.
+    var at = typeof window === 'object' && window.GuardianTubeTouch ? 1 : items.length;
+    items.splice(at, 0, { menuNavigationItemRenderer: { text: { runs: [{ text: (blocked ? 'Unblock ' : 'Block ') + who }] },
       icon: { iconType: 'EYE_OFF' }, trackingParams: null,
       navigationEndpoint: { clickTrackingParams: null, signalAction: { signal: 'POPUP_BACK' },
         guardianCommand: { menu: true, id: id, name: name, video: GT.tileVideoId(tile) } } } });
     // Beside it, a way to block a word without going through the settings (asks for the PIN first).
-    items.push({ menuNavigationItemRenderer: { text: { runs: [{ text: 'Block a word' }] },
+    items.splice(at + 1, 0, { menuNavigationItemRenderer: { text: { runs: [{ text: 'Block a word' }] },
       icon: { iconType: 'EYE_OFF' }, trackingParams: null,
       navigationEndpoint: { clickTrackingParams: null, signalAction: { signal: 'POPUP_BACK' },
         guardianCommand: { menu: true, word: true } } } });
