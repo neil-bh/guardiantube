@@ -675,14 +675,16 @@ if (!GT.BRAND && typeof require === 'function') GT.BRAND = require('./brand.js')
       if (!view.pin && (i === 4 || i === 8)) el(code, { display: 'inline-block', verticalAlign: 'top', width: 2, lineHeight: 4.4, fontSize: 2.3 }, '-');
       box(code, b.ch, 3.8, b.on, b.next);
     });
+    // The TV's browser shows nothing for a drawn key, neither as SVG nor as shapes: there the key has letters.
+    var draws = typeof window === 'object' && !!window.GuardianTubeTouch;
     view.rows.forEach(function (keys, r) {
       var row = line(root, r === 0 || r === 4 ? 2 : 0.7);
       keys.forEach(function (k) {
-        var icon = view.pin && k.label === 'Delete' && doc.createElementNS, name = view.pin && k.label.length > 1 ? k.label : '';
+        var icon = view.pin && k.label === 'Delete', name = view.pin && k.label.length > 1 ? k.label : '';
         // One size for all the keys of the number pad.
-        var label = icon ? '' : name === 'Clear' ? 'C' : k.label;
+        var label = icon ? (draws ? '' : 'Del') : name === 'Clear' ? 'C' : k.label;
         var node = box(row, label, view.pin ? 5 : k.label === 'Space' ? 16 : k.label.length > 1 ? 10 : 5, k.on, false);
-        if (icon) { node.style.fontSize = Math.round(2.3 * unit) + 'px'; node.appendChild(deleteIcon(doc)); }
+        if (icon && draws) { node.style.fontSize = Math.round(2.3 * unit) + 'px'; node.appendChild(deleteIcon(doc)); }
         if (name && node.setAttribute) { node.setAttribute('role', 'button'); node.setAttribute('aria-label', name); }
         if ((k.label === 'Add' || k.active) && !k.on) node.style.backgroundColor = k.active ? BR.accentStrong : BR.accent;
         if (k.active) node.style.borderColor = BR.accentPale;

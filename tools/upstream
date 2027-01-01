@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-only
+# upstream: bring TizenTube's newest changes in, on a branch of their own (upstream-<commit>).
+# Nothing of theirs is run: a person reads the changes, then builds. It never pushes, releases or touches the branch it started from. A conflict it cannot settle is left for a person.
+#   --look   only say what is new
+set -euo pipefail
+cd "$(dirname "$0")/.."
+URL=https://github.com/reisxd/TizenTube.git
+case "${1:-}" in ''|--look) ;; *) echo "usage: tools/upstream [--look]" >&2; exit 2 ;; esac
+git fetch -q --no-tags "$URL" main
+new="$(git rev-parse FETCH_HEAD)"
+if git merge-base --is-ancestor "$new" HEAD; then echo "upstream: nothing new (TizenTube ${new:0:7} is in)"; exit 0; fi
+echo "upstream: new in TizenTube:"
+git log --no-merges --format='  %h %cs %s' "HEAD..$new"
+git diff --stat "$(git merge-base HEAD "$new")" "$new" | tail -n 15
+[ "${1:-}" != --look ] || exit 0
+
+[ -z "$(git status --porcelain)" ] || { echo "upstream: commit or put away your own changes first" >&2; exit 1; }
+# git merge overwrites ignored files (family.json, private notes) without a word.
+lost="$(comm -12 <(git ls-tree -r --name-only "$new" | sort) <(git ls-files -oi --exclude-standard | sort))"
+[ -z "$lost" ] || { printf 'upstream: TizenTube now has files that would overwrite your own, ignored by git:\n%s\n' "$lost" >&2; exit 1; }
+branch="upstream-${new:0:7}"
+git switch -q -c "$branch"
+git merge -q --no-ff --no-commit "$new" >/dev/null 2>&1 || true
+git rev-parse -q --verify MERGE_HEAD >/dev/null || { echo "upstream: the merge did not start" >&2; exit 1; }
+# What describes this repository stays ours. No workflow of theirs may run here.
+git rm -rq --cached --ignore-unmatch .github
+rm -rf .github
+git checkout -q HEAD -- .github README.md docs/README.md package.json LICENSE .gitignore .gitattributes
+version="$(git show "$new:package.json" | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).version')"
+[[ "$version" =~ ^[0-9][0-9A-Za-z.-]*$ ]] || { echo "upstream: unexpected TizenTube version" >&2; exit 1; }
+sed -i -E "s/(\"tizentube\": \")[^\"]*/\1$version/" package.json
+git add package.json
+left="$(git diff --name-only --diff-filter=U)"
+if [ -n "$left" ]; then
+  echo "upstream: both sides changed these; settle them on $branch, commit, then run tools/check and tools/build-standalone:"
+  echo "$left"
+  exit 1
+fi
+git commit -q -m "Merge TizenTube $version (${new:0:7})"
+echo "upstream: TizenTube $version is merged on $branch. Read the changes (git diff HEAD^1), then run tools/check,"
+echo "tools/build-standalone and tools/build-standalone --old, and try it on a TV before merging."
+if ! git diff --quiet HEAD^1 -- standalone/service/package.json; then
+  echo "upstream: the service asks for other libraries: refresh standalone/service/package-lock.json (npm install --package-lock-only) first."
+fi

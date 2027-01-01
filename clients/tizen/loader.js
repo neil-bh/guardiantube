@@ -684,7 +684,7 @@ var GT = typeof GT === 'object' ? GT : require('../../core/rules.js');
   // YouTube's names for a child's supervised profile (a TV has shown FULL_UNICORN).
   GT.isChild = function (type) { return /^(UNICORN|FULL_UNICORN|PERSONA_CHILD|SUPEX)/.test(type); };
 
-  // A grown-up's "stop filtering" is a short grant, never a lasting mark: the TV can reopen on the last
+  // A parent's "stop filtering" is a short grant, never a lasting mark: the TV can reopen on the last
   // profile used, so a lasting one would hand the next viewer an unfiltered app. It lives in session
   // storage (gone when the app closes), names one ordinary account and expires.
   var GRANT = 'yt-guardian-grownup';
@@ -713,7 +713,7 @@ var GT = typeof GT === 'object' ? GT : require('../../core/rules.js');
 
   // ---- The TV's clock can be changed from its own settings. The latest time ever seen is remembered; a clock
   // found more than a few minutes behind it has been set back, so everything that runs on a timer ends at once: a
-  // pause, the unlocked menus, a grown-up's grant. A PIN lock-out is cut to the longest one there is, so a clock
+  // pause, the unlocked menus, a parent's grant. A PIN lock-out is cut to the longest one there is, so a clock
   // that was wrong and then put right cannot lock a parent out for days. The new time is then taken as the truth
   // (so a TV whose clock was once wrong still works). -> true when a set-back was found. ----
   GT.clockGuard = function (store, session, now) {
@@ -794,10 +794,11 @@ var GT = typeof GT === 'object' ? GT : require('../../core/rules.js');
     var got = read(store, UPDATE);
     return got && GT.versionNewer(got.latest, current) ? String(got.latest) : '';
   };
-  // Is current known to be the newest? Only when a check in the last two days named exactly this version.
+  // Is current known to be the newest? Only when a check in the last two days named this version or an older one (a build put
+  // on the TV before its release).
   GT.updateIsLatest = function (store, current, now) {
     var got = read(store, UPDATE);
-    return !!(got && String(got.latest) === String(current) && Number(got.at) <= now && now - Number(got.at) < 2 * DAY);
+    return !!(got && SEMVER.test(String(got.latest)) && SEMVER.test(String(current)) && !GT.versionNewer(got.latest, current) && Number(got.at) <= now && now - Number(got.at) < 2 * DAY);
   };
   // One banner per new version when the welcome message is off: true the first time it is asked about a version.
   GT.updateTellOnce = function (store, latest) {
@@ -805,7 +806,7 @@ var GT = typeof GT === 'object' ? GT : require('../../core/rules.js');
     try { store.setItem(UPDATE_TOLD, latest); } catch (e) { /* told again next start */ }
     return true;
   };
-  // env = { store, fetch, now, parse, force }. Asks at most every 12 hours after an answer and every hour after a
+  // env = { store, fetch, now, parse, force, part }. Asks at most every 12 hours after an answer and every hour after a
   // failure (force skips that). The time is written before asking, so repeated starts cannot repeat a failing request.
   // Resolves to 'checked', 'not-due' or 'failed', never rejects; a failure keeps the last answer.
   GT.updateCheck = function (url, env) {
@@ -822,6 +823,9 @@ var GT = typeof GT === 'object' ? GT : require('../../core/rules.js');
       return r.text();
     }).then(function (text) {
       var v = env.parse(text);
+      // env.part: a version with releases of its own (the phone's). Not in the file: it has none yet, so nothing is newer.
+      if (v && env.part && !v[env.part]) { put({}, 12 * 60 * MINUTE); return 'checked'; }
+      if (v && env.part) v = { version: v[env.part] };
       if (!v || !SEMVER.test(String(v.version))) throw new Error('bad version file');
       put({ latest: String(v.version), at: env.now }, 12 * 60 * MINUTE);
       return 'checked';

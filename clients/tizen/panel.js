@@ -377,8 +377,8 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
     return Object.keys(has).some(function (id) { return !had[id]; });
   };
 
-  // The settings menus, as rows: a short first page, the rest one step down. parent = the Parent/Guardian account
-  // (an adult profile): only it may set the PIN or its timer. A box is 'on' | 'off'; 'more' is a submenu.
+  // The settings menus, as rows: a short first page, the rest one step down. parent = a parent's profile
+  // (YouTube's CORE_ID): only it may set the PIN or its timer. A box is 'on' | 'off'; 'more' is a submenu.
   // menu = 'main' | 'shared' | 'default' | 'own' | 'pin' | 'backup'. Content filters opens the rules of whoever is
   // using the TV: 'own' on a child profile, otherwise 'default'.
   // s.defaults and s.own = GT.viewing() of the Default and of the child profile in use (s.own null for others).
@@ -390,6 +390,10 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
   GT.onText = onText;
   GT.MENUS = { main: 'GuardianTube Settings', shared: 'GuardianSupportBlock Settings',
     default: 'Default profile', own: 'This profile', pin: 'PIN security', backup: 'Backup and restore', about: 'About GuardianTube' };
+  // "PIN to open a parent's profile". On from the start in the phone and tablet version: a phone is handed over, a TV stands in the
+  // living room.
+  function onPhone() { return typeof window === 'object' && !!window.GuardianTubeTouch; }
+  function parentPin(s) { return onPhone() ? s.parentPin !== false : s.parentPin === true; }
   GT.settingsRows = function (s, who, parent, now, menu) {
     var box = function (on) { return on ? 'on' : 'off'; };
     var more = function (id, title, icon, subtitle) { return { id: id, title: title, icon: icon, subtitle: subtitle, box: 'more' }; };
@@ -404,8 +408,6 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
       if (s.poolOn) {
         rows.push({ id: 'share', title: 'Suggest my blocks for review', subtitle: onText(s.share === true, s.shareNote), icon: 'SHARE', box: box(s.share === true) });
         rows.push({ id: 'shareWords', title: 'Share word-hidden videos', icon: 'SHARE', box: box(s.shareWords === true), subtitle: onText(s.shareWords === true) });
-        // One switch for both anonymous counts: that this TV is in use, and which features are on (count.js).
-        rows.push({ id: 'sendCounts', title: 'Share usage anonymously', icon: 'INFO', box: box(s.sendCounts !== false), subtitle: onText(s.sendCounts !== false) });
       }
       // s.listState = GT.listState(): a much smaller list being held back, or one too big to store.
       var odd = s.listState || {};
@@ -435,30 +437,34 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
     } else if (menu === 'pin') {
       if (parent) {
         rows.push({ id: 'setpin', title: s.hasPin ? 'Change PIN' : 'Set PIN', icon: 'PRIVACY_UNLISTED' });
-        rows.push(more('sub-timer', 'Stay unlocked for', 'TIMER', minutesText(Number(s.unlockMinutes) || 10)));
+        // A phone locks by itself half a minute after the last menu has closed.
+        if (!onPhone()) rows.push(more('sub-timer', 'Stay unlocked for', 'TIMER', minutesText(Number(s.unlockMinutes) || 10)));
       } else {
-        rows.push({ id: 'parentonly', title: strike('PIN and unlock time'), icon: 'PRIVACY_UNLISTED',
-          subtitle: 'Only the Parent/Guardian profile can change these' });
+        rows.push({ id: 'parentonly', title: strike(onPhone() ? 'PIN' : 'PIN and unlock time'), icon: 'PRIVACY_UNLISTED',
+          subtitle: 'Only a parent\'s profile can change this' });
       }
       if (s.unlocked) {
         rows.push({ id: 'lock', title: 'Lock now', icon: 'LOCK',
-          subtitle: s.unlockedUntil ? 'Unlocked until ' + GT.clock(s.unlockedUntil) : undefined });
+          subtitle: s.unlockedUntil && !onPhone() ? 'Unlocked until ' + GT.clock(s.unlockedUntil) : undefined });
       }
       if (parent) {
         rows.push({ id: 'switchpin', title: 'PIN to relax a profile', icon: 'LOCK', box: box(s.switchPin === true),
           subtitle: s.switchPin !== true ? 'Off' : !s.hasPin ? 'Needs a PIN to be set' : 'On: the stricter rules stay until the PIN' });
-        // The phone and tablet version always asks (see touch.js): a phone is handed over, a TV stands in the living room.
-        if (!(typeof window === 'object' && window.GuardianTubeTouch)) {
-          rows.push({ id: 'parentpin', title: 'PIN to open a parent profile', icon: 'LOCK', box: box(s.parentPin === true),
-            subtitle: s.parentPin !== true ? 'Off' : !s.hasPin ? 'Needs a PIN to be set' : 'On: also for watching as a guest' });
-        }
+        rows.push({ id: 'parentpin', title: 'PIN to open a parent\'s profile', icon: 'LOCK', box: box(parentPin(s)),
+          subtitle: !parentPin(s) ? 'Off' : !s.hasPin ? 'Needs a PIN to be set' : 'On: also for watching as a guest' });
       }
     } else if (menu === 'about') {
-      // The app's own switches, under the About text (GT.aboutItems); updates first, next to the version line.
-      rows.push({ id: 'updatecheck', title: 'Check for GT updates', icon: 'INFO', box: box(s.updateCheck !== false), subtitle: onText(s.updateCheck !== false) });
+      // First the version: a row, so the screen opens at its top. The About text (GT.aboutItems) comes under it, then the switches.
+      var v = s.version || {};
+      rows.push({ id: 'version', title: 'Version ' + (v.mine || 'unknown'), icon: v.newer ? 'OFFLINE_DOWNLOAD' : 'INFO',
+        subtitle: v.wait || (v.newer ? 'A new version is available: ' + v.newer : v.latest ? 'You\'re on the latest version' : 'Select to look for a new version') });
+      rows.push({ id: 'updatecheck', title: 'Check for updates automatically', icon: 'INFO', box: box(s.updateCheck !== false), subtitle: onText(s.updateCheck !== false) });
       rows.push({ id: 'startmsg', title: 'Show GT Welcome Message', icon: 'INFO', box: box(s.startMessage !== false), subtitle: onText(s.startMessage !== false) });
+      // One switch for both anonymous counts: that this TV is in use, and which features are on (count.js). On from the start, so
+      // it is here where the app says what it is. What is sent is on the website's privacy page. A phone is not counted, so it has no such row.
+      if (s.poolOn && !onPhone()) rows.push({ id: 'sendCounts', title: 'Share usage anonymously', icon: 'INFO', box: box(s.sendCounts !== false), subtitle: onText(s.sendCounts !== false) });
       // Phone and tablet version, installed from a file.
-      var phone = typeof window === 'object' && window.GuardianTubeTouch;
+      var phone = onPhone() && window.GuardianTubeTouch;
       if (phone && phone.canAddIcon && phone.canAddIcon()) {
         rows.push({ id: 'homeicon', title: 'Add icon to home screen', icon: 'INFO', subtitle: 'Your device then asks you to confirm' });
       }
@@ -467,7 +473,7 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
       var b = s.backup || {};
       if (!parent) {
         rows.push({ id: 'parentonly', title: strike('Backup and restore'), icon: 'PRIVACY_UNLISTED',
-          subtitle: 'Only the Parent/Guardian profile can use this' });
+          subtitle: 'Only a parent\'s profile can use this' });
       } else if (!b.supported) {
         rows.push({ id: 'parentonly', title: 'Not available on this TV', icon: 'INFO',
           subtitle: 'This TV cannot lock a backup safely' });
@@ -502,7 +508,8 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
       rows.push(more('menu-pin', 'PIN security', 'LOCK', s.hasPin ? 'On: PIN set' : 'Off'));
       if (s.poolOn) rows.push(more('menu-backup', 'Backup and restore', 'SHARE', s.backup && s.backup.supported === false ? 'Not available on this TV' : s.backup && s.backup.on ? 'On' + (s.backup.auto ? ': after every change' : '') : 'Off'));
       rows.push(more('menu-support', 'Support GuardianTube', 'MONEY_HEART', 'Support the developer'));
-      rows.push(more('menu-about', 'About GuardianTube', 'INFO', 'Parental Controls for YouTube'));
+      rows.push(more('menu-about', 'About GuardianTube', 'INFO',
+        s.version && s.version.newer ? 'A new version is available: ' + s.version.newer : 'Parental Controls for YouTube'));
     }
     return rows;
   };
@@ -558,30 +565,19 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
           content: { overlayPanelItemListRenderer: { items: list, selectedIndex: 0 } } } },
         backButton: { buttonRenderer: { command: { signalAction: { signal: 'POPUP_BACK' } } } } } } } } } };
   };
-  // The address as people type it: no https://.
-  GT.shortAddress = function (url) { return String(url || '').replace(/^https?:\/\//, ''); };
-  // The version line of the Support and About screens. newer = a newer version is out; latest = this one is known to be it.
-  GT.versionText = function (version, newer, latest) {
-    return version ? 'Version ' + version + (newer ? ' (new version available)' : latest ? ' (latest version)' : '') : '';
-  };
-  // The About screen: what the app is for, and that its use is shared. counted = true, false (switched off) or null (a build
-  // with no service). Each line has room for two rows of text on the TV (about 70 letters); a longer one runs into the next.
-  GT.aboutItems = function (note, counted) {
-    var items = [{ text: 'Blocks the channels, videos and words you choose.' },
-      { text: 'For children too old for YouTube Kids, too young for all of YouTube.' }];
-    if (counted === true) {
-      items.push({ text: 'Usage is shared anonymously. Turn it off in GuardianSupportBlock Settings.' });
-    }
-    if (counted === false) items.push({ text: 'Usage sharing is off on this TV.' });
-    if (GT.GUIDE_URL) items.push({ text: 'User guide: ' + GT.shortAddress(GT.GUIDE_URL) });
-    return note ? items.concat([{ text: note }]) : items;
+  // The About screen: what the app is for, and the guide. Each line has room for two rows of text on the TV (about 70 letters); a longer one runs into the next.
+  // cobalt = the Android versions, whose app is TizenTube Cobalt.
+  GT.aboutItems = function (cobalt) {
+    var items = [{ text: 'Blocks channels, videos and words. For children too old for YouTube Kids.' }];
+    items.push({ text: 'Built on ' + (cobalt ? 'TizenTube and TizenTube Cobalt' : 'TizenTube') + ' by reisxd: thank you!' });
+    if (GT.GUIDE_URL) items.push({ text: 'User guide: ' + GT.GUIDE_URL });
+    return items;
   };
   // The Support screen: few lines, because the QR picture is tall and must fit under them. note = the version line ('' = none).
-  GT.supportItems = function (note) {
-    var head = note ? [{ text: note }] : [];
-    if (!GT.SUPPORT_QR || !GT.SPONSOR_URL) return head.concat([{ text: 'It never changes what your child can watch.' }]);
+  GT.supportItems = function () {
+    if (!GT.SUPPORT_QR || !GT.SPONSOR_URL) return [{ text: 'It never changes what your child can watch.' }];
     // The QR picture covers whatever is listed after it, so it goes last: all text sits above it.
-    return head.concat([{ text: 'Scan to sponsor, buy me a coffee, or star it on GitHub to help others find it' }, { text: GT.shortAddress(GT.SPONSOR_URL) }, { qr: GT.SUPPORT_QR }]);
+    return [{ text: 'Scan to sponsor, buy me a coffee, or star it on GitHub to help others find it' }, { text: GT.SPONSOR_URL }, { qr: GT.SUPPORT_QR }];
   };
 
   if (typeof window !== 'object' || !window.document || !window.guardianTube) return;
@@ -614,10 +610,27 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
     if (typeof GT_VERSION !== 'string' || !GT.updateAvailable || settings().updateCheck === false) return '';
     return GT.updateAvailable(window.localStorage, GT_VERSION.trim());
   }
-  // The version, for the Support and About screens.
-  function versionLine() {
+  // The version, for the About screen and the main menu.
+  var versionWait = '';
+  function versionNow() {
     var mine = typeof GT_VERSION === 'string' ? GT_VERSION.trim() : '';
-    return GT.versionText(mine, !!newerVersion(), settings().updateCheck !== false && !!GT.updateIsLatest && GT.updateIsLatest(window.localStorage, mine, Date.now()));
+    return { mine: mine && mine + (typeof GT_VARIANT === 'string' ? ' ' + GT_VARIANT : ''), newer: newerVersion(), wait: versionWait,
+      latest: settings().updateCheck !== false && !!GT.updateIsLatest && GT.updateIsLatest(window.localStorage, mine, Date.now()) };
+  }
+  // OK on the version: asks the website now.
+  function lookForVersion() {
+    if (versionWait || typeof GT_UPDATE !== 'string' || !window.fetch || !GT.updateCheck) return;
+    if (settings().updateCheck === false) return toast('Switch on "Check for updates automatically" first.');
+    var redraw = function () { if (level === 2 && menu === 'about') refresh('version'); };
+    versionWait = 'Checking\u2026';
+    redraw();
+    GT.updateCheck(GT_UPDATE, { store: window.localStorage, fetch: window.fetch.bind(window), now: Date.now(), parse: GT.rawParse,
+      force: true, part: onPhone() ? 'phone' : '' }).then(function (outcome) {
+      versionWait = '';
+      redraw();
+      if (outcome === 'failed') toast('Could not look for a new version. Try again later.');
+      else if (newerVersion()) toast('Ask whoever set up GuardianTube to update it to ' + newerVersion() + '.');
+    });
   }
   // The PIN is kept as a salted hash where this TV can make one (purecrypto.js); a plain one is
   // replaced by its hash the first time it is entered correctly. A TV with no typed arrays keeps the plain form.
@@ -652,7 +665,8 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
     GT.saveDevice(window.localStorage, next);
     window.guardianTube.rules = GT.loadRules(window.localStorage, family);
   }
-  function snapshot() { return { rules: window.guardianTube.rules, shorts: ttConfig().enableShorts !== false }; }
+  // Shorts as chosen here, not as TizenTube's settings have it: TizenTube writes all of them back from memory whenever one changes.
+  function snapshot() { return { rules: window.guardianTube.rules, shorts: settings().shorts === true }; }
   function mustReload() { return !!base && GT.needsReload(base, snapshot()); }
 
   // Tell the community pool, but only if a parent switched sharing on and the block has a category.
@@ -876,7 +890,7 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
       : 'Enter the same PIN again');
     padUntil = Date.now() + 2 * 60 * 1000;
     removeKeypad();
-    keypadNode = GT.keypadDraw(window.document, GT.pinPadView(pad.keys), 'GuardianTube PIN', hint, window.innerWidth / 100);
+    keypadNode = GT.keypadDraw(window.document, GT.pinPadView(pad.keys), pad.title || 'GuardianTube PIN', hint, window.innerWidth / 100);
     window.document.body.appendChild(keypadNode);
   }
   function dropPad() {
@@ -915,7 +929,7 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
     drawPad(null);
   }
 
-  // Runs `then` once the Parent/Guardian PIN has been given (or the menus are still open). door = this is the
+  // Runs `then` once the parent's PIN has been given (or the menus are still open). door = this is the
   // way in to the settings: only that starts "Stay unlocked for". Anything else (a block from a video's hold-OK
   // menu) gets a PIN that is good for that one thing.
   function guarded(then, door) {
@@ -932,20 +946,37 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
     }, 'task');
   }
 
+  // TizenTube's own settings (menu.js, and the red button below). again = a menu of its that is open is drawn anew.
+  function tizenTubeOpen() { return hasPin() ? minutesLeft() > 0 : parent(); }
+  function tizenTube(then, again) {
+    if (tizenTubeOpen()) return then();
+    // Never over a number pad of ours: Back there leads somewhere else (parentDoor).
+    if (pad || keys) return;
+    // Left open until the menus locked: closed, not drawn again.
+    if (again) return run({ signalAction: { signal: 'POPUP_BACK' } });
+    guarded(function () {
+      // That PIN ended a hold on stricter rules: the app starts again first.
+      if (lifted) return closed();
+      then();
+    }, true);
+  }
+
   // Something outside the settings that is for the parent: with a PIN set, that first. The phone version's sign-in asks here.
   window.guardianTube.adult = function (then, hint) {
     if (!hasPin() || minutesLeft()) return then();
     ask('enter', then, 'none', hint);
   };
 
-  // The phone version's guided set-up asks for the first PIN here. False: there is one, or this is no parent's profile.
+  // The guided set-up (setup.js, and the phone version's own) asks for the first PIN here. False: there is one, or this is no parent's profile.
   window.guardianTube.choosePin = function () {
     if (hasPin() || !parent()) return false;
     ask('choose', null, 'door', 'Choose a PIN: ' + GT.PIN_RULE + '.');
+    // The phone version shows its steps itself.
+    if (pad && !onPhone()) { pad.title = 'First-time set-up, step 2 of 3'; drawPad(); }
     return true;
   };
 
-  // ---- "PIN to open a parent profile" (off until a parent turns it on) ----
+  // ---- "PIN to open a parent's profile" (off until a parent turns it on) ----
   // Asked when such a profile is there, not when it is picked: YouTube has several ways to change the profile. Good until a
   // child's profile is used, the TV goes to sleep or the app is closed.
   var OPENED = 'yt-guardian-parent-open', doorAt = 0, sentAt = 0, pickedAt = 0, born = Date.now();
@@ -959,6 +990,7 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
     run({ signalAction: { signal: 'CONFIRM_ACCOUNT_STATUS' } });
   }
   function parentDoor() {
+    // The phone and tablet version has a screen of its own for this.
     if (window.GuardianTubeTouch) return;
     var store = window.sessionStorage;
     if (GT.isChild(identity().type)) {
@@ -1144,6 +1176,7 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
     s.unlockedUntil = GT.unlockedUntil(window.sessionStorage, whoKey(), Date.now());
     s.guide = device().guide === true;
     s.faults = GT.faults(window.localStorage);
+    s.version = versionNow();
     s.listState = GT.listState(window.localStorage, Date.now());
     s.poolOn = typeof GT_POOL === 'string';
     s.shareNote = s.poolOn && s.share === true ? GT.poolBlockNote(window.localStorage) : '';
@@ -1163,9 +1196,9 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
         command: { act: r.id, from: name } };
     });
     if (name === 'about') {
-      var lines = GT.aboutItems(versionLine(), typeof GT_POOL !== 'string' ? null : s.sendCounts !== false);
-      drawn = lines.concat(drawn);
-      at += lines.length; // the first switch, never a line of text
+      var lines = GT.aboutItems(typeof GT_ANDROID_ORIGINS === 'object');
+      drawn = drawn.slice(0, 1).concat(lines, drawn.slice(1));
+      if (at) at += lines.length;
     }
     menu = name;
     level = name === 'main' ? 1 : 2;
@@ -1182,6 +1215,14 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
     drawMenu('main', null, false);
   }
   function refresh(id) { drawMenu(menu, id, true); }
+
+  // The end of the first set-up, on the TV and on the phone: nothing is left to "finish" in the settings. choose = straight to
+  // what the profile in use may watch, with the age preset first.
+  window.guardianTube.setupDone = function (choose) {
+    var d = device();
+    if (d.guide) { delete d.guide; save(d); }
+    if (choose) guarded(function () { showSettings(); later(function () { drawMenu(child() ? 'own' : 'default', null, false); }); }, true);
+  };
 
   function setShorts(on) {
     var config = ttConfig();
@@ -1399,7 +1440,7 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
     if (id.indexOf('bk-') === 0) return backupAct(id);
     if (id === 'menu-support') return later(function () {
       level = 2;
-      run(GT.infoPopup('Support GuardianTube', 'Sponsoring is optional', GT.supportItems(versionLine()), 'guardiantube-support'));
+      run(GT.infoPopup('Support GuardianTube', 'Sponsoring is optional', GT.supportItems(), 'guardiantube-support'));
     });
     if (id.indexOf('menu-') === 0) return later(function () {
       drawMenu(id.slice(5), null, false);
@@ -1424,6 +1465,7 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
       return ask('enter', choose, 'none', 'Enter your current PIN');
     }
     if (id === 'guide') return later(showGuide);
+    if (id === 'version') return lookForVersion();
     if (id === 'homeicon') return window.GuardianTubeTouch.addIcon();
     if (id === 'faults') {
       GT.faultsClear(window.localStorage);
@@ -1471,7 +1513,7 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
       toast(sp.switchPin ? 'On: a child who picks a less strict profile keeps the stricter rules until the PIN.' : 'Off');
     } else if (id === 'parentpin') {
       var pp = device();
-      pp.parentPin = s.parentPin !== true;
+      pp.parentPin = !parentPin(s);
       save(pp);
       toast(pp.parentPin ? 'On: a parent\'s profile, or watching as a guest, opens after the PIN. A child\'s profile opens without it.' : 'Off');
     } else if (id === 'startmsg') {
@@ -1485,7 +1527,7 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
     } else if (id === 'shorts') {
       var shortsOn = !viewingNow().shorts;
       saveViewing({ shorts: shortsOn });
-      if (shortsOn && menu === 'default') toast('This also applies when a child picks an adult profile.');
+      if (shortsOn && menu === 'default') toast('This also applies when a child picks a parent\'s profile.');
     } else if (id === 'parentonly') {
       return;
     }
@@ -1493,7 +1535,7 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
   }
 
   function setCounts(on) {
-    if (!GT.countAnswer) return;
+    if (!GT.countAnswer || onPhone()) return;
     var kept = GT.countAnswer(window.localStorage, on);
     if (kept && on && window.guardianTube.countNow) window.guardianTube.countNow();
     return kept;
@@ -1502,7 +1544,7 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
   // the About screen says that the TV is counted.
   function startCount() {
     try {
-      if (typeof GT_POOL !== 'string' || !GT.countStart || !parent() || !ready()) return;
+      if (typeof GT_POOL !== 'string' || onPhone() || !GT.countStart || !parent() || !ready()) return;
       GT.countStart(window.localStorage, Date.now());
     } catch (e) { /* noted another time; nothing is counted until then */ }
   }
@@ -1980,8 +2022,14 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
   }
 
   function command(ours) {
+    // The first set-up (setup.js): nothing there opens the settings without the PIN.
+    if (ours.setup) return window.guardianTube.setupStep && window.guardianTube.setupStep(ours.setup);
     if (ours.menu || ours.player) return blockOrUnblock(ours);
+    // TizenTube's own settings (menu.js): behind the same PIN. Without one yet, only a parent's profile opens them.
+    if (ours.tizentube) return tizenTube(ours.tizentube, ours.again);
     if (ours.settings) return guarded(function () { showSettings(); }, true);
+    // TizenTube's Shorts row leads to ours. Later: YouTube drops a menu that is opened while a row of another is being pressed.
+    if (ours.shorts) return later(function () { guarded(function () { showSettings(); later(function () { drawMenu(child() ? 'own' : 'default', 'shorts', false); }); }, true); });
     if (!minutesLeft()) {
       // A PIN given for one block from a video's menu lets that block be finished, and nothing else.
       var task = taskOk() && (ours.cat !== undefined || !!ours.block || !!ours.unblock ||
@@ -2042,7 +2090,7 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
       var saved = saveViewing({ ageBand: chosen.id, categories: chosen.categories.slice(), shorts: chosen.shorts });
       back();
       return later(function () {
-        if (saved) toast('Age preset: ' + chosen.title + (menu === 'default' && chosen.id !== 'young' ? '. This also applies when a child picks an adult profile.' : ''));
+        if (saved) toast('Age preset: ' + chosen.title + (menu === 'default' && chosen.id !== 'young' ? '. This also applies when a child picks a parent\'s profile.' : ''));
         refresh('sub-age');
       });
     }
@@ -2071,6 +2119,13 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
   window.addEventListener('keydown', function (e) {
     // YouTube re-sends some arrows as scripted events; only real remote presses count.
     if (e.isTrusted === false) return;
+    // The red button opens TizenTube's colours, which it draws itself: no command to catch.
+    if (e.keyCode === 403 && !tizenTubeOpen()) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (!e.repeat) tizenTube(function () { toast('Unlocked. Press the red button again.'); });
+      return;
+    }
     // The number button that closed the pad, still held down.
     if (e.repeat && padKey && e.keyCode === padKey) {
       e.preventDefault();
@@ -2165,6 +2220,8 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
   var notice = window.localStorage.getItem(NOTICE);
   var HINTS = 'yt-guardian-hints', seen = Number(window.localStorage.getItem(HINTS)) || 0;
   var seenFaults = GT.faults(window.localStorage);
+  // The first set-up has its own words on screen: no banner over them.
+  function settingUp() { return !!window.guardianTube.settingUp && window.guardianTube.settingUp(); }
   if (!notice && settings().fresh === true) {
     // Nothing stored: a new install, or the TV cleared the app's data and the family's rules with it.
     // Only a parent's profile can choose the PIN: anyone else is told how to get there.
@@ -2205,12 +2262,12 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
     // A parent also hears of a newer version (read when the banner is drawn, so a check that finished meanwhile counts).
     window.setTimeout(function () {
       var newer = parent() ? newerVersion() : '';
-      run(GT.toast('GuardianTube' + (version ? ' ' + version : ''), (newer ? greeting.replace(/\.$/, '') + '. Update ' + newer + ' is available' : greeting)));
+      if (!settingUp()) run(GT.toast('GuardianTube' + (version ? ' ' + version : ''), (newer ? greeting.replace(/\.$/, '') + '. Update ' + newer + ' is available' : greeting)));
     }, 2300);
   }
   if (notice) {
     window.localStorage.removeItem(NOTICE);
-    window.setTimeout(function () { run(GT.toast('GuardianTube', notice)); }, 7000);
+    window.setTimeout(function () { if (!settingUp()) run(GT.toast('GuardianTube', notice)); }, 7000);
   }
 })();
 

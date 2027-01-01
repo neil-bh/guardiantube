@@ -15,6 +15,7 @@ while IFS= read -r -d '' f; do
   n=$((n + 1))
   case "$(head -c 64 "$f" | head -1)" in
     '#!'*python*) python3 -c 'import ast,sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f" 2>/dev/null || { echo "FAIL python syntax: $f"; fail=1; } ;;
+    '#!'*node*)   node --check --input-type=commonjs - < "$f" 2>/dev/null || { echo "FAIL node syntax: $f"; fail=1; } ;;
     '#!'*sh*)     bash -n "$f" 2>/dev/null || { echo "FAIL shell syntax: $f"; fail=1; } ;;
     *) case "$f" in
          *.py)   python3 -c 'import ast,sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f" 2>/dev/null || { echo "FAIL python syntax: $f"; fail=1; } ;;

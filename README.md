@@ -38,7 +38,7 @@
   <img src="docs/images/how-it-works.svg" alt="Three steps: YouTube on your TV, then the GuardianTube filter on the TV with your rules, profiles and PIN, then an optional shared list from GuardianSupportBlock, reviewed by volunteers" width="880">
 </picture>
 
-GuardianTube runs on the TV, on top of a pinned copy of [TizenTube](https://github.com/reisxd/TizenTube). The filter decides on the TV, so nothing about what your family watches is sent anywhere. The shared list comes from [GuardianSupportBlock](https://github.com/neil-bh/guardiansupportblock), a separate project.
+GuardianTube is a fork of [TizenTube](https://github.com/reisxd/TizenTube), with parental controls added: the filter runs on the TV, in front of TizenTube's own script. The filter decides on the TV and GuardianTube sends no watch history. TizenTube's own extras do ask other services about the video being played (SponsorBlock, DeArrow); a parent can switch them off in TizenTube Settings, behind the same PIN. The shared list comes from [GuardianSupportBlock](https://github.com/neil-bh/guardiansupportblock), a separate project.
 
 ## On the TV
 
@@ -67,6 +67,8 @@ Download `GuardianTube.wgt` from the [latest release](https://github.com/neil-bh
 
 | Folder | What is in it |
 |---|---|
+| `mods/` `service/` | TizenTube itself, unchanged but for a few names and ports in `service/` |
+| `standalone/` | TizenTube's app for Samsung TVs, with GuardianTube's identity |
 | `core/` | The filter engine: shared, platform-neutral rules (ES5) |
 | `clients/tizen/` | The TV hook: parent panel, PIN, profiles, word filter, backup |
 | `clients/android/` | What the Android TV app adds around the same hook (untested) |
@@ -89,6 +91,10 @@ Good first contributions: improving wording and translations, testing on other T
 ## Contributing
 
 Help is welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md); please follow the [Code of Conduct](CODE_OF_CONDUCT.md). Questions go to [SUPPORT.md](SUPPORT.md), security reports to [SECURITY.md](SECURITY.md), and the issue forms cover bugs, ideas and new devices.
+
+## Thanks to TizenTube
+
+[TizenTube](https://github.com/reisxd/TizenTube) and [TizenTube Cobalt](https://github.com/reisxd/TizenTubeCobalt), by reisxd and contributors, are the apps GuardianTube is built on. This repository is a fork of the first and keeps its history: everything in it that is not parental control is their work. If you do not need parental controls, use TizenTube itself.
 
 ## Licence
 

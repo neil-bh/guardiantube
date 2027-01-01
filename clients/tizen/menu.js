@@ -66,7 +66,7 @@ var GT = typeof GT === 'object' ? GT : require('../../core/youtube-tv.js');
     var items = response.items, title = response.title && response.title.runs;
     if (!Array.isArray(items) || !title || !items.some(function (i) { return i && i.settingCategoryCollectionRenderer; })) return;
     if (items.some(function (i) { return i && i.settingCategoryCollectionRenderer && i.settingCategoryCollectionRenderer.categoryId === 'guardian_category'; })) return;
-    var version = typeof GT_VERSION === 'string' ? GT_VERSION : '';
+    var version = (typeof GT_VERSION === 'string' ? GT_VERSION : '') + (typeof GT_VARIANT === 'string' ? ' ' + GT_VARIANT : '');
     var entry = { settingCategoryCollectionRenderer: { categoryId: 'guardian_category', focused: false, trackingParams: 'null', items: [
       { settingActionRenderer: { title: { runs: [{ text: LABEL + ' Settings' }] },
         serviceEndpoint: { clickTrackingParams: null, guardianCommand: { settings: true } },
@@ -87,6 +87,29 @@ var GT = typeof GT === 'object' ? GT : require('../../core/youtube-tv.js');
     addToSettings(response);
   };
 
+  // TizenTube's own settings menus (it opens them from its Settings entry and from the green button). Named here: its menus
+  // that are no settings (speed, share...). A menu that is new in a later TizenTube asks for the PIN until it is looked at.
+  var FREE = /^tt-(speed|share-modal|pip-button|feedback-reasons|update-modal)$/;
+  function tizenTubeSettings(command) {
+    var popup = command && command.openPopupAction;
+    var id = String((popup && popup.uniqueId) || '');
+    return /^tt-/.test(id) && !FREE.test(id) ? popup : null;
+  }
+  // One switch per thing: Shorts is chosen per profile in our settings, so TizenTube's row for it leads there. The row stays
+  // where it is, because TizenTube finds its rows back by their number.
+  function shortsRow(node, depth) {
+    if (!node || typeof node !== 'object' || depth > 12) return;
+    var row = node.compactLinkRenderer;
+    if (row) {
+      if (JSON.stringify(row.serviceEndpoint || null).indexOf('"item":"enableShorts"') === -1) return;
+      row.subtitle = { simpleText: 'Set for each profile in ' + LABEL + ' Settings' };
+      row.secondaryIcon = { iconType: 'CHEVRON_RIGHT' };
+      row.serviceEndpoint = { commandExecutorCommand: { commands: [{ guardianCommand: { shorts: true } }] } };
+      return;
+    }
+    for (var key in node) shortsRow(node[key], depth + 1);
+  }
+
   // Answers our own command; everything else goes on to YouTube (and TizenTube) unchanged.
   GT.handleCommands = function (holder, open) {
     for (var key in holder || {}) {
@@ -101,7 +124,14 @@ var GT = typeof GT === 'object' ? GT : require('../../core/youtube-tv.js');
     var next = instance.resolveCommand;
     instance.resolveCommand = function (command, extra) {
       var ours = command && (command.guardianCommand || (command.signalAction && command.signalAction.guardianCommand));
-      if (!ours) return next.apply(this, arguments);
+      if (!ours) {
+        var popup = tizenTubeSettings(command), self = this;
+        if (!popup) return next.apply(this, arguments);
+        shortsRow(popup.popup, 0);
+        // again = a menu that is open is only drawn anew.
+        open({ again: !!popup.updateAction, tizentube: function () { next.call(self, command, extra); } });
+        return true;
+      }
       // Close the menu the entry was chosen from, then show the panel.
       if (ours.menu) next.call(this, { signalAction: { signal: 'POPUP_BACK' } }, extra);
       open(ours);

@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-only
+# build-tizentube script|service: TizenTube from this repository's own source. Built again only when its source changed.
+#   script   mods/                          to dist/cache/tizentube.js
+#   service  service/, standalone/service/  to standalone/service/dist/index.js
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mkdir -p dist/cache
+# fresh OUTPUT FOLDER...: the output is there and no source file is newer than the start of its build (OUTPUT.from).
+fresh() {
+  local out="$1"; shift
+  [ -f "$out" ] && [ -f "$out.from" ] && [ -z "$(find "$@" tools/build-tizentube \( -name node_modules -o -name dist -o -name transpiled \) -prune -o -type f -newer "$out.from" -print -quit)" ]
+}
+# Installed again when what a folder asks for changed. npm ci stops if package.json and the lock file do not agree.
+modules() {
+  local got="$1/node_modules/.package-lock.json"
+  [ "$got" -nt "$1/package-lock.json" ] && [ "$got" -nt "$1/package.json" ] && return
+  (cd "$1" && npm ci --ignore-scripts --no-audit --no-fund >/dev/null) || { echo "build-tizentube: npm ci failed in $1" >&2; return 1; }
+}
+# The old output goes first: a build that fails must not leave it to be used.
+case "${1:-}" in
+  script)
+    fresh dist/cache/tizentube.js mods && exit 0
+    rm -f dist/cache/tizentube.js; touch dist/cache/tizentube.js.from
+    modules mods
+    (cd mods && npx --no-install rollup -c --silent -o ../dist/cache/tizentube.js)
+    node --check dist/cache/tizentube.js ;;
+  service)
+    out=standalone/service/dist/index.js
+    fresh "$out" service standalone/service && exit 0
+    mkdir -p "$(dirname "$out")"; rm -f "$out" dist/service.js; touch "$out.from"
+    modules service & a=$!
+    modules standalone/service & b=$!
+    ok=0; wait "$a" || ok=1; wait "$b" || ok=1
+    [ "$ok" = 0 ] || exit 1
+    (cd service && npx --no-install rollup -c --silent)
+    [ -f dist/service.js ] || { echo "build-tizentube: service/ did not build" >&2; exit 1; }
+    (cd standalone/service && npm run --silent build >/dev/null)
+    node --check "$out" ;;
+  *) echo "usage: tools/build-tizentube script|service" >&2; exit 2 ;;
+esac

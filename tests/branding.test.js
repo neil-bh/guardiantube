@@ -33,11 +33,10 @@ test('the Support screen shows the real code, and the address, in few enough lin
   withBuildLines();
   const items = GT.supportItems();
   assert.equal(items[0].text, 'Scan to sponsor, buy me a coffee, or star it on GitHub to help others find it');
-  assert.equal(GT.supportItems('Version 1.2.0').length, 4);
   assert.equal(items.filter((i) => i.qr).length, 1);
   assert.equal(items.find((i) => i.qr).qr, GT.SUPPORT_QR);
-  assert.ok(items.some((i) => i.text === GT.shortAddress(config.SITE_URL) + '/sponsor/'));
-  assert.ok(GT.aboutItems('', true).some((i) => i.text === 'User guide: ' + GT.shortAddress(config.SITE_URL) + '/guide/'));
+  assert.ok(items.some((i) => i.text === config.SITE_URL + '/sponsor/'));
+  assert.ok(GT.aboutItems(true).some((i) => i.text === 'User guide: ' + config.SITE_URL + '/guide/'));
   assert.ok(items[items.length - 1].qr, 'the QR is last so no text sits under its tall picture');
 });
 
@@ -75,7 +74,7 @@ test('the launcher icon is one 512 px square, and the package build uses only th
   assert.deepEqual([b.readUInt32BE(16), b.readUInt32BE(20)], [512, 512]);
   assert.ok(read('tools/make-art').includes('<rect width="512" height="512" fill='), 'square corners: the TV rounds them itself');
   assert.ok(!fs.existsSync(path.join(root, 'clients/tizen/assets/icon_16b9.png')));
-  assert.ok(read('tools/build-standalone').includes("'assets', 'icon.png'"));
+  assert.ok(read('tools/build-standalone').includes("'clients/tizen/assets/icon.png', 'icon.png'"));
 });
 
 test('the Settings picture is big enough to stay sharp, and Android TV keeps a banner with the name', () => {

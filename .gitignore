@@ -73,3 +73,8 @@ node_modules/
 /docs/reviews/
 /docs/reports/
 /tools/session-start
+
+# From TizenTube
+packets/
+*.wgt
+.sign

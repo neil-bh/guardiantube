@@ -12,7 +12,7 @@ const { execFileSync } = require('child_process');
 
 const [serial, out, ...steps] = process.argv.slice(2);
 if (!/^emulator-\d+$/.test(serial || '') || !out) { console.error('usage: tools/android-run emulator-PORT OUTDIR [step ...]'); process.exit(2); }
-const PACKAGE = 'uk.onedev.guardiantube', FILES = '/data/data/' + PACKAGE + '/files';
+const PACKAGE = process.env.GT_PACKAGE || 'uk.onedev.guardiantube', FILES = '/data/data/' + PACKAGE + '/files';
 const program = path.join(process.env.ANDROID_HOME || '', 'platform-tools', 'adb');
 const adb = (...list) => execFileSync(program, ['-s', serial, ...list], { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] });
 const shell = (line) => adb('shell', line);

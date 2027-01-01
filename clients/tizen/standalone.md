@@ -1,11 +1,10 @@
 # GuardianTube as a standalone Tizen app
 
-`tools/build-standalone` runs `tools/build`, then repackages the official TizenTube Standalone release
-(2.1.1, `TizenTubeCobalt.wgt`, pinned by SHA-256) into `dist/GuardianTube.wgt`, **unsigned**.
-Upstream: <https://github.com/reisxd/TizenTube>, GPL-3.0. This script is the full list of changes to it.
+`tools/build-standalone` builds `standalone/` (TizenTube Standalone, <https://github.com/reisxd/TizenTube>, GPL-3.0) with our script inside
+into `dist/GuardianTube.wgt`, **unsigned**, starts its service once and checks what must hold in every package.
 
-`tools/build-standalone --old` does the same with `TizenTubeOld.wgt` (also 2.1.1 and pinned) into `dist/GuardianTube-Old-Untested.wgt`, for TVs without
-Cobalt (Tizen 3 to 5.5, 2017 to 2020). **Untested: no TV has run it.** See "The package for older TVs" below.
+`tools/build-standalone --old` makes `dist/GuardianTube-Old-Untested.wgt`, for TVs without Cobalt (Tizen 3 to 5.5, 2017 to 2020).
+**Untested: no TV has run it.** See "The package for older TVs" below.
 
 ## Install
 
@@ -17,13 +16,12 @@ Cobalt (Tizen 3 to 5.5, 2017 to 2020). **Untested: no TV has run it.** See "The 
 ## What differs from upstream
 
 - Injects the bundle packaged in the app, served as `/yt-guardian/userScript.js`. No CDN.
-- App id `GuardnTube.GuardianTube`, name "GuardianTube", package version 0.1.0 (the `version` in `config.xml`; the app's own version is `VERSION`, shown in the parent panel, and the two are not kept in step).
+- App id `GuardnTube.GuardianTube`, name "GuardianTube", package version = `VERSION` (written by `tools/build-standalone`).
 - Phone casting through the app's own DIAL server relaunches this app.
 - Cobalt slot `com.samsung.tv.cobalt-app-test` ([PR 770](https://github.com/reisxd/TizenTube/pull/770),
   [issue 753](https://github.com/reisxd/TizenTube/issues/753); open upstream, not merged).
 - The launcher icon (`icon.png`, 512 px) is GuardianTube's own (`clients/tizen/assets/`, made by `tools/make-art`). TizenTube's 16:9 picture is taken out.
 - The script goes first in the page's body, before YouTube's own code, and a check after it stops and covers YouTube if it is not running.
-- Upstream signature files are removed.
 
 ## Running beside TizenTube
 
@@ -43,8 +41,11 @@ engine, so without the filter. Remove TizenTube from the child's TV.
 - Run on one TV (a 2023 Samsung, Tizen 9); other models are untested. A TV whose firmware has no `cobalt-app-test` slot would fail to open the app.
 - On Tizen 6+ casting is handled by Samsung's Cobalt engine (`--dial_name=GuardianTube`), not by the
   DIAL server above; which app a phone then opens is untested. Samsung's YouTube app stays unfiltered.
-- The proxy still listens on every network interface (as upstream), but the package patches it to drop any client that
-  is not the TV itself (loopback). That refusal is not yet proven on a TV.
+- The proxy listens on every network interface (as upstream) and drops any client that is not the TV itself (`guardian.js`). That refusal is not yet proven on a TV.
+- TizenTube 2.1.2 starts Cobalt over the TV's Wi-Fi address (`standalone/wifi-launcher.js`). Not in our package: it needs the right to close other apps and waits
+  for the service before the app opens. Worth a look if a TV shows "A network error has occurred" with the address `127.0.0.2`.
+- The TV may open the app again when it is switched on ("Autorun Last App", TizenTube 2.1.2). Not tested here: the filter depends on the TV starting Cobalt with the same settings
+  as from the launcher. Check on a TV that a blocked channel stays blocked and the PIN is asked after such a start.
 - YouTube's page asks for Home before any script of ours can run. If that answer comes back first, `clients/tizen/hook.js` throws it away.
 - The non-Cobalt and debugger routes are upstream's fallbacks; the debugger one is untested.
 

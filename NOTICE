@@ -7,8 +7,13 @@ Licences by path
 
 GuardianSupportBlock, the service and its published list, is a separate project with its own repository (AGPL-3.0-only, list CC BY-SA 4.0).
 
-The TV app is built on TizenTube (https://github.com/reisxd/TizenTube, GPL-3.0), downloaded at build time at a
-pinned version and checksum, and kept unmodified inside the bundle. See clients/tizen/tizentube.pin.
+GuardianTube is TizenTube with parental controls. TizenTube (https://github.com/reisxd/TizenTube, GPL-3.0) is the work of
+reisxd and its contributors; without it there would be no GuardianTube. This repository is a fork of it and keeps its
+history. mods/ is TizenTube's own code, unchanged. service/ and standalone/ are TizenTube's too, changed by GuardianTube since
+December 2026: other names, ids and ports, and standalone/service/utils/guardian.js. The git history shows every change.
+
+The Android versions are TizenTube Cobalt (https://github.com/reisxd/TizenTubeCobalt), also by reisxd, changed by
+tools/build-android. Its licence is in clients/android/NOTICE.txt.
 
 GuardianTube is not affiliated with, endorsed by or sponsored by YouTube, Google, Samsung or TizenTube.
 YouTube is a trademark of Google LLC. Samsung and Tizen are trademarks of their owners.

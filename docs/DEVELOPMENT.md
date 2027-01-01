@@ -8,7 +8,7 @@ This is the GuardianTube repository (the app and its website). GuardianSupportBl
 |---|---|---|
 | Node.js | **>= 22.13** | tests use `node:sqlite`, unflagged from 22.13 |
 | Python 3 | 3.8+ | the gate's syntax pass; `tools/make-art` also needs Pillow, and `rsvg-convert` |
-| `curl`, `sha256sum` | any | `tools/build` downloads and verifies TizenTube |
+| `curl`, `sha256sum` | any | `tools/build-android` downloads and verifies TizenTube Cobalt |
 | `zip`, `unzip` | any | `tools/build-standalone` |
 | `git`, `bash` | any | the gate |
 | Playwright (`playwright-core`) and a headless Chromium | optional | only for `tools/tv-run.js`, which runs the bundle on youtube.com/tv headless |
@@ -22,7 +22,7 @@ There is nothing to `npm install`; `package.json` has scripts and an engines lin
 | `tools/check` (`npm run check`) | the gate: syntax, invariants, every test |
 | `node --test tests/*.test.js` (`npm test`) | the tests only |
 | `node --test --test-name-pattern="word" tests/words.test.js` | one test file, filtered by name |
-| `tools/build` (`npm run build`) | `dist/userScript.js` (needs the network once for the pinned TizenTube) |
+| `tools/build` (`npm run build`) | `dist/userScript.js` (TizenTube is built from `mods/`; the first time npm fetches its build tools) |
 | `tools/build-standalone` | `dist/GuardianTube.wgt` (unsigned); see [clients/tizen/standalone.md](../clients/tizen/standalone.md) |
 | `tools/build-android` | the two Android TV files (needs Java and an Android SDK: [clients/android](../clients/android/README.md)) |
 | `tools/build-standalone --old` | `dist/GuardianTube-Old-Untested.wgt`, for Samsung TVs from 2017 to 2020 |
@@ -39,7 +39,7 @@ There is nothing to `npm install`; `package.json` has scripts and an engines lin
 ## Family settings
 
 Copy `family.example.json` to `family.json` (ignored by git), then edit it, before `tools/build` to build a PIN, mode
-and lists into the app. As shipped it is approved-only with one placeholder channel. Without it nothing is blocked until a parent sets it up on the TV, and the build says so.
+and lists into the app. As shipped it is approved-only with one placeholder channel. Without it a new TV starts on the strictest rules, the parent chooses the PIN there, and the build says so.
 
 ## `pool.url`: the service address
 
@@ -64,8 +64,12 @@ makes our script arrive late, as on a slow TV. It does not replace a test on a T
 
 ## Updating TizenTube
 
-Change the version in `clients/tizen/tizentube.pin`, read the upstream diff, put the new checksum in the pin, run
-the gate and a headless run. A mismatched download stops the build.
+`tools/upstream --look` lists what is new in TizenTube. `tools/upstream` merges it on a branch of its own and
+stops there: it runs nothing of the new code, pushes nothing and releases nothing. Read the changes, run the gate, build both packages, and do
+a headless run and a TV test before merging that branch.
+Never edit `mods/`. A new TizenTube menu waits for the PIN by itself, unless `menu.js` lists it as free. A new TizenTube setting that does
+what one of ours does needs the same treatment as Shorts there. A change to TizenTube that would help everybody belongs in
+[TizenTube](https://github.com/reisxd/TizenTube), as a pull request.
 
 ## Rules of the code
 

@@ -811,7 +811,9 @@ test('updateCheck stores the newest version, waits 12 hours, and a failure chang
   assert.equal(GT.updateAvailable(store, '1.0.2'), '1.0.3');
   assert.equal(GT.updateAvailable(store, '1.0.3'), '');
   assert.equal(GT.updateIsLatest(store, '1.0.3', T0 + 1), true);
-  assert.equal(GT.updateIsLatest(store, '1.0.4', T0 + 1), false);
+  assert.equal(GT.updateIsLatest(store, '1.0.4', T0 + 1), true, 'on the TV before its release');
+  assert.equal(GT.updateIsLatest(store, '1.0.2', T0 + 1), false);
+  assert.equal(GT.updateIsLatest(store, 'unknown', T0 + 1), false);
   assert.equal(GT.updateIsLatest(store, '1.0.3', T0 + 3 * 24 * 3600 * 1000), false);
   assert.equal(await run(answer('{"version":"9.9.9"}'), T0 + 60 * 60 * 1000), 'not-due');
   assert.equal(urls.length, 1);
@@ -825,4 +827,31 @@ test('updateCheck stores the newest version, waits 12 hours, and a failure chang
   assert.equal(GT.updateTellOnce(store, '1.0.3'), true);
   assert.equal(GT.updateTellOnce(store, '1.0.3'), false);
   assert.equal(GT.updateTellOnce(store, '1.0.4'), true);
+});
+
+test('the phone version has its own version number: without one in the file nothing is newer', async () => {
+  const kept = {}, store = { getItem: (k) => (k in kept ? kept[k] : null), setItem: (k, v) => { kept[k] = String(v); } };
+  const ask = (file, now) => GT.updateCheck('https://x.test/version.json', { store, now, parse: JSON.parse, part: 'phone', fetch: () => Promise.resolve({ ok: true, text: () => Promise.resolve(JSON.stringify(file)) }) });
+  assert.equal(await ask({ version: '9.0.0' }, 1e12), 'checked');
+  assert.equal(GT.updateAvailable(store, '1.5.0'), '');
+  await ask({ version: '9.0.0', phone: '1.6.0' }, 2e12);
+  assert.equal(GT.updateAvailable(store, '1.5.0'), '1.6.0');
+});
+
+test('a TV that froze the app without telling it: after more than five minutes unlocked settings are locked again', () => {
+  const key = GT.UNLOCK_KEY;
+  const h = waking({ [GT.identityKey]: idOf('CORE_ID', 'adult-1') }, { [key]: '1' }, { steady: true });
+  const session = h.window.sessionStorage;
+  h.clock.steady += 5000; h.beat();
+  assert.equal(session.getItem(key), '1', 'the app was in front: still open');
+  h.clock.now += 10 * 60e3; h.clock.steady += 10 * 60e3; h.beat();
+  assert.equal(session.getItem(key), null);
+});
+
+test('the copy a reset of a trial version left, with its sign-ins, is deleted; everything else stays', () => {
+  const settings = JSON.stringify({ pin: '1397' });
+  const h = waking({ 'yt-guardian-kept': '{"at":1,"items":{}}', 'yt-guardian-kept-wrong': '2', 'yt-guardian-reset': 'back', 'yt-guardian-settings': settings }, {});
+  for (const k of ['kept', 'kept-wrong', 'reset']) assert.equal(h.local.getItem('yt-guardian-' + k), null, k);
+  assert.equal(h.local.getItem('yt-guardian-settings'), settings);
+  assert.equal(h.window.reloads, 0);
 });

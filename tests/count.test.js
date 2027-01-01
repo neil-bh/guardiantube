@@ -130,7 +130,7 @@ test('the start is noted once, and the first count waits 24 hours', async () => 
 });
 
 test('the settings row: one switch, on by default, gone without a service', () => {
-  const row = (s, id) => GT.settingsRows({ poolOn: true, ...s }, 'a', true, 0, 'shared').find((r) => r.id === id);
+  const row = (s, id) => GT.settingsRows({ poolOn: true, ...s }, 'a', true, 0, 'about').find((r) => r.id === id);
   assert.equal(row({}, 'sendCounts').box, 'on');
   assert.equal(row({ sendCounts: false }, 'sendCounts').box, 'off');
   assert.deepEqual([row({}, 'sendCounts').subtitle, row({ sendCounts: false }, 'sendCounts').subtitle], ['On', 'Off']);

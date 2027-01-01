@@ -286,7 +286,7 @@ var GT = typeof GT === 'object' ? GT : require('./rules.js');
     return t && (t.simpleText || (t.runs && t.runs[0] && t.runs[0].text)) || null;
   }
   function noteAccount(item) {
-    // The phone and tablet version looks for a child's email address, for the sign-in page. It is not kept here.
+    // For a child's sign-in (setup.js, and the phone and tablet version): the email address, only in memory.
     if (GT.accountSeen) GT.accountSeen(item);
     if (!item || typeof item !== 'object' || GT.accountItems.length >= 20) return;
     var name = textOf2(item.accountName), ids = [];

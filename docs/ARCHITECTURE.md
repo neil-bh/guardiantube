@@ -2,7 +2,7 @@
 
 GuardianTube (this repository) and GuardianSupportBlock (a separate project with its own repository) talk over HTTPS only when a parent allows it. GuardianSupportBlock's own documents describe the service from its side.
 
-- **The app** (on Samsung TVs): ES5 JavaScript (`core/`, `clients/tizen/`) bundled in front of a pinned copy of TizenTube. It
+- **The app** (Samsung TVs; also Android TV, untested, inside TizenTube Cobalt: `clients/android/`): ES5 JavaScript (`core/`, `clients/tizen/`) bundled in front of TizenTube's script, built from `mods/`. This repository is a fork of TizenTube. It
   filters YouTube's own TV responses on the device. It works fully offline and without the service.
 - **The service, GuardianSupportBlock** (its own repository): a Cloudflare Worker with two D1 (SQLite) databases. It takes
   opt-in reports, lets reviewers review them, publishes the reviewed list, stores encrypted backups and serves the
@@ -58,7 +58,7 @@ and counts it (fail closed: a tile that cannot be checked is not shown).
 
 **Modes.** *Approved* shows only listed channels; *blocklist* hides listed channels and categories.
 **Names as well as IDs.** Signed-in tiles often carry no channel ID, so a parent's choice stores the name as well;
-playback refusal is by ID once learned. **Profiles.** Every profile is filtered; a grown-up can pause all blocks, for every
+playback refusal is by ID once learned. **Profiles.** Every profile is filtered; a parent can pause all blocks, for every
 profile on the TV, for a limited time (15 minutes to 2 hours; the PIN is asked first and the pause can be ended at once).
 
 ## Module map
@@ -78,13 +78,16 @@ profile on the TV, for a limited time (15 minutes to 2 hours; the PIN is asked f
 | `menu.js` | the hold-OK menu entry, the player button, the settings icon |
 | `brand.js` | the brand colours (the website's teal palette), the one place the app's own screens take them from |
 | `panel.js` | the PIN-protected parent panel, profiles, age presets, lists, keypad. About 2,000 lines; the PIN pad (`// ---- The PIN pad`) and the backup screens could be their own files |
+| `setup.js` | the first set-up on a new TV: a line above YouTube's sign-in page and "Who's watching", and a menu per step (PIN, add a child, all set) |
 | `shortsmenu.js` | hides the Shorts entry when Family Link's "Shorts off" is set |
 | `count.js` | the anonymous daily count: message, switches and sending |
 | `pool.js` | opt-in sharing queue (paced, batched, per-kind back-off) and list URL handling |
 | `backup.js` | encrypted backup and restore with a restore code |
 | `purecrypto.js` | SHA-256, HMAC, PBKDF2, AES-GCM in plain script for TVs without `crypto.subtle` |
-| `tizentube.pin` | the pinned TizenTube version and checksum |
 | `standalone.md` | installing the packaged `.wgt` |
+
+### `mods/`, `service/`, `standalone/`
+TizenTube's own folders. `mods/` is never edited here, so that TizenTube's changes merge without conflict; what GuardianTube needs from it is done from outside, in `clients/tizen/`. `standalone/` has our app id, names and ports, and `standalone/service/utils/guardian.js`: our script from the package, first in the page, and a proxy for this TV only.
 
 ### `site/`
 The GuardianTube website: a static site. `src/pages.js` holds the pages, `src/config.js` the names, addresses and links, `src/style.css` the style and `assets/` the TV pictures. `tools/build-site` writes `site/dist`; `tools/build-shots` redraws the pictures.

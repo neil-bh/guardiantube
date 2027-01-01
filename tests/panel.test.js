@@ -130,11 +130,9 @@ test('startup message row is on unless switched off', () => {
   assert.equal(GT.settingsRows({ startMessage: false }, 'a', true, 0, 'about').find(r => r.id === 'startmsg').box, 'off');
 });
 
-test('update check row is on unless switched off, and the Support screen leads with the version line', () => {
+test('update check row is on unless switched off', () => {
   assert.equal(GT.settingsRows({}, 'a', true, 0, 'about').find(r => r.id === 'updatecheck').box, 'on');
   assert.equal(GT.settingsRows({ updateCheck: false }, 'a', true, 0, 'about').find(r => r.id === 'updatecheck').box, 'off');
-  assert.equal(GT.supportItems('Version 1.0.2')[0].text, 'Version 1.0.2');
-  assert.notEqual(GT.supportItems()[0].text, 'Version 1.0.2');
 });
 
 test('GuardianSupportBlock: one menu row, and a submenu with its switches and the shared list', () => {
@@ -142,11 +140,11 @@ test('GuardianSupportBlock: one menu row, and a submenu with its switches and th
   const row = GT.settingsRows({ list }, 'a', false, 0).find((r) => r.id === 'menu-shared');
   assert.deepEqual([row.title, row.box, row.subtitle], ['GuardianSupportBlock Settings', 'more', 'On: 1 channel, 4 videos']);
   const rows = GT.settingsRows({ list, poolOn: true, share: true, shareNote: 'Sent 10:00' }, 'a', false, 0, 'shared');
-  assert.deepEqual(rows.map((r) => r.id), ['useshared', 'share', 'shareWords', 'sendCounts', 'check']);
+  assert.deepEqual(rows.map((r) => r.id), ['useshared', 'share', 'shareWords', 'check']);
   assert.equal(rows[0].subtitle, 'On: 1 channel, 4 videos');
   assert.equal(rows[1].subtitle, 'On: sent 10:00');
-  assert.deepEqual([rows[2].subtitle, rows[3].title, rows[3].subtitle], ['Off', 'Share usage anonymously', 'On']);
-  assert.equal(rows[4].subtitle, 'Checked 16 Dec 2026 at 09:05');
+  assert.deepEqual([rows[2].subtitle], ['Off']);
+  assert.equal(rows[3].subtitle, 'Checked 16 Dec 2026 at 09:05');
   assert.equal(GT.settingsRows({ useShared: false }, 'a', false, 0).find((r) => r.id === 'menu-shared').subtitle, 'Off');
   const data = { 'yt-guardian-list': JSON.stringify({ schema: 1, version: 'v', channels: { [ID]: { categories: ['adult_themes'] } }, videos: {} }) };
   const store = { getItem: (k) => data[k] ?? null, setItem: (k, v) => { data[k] = v; } };
@@ -335,8 +333,9 @@ function tv(stored, now0, who, extra) {
   const type = (pin) => { for (const ch of pin) key(48 + Number(ch)); flush(); };
   // Moves over the pad with the arrows alone to the key that says `label`, and presses OK.
   function pick(label) {
-    const at = () => { const lines = drawn().kids.filter((l) => l.kids.some((k) => /^([0-9]|Delete|Clear)$/.test(k.textContent)));
-      let on, want; lines.forEach((l, r) => l.kids.forEach((k, c) => { if (k.style.backgroundColor === GT.BRAND.text) on = [r, c]; if (k.textContent === label) want = [r, c]; })); return { on, want }; };
+    const says = (k) => (k.textContent === 'Del' ? 'Delete' : k.textContent);
+    const at = () => { const lines = drawn().kids.filter((l) => l.kids.some((k) => /^([0-9]|Delete|Clear)$/.test(says(k))));
+      let on, want; lines.forEach((l, r) => l.kids.forEach((k, c) => { if (k.style.backgroundColor === GT.BRAND.text) on = [r, c]; if (says(k) === label) want = [r, c]; })); return { on, want }; };
     for (let i = 0; i < 5 && at().on[0] !== at().want[0]; i++) key(40);
     for (let i = 0; i < 3 && at().on[1] !== at().want[1]; i++) key(39);
     key(13);
@@ -664,6 +663,10 @@ test('PIN to switch to a less strict profile: on the TV the stricter rules stay,
   assert.equal(t.window.reloads, 0);
   t.key(10009); t.flush();
   assert.equal(t.window.reloads, 1, 'one restart when the menus close, so nothing drawn under the old rules stays');
+  // The same PIN given for TizenTube's own settings: the restart comes at once, no menu of ours would close later.
+  const green = tv(stored, undefined, ADULT); let shown = 0;
+  green.cmd({ tizentube: () => { shown++; } }); green.type('2597'); green.flush();
+  assert.deepEqual([green.window.reloads, shown], [1, 0]);
   const rows = GT.settingsRows({ hasPin: true, switchPin: true, list: {} }, { type: 'CORE_ID' }, true, 0, 'pin');
   const offRow = GT.settingsRows({ hasPin: true, list: {} }, { type: 'CORE_ID' }, true, 0, 'pin').find((r) => r.id === 'switchpin');
   assert.deepEqual([offRow.box, offRow.subtitle], ['off', 'Off'], 'off until a parent turns it on');
@@ -775,19 +778,18 @@ test('on the TV: the count starts silently from a parent profile only; the About
   assert.equal(rec(wait(early)), null, 'YouTube is not ready');
 });
 
-test('About GuardianTube: a row on the first page; what the app is, the count and the version', () => {
+test('About GuardianTube: a row on the first page; what the app is, and the version', () => {
   const row = GT.settingsRows({}, {}, true, 0).find((r) => r.id === 'menu-about');
   assert.equal(row.title, 'About GuardianTube');
   assert.equal(row.subtitle, 'Parental Controls for YouTube');
   delete GT.GUIDE_URL;
-  const text = (c) => GT.aboutItems('Version 1.1.1', c).map((i) => i.text);
-  assert.equal(text(true).length, 4);
-  assert.ok(text(true).every((x) => x.length <= 76 && !/parental controls/i.test(x)), 'two rows each on the TV, nothing said twice');
-  assert.equal(text(true).filter((x) => /GuardianTube|anonymous/i.test(x)).length, 1);
-  assert.match(text(true)[2], /shared anonymously/);
-  assert.match(text(false)[2], /sharing is off/);
-  assert.equal(text(null).filter((x) => /shar/i.test(x)).length, 0);
-  assert.equal(text(true)[3], 'Version 1.1.1');
+  const text = GT.aboutItems().map((i) => i.text);
+  assert.equal(text.length, 2);
+  assert.ok(text.every((x) => x.length <= 76 && !/parental controls/i.test(x)), 'two rows each on the TV, nothing said twice');
+  assert.equal(text[1], 'Built on TizenTube by reisxd: thank you!');
+  // The switch says that use is shared, and what is not: no line of text says it too.
+  assert.deepEqual(['about', 'shared'].map((m) => GT.settingsRows({ poolOn: true }, {}, true, 0, m).some((r) => r.id === 'sendCounts')), [true, false]);
+  assert.match(GT.aboutItems(true)[1].text, /TizenTube and TizenTube Cobalt/);
   assert.ok(!GT.settingsRows({}, {}, true, 0, 'pin').some((r) => r.id === 'updatecheck' || r.id === 'startmsg'), 'PIN security holds the PIN only');
   // On the TV: the lines, then the two switches; a switch is highlighted, not a line; Back goes to the main menu.
   const t = tv({ 'yt-guardian-settings': JSON.stringify({ pin: '1397' }) }, undefined, undefined, { GT_VERSION: '1.2.0', GT_POOL: 'https://pool.test/' });
@@ -795,8 +797,8 @@ test('About GuardianTube: a row on the first page; what the app is, the count an
   t.cmd({ act: 'menu-about', from: 'main' });
   const list = () => { const c = t.last().openPopupAction.popup.overlaySectionRenderer.overlay.overlayTwoPanelRenderer.actionPanel.overlayPanelRenderer.content.overlayPanelItemListRenderer; return c; };
   const at = () => list().items[list().selectedIndex].compactLinkRenderer.title.simpleText;
-  assert.deepEqual(list().items.map((i) => Object.keys(i)[0]), [...Array(4).fill('overlayMessageRenderer'), 'compactLinkRenderer', 'compactLinkRenderer']);
-  assert.equal(at(), 'Check for GT updates');
+  assert.deepEqual(list().items.map((i) => Object.keys(i)[0]), ['compactLinkRenderer', ...Array(2).fill('overlayMessageRenderer'), ...Array(3).fill('compactLinkRenderer')]);
+  assert.equal(at(), 'Version 1.2.0', 'the first row, so the screen opens at its top');
   t.cmd({ act: 'startmsg', from: 'about' });
   assert.equal(t.device().startMessage, false);
   assert.equal(at(), 'Show GT Welcome Message');
@@ -804,13 +806,6 @@ test('About GuardianTube: a row on the first page; what the app is, the count an
   assert.equal(t.device().updateCheck, false);
   t.key(10009); t.flush();
   assert.match(t.text(t.last()), /guardiantube-menu-main/);
-});
-
-test('the version line reads the same everywhere: latest version, new version available, or just the number', () => {
-  assert.equal(GT.versionText('1.2.0', false, true), 'Version 1.2.0 (latest version)');
-  assert.equal(GT.versionText('1.2.0', true, false), 'Version 1.2.0 (new version available)');
-  assert.equal(GT.versionText('1.2.0', false, false), 'Version 1.2.0', 'not known: nothing is claimed');
-  assert.equal(GT.versionText('', true, false), '');
 });
 
 test('the empty panel a lost "close" leaves behind goes by itself, but never one that is in use', () => {
@@ -843,6 +838,15 @@ test('PIN to open a parent profile: off by default, asked on arrival, Back leads
   assert.equal(t.pad(), null, 'off');
   const row = (s) => GT.settingsRows({ hasPin: true, list: {}, ...s }, { type: 'CORE_ID' }, true, 0, 'pin').find((r) => r.id === 'parentpin');
   assert.deepEqual([row({}).subtitle, row({ parentPin: true }).box], ['Off', 'on']);
+  // The phone version: on until it is switched off.
+  t.window.GuardianTubeTouch = {};
+  assert.deepEqual([row({}).box, row({ parentPin: false }).subtitle], ['on', 'Off']);
+  // What means nothing on a phone is not on its menus: it locks by itself, and it is not counted.
+  const ids = (menu) => GT.settingsRows({ hasPin: true, poolOn: true, unlocked: true, unlockedUntil: 1, list: {} }, { type: 'CORE_ID' }, true, 0, menu);
+  assert.ok(!ids('pin').some((r) => r.id === 'sub-timer') && ids('pin').find((r) => r.id === 'lock').subtitle === undefined);
+  assert.ok(!ids('about').some((r) => r.id === 'sendCounts'));
+  delete t.window.GuardianTubeTouch;
+  assert.ok(ids('pin').some((r) => r.id === 'sub-timer') && ids('about').some((r) => r.id === 'sendCounts'));
   t = start({ parentPin: true });
   t.on['ytlr-account-selector'] = true; t.ticks(5); assert.equal(t.pad(), null, 'nobody was picked yet');
   t.on['ytlr-account-selector'] = false; t.ticks(5);
@@ -878,4 +882,70 @@ test('"Add icon to home screen": only on a phone that can do it, and only when i
   t.type('2597');
   t.cmd({ act: 'homeicon', from: 'about' });
   assert.equal(added, 1);
+});
+
+test('the end of the first set-up leaves nothing to finish, and leads to what the profile may watch', () => {
+  const t = tv({ 'yt-guardian-settings': JSON.stringify({ pin: '1397', guide: true }) });
+  t.window.guardianTube.setupDone(false);
+  assert.equal(t.device().guide, undefined);
+  assert.equal(t.pad(), null);
+  t.window.guardianTube.setupDone(true); t.type('1397'); t.flush();
+  assert.match(t.text(t.last()), /guardiantube-menu-(default|own)/);
+  assert.match(t.text(t.last()), /Age preset/);
+});
+
+test("TizenTube's settings: the PIN first, never over another number pad, closed once locked; the red button too", () => {
+  const PIN = { 'yt-guardian-settings': JSON.stringify({ pin: '1397' }) }, backs = (t) => t.sent.filter((c) => c.signalAction && c.signalAction.signal === 'POPUP_BACK').length;
+  let t = tv(PIN), n = 0; const open = (again) => t.cmd({ again, tizentube: () => { n++; } });
+  open(); assert.equal(n, 0); assert.ok(t.pad());
+  t.type('1397'); assert.equal(n, 1);
+  open(true); assert.equal(n, 2, 'unlocked: drawn again');
+  GT.lock(t.window.sessionStorage);
+  const before = backs(t); open(true);
+  assert.deepEqual([n, t.pad(), backs(t)], [2, null, before + 1], 'locked: closed');
+  // The red button.
+  let through = true; const red = () => { through = true; t.key(403, { stopImmediatePropagation() { through = false; } }); t.flush(); };
+  red(); assert.equal(through, false); assert.ok(t.pad());
+  t.type('1397'); red(); assert.equal(through, true);
+  // At the door of a parent's profile nothing takes the place of its pad.
+  t = tv({ 'yt-guardian-settings': JSON.stringify({ pin: '1397', parentPin: true }) });
+  t.window.document.querySelector = (s) => (s === 'ytlr-guide-response' ? { getBoundingClientRect: () => ({ width: 900 }) } : null);
+  for (let i = 0; i < 8; i++) { t.clock.now += 700; t.tick(700); }
+  t.flush(); assert.ok(t.pad(), 'the door');
+  open(); red(); t.key(10009); t.flush();
+  assert.ok(t.sent.some((c) => c.signalAction && c.signalAction.signal === 'CONFIRM_ACCOUNT_STATUS'), "Back still leads to Who's watching");
+  // Nobody has a PIN yet: a parent gets in, a child does not.
+  t = tv({}); n = 0; open(); assert.equal(n, 1);
+  t = tv({}, 0, { identityType: 'FULL_UNICORN', gaiaId: 'zoe' }); open(); assert.equal(n, 1);
+});
+
+const SETUP_PIN = { 'yt-guardian-settings': JSON.stringify({ pin: '1397' }) };
+
+test('the version row says it, and the main menu says it when there is a newer one', () => {
+  const row = (v, m) => GT.settingsRows({ version: v }, {}, true, 0, m).find((r) => r.id === (m ? 'version' : 'menu-about'));
+  assert.deepEqual([row({ mine: '1.6.1', latest: true }, 'about').title, row({ mine: '1.6.1', latest: true }, 'about').subtitle], ['Version 1.6.1', "You're on the latest version"]);
+  assert.equal(row({ mine: '1.6.1', newer: '1.7.0' }, 'about').subtitle, 'A new version is available: 1.7.0');
+  assert.equal(row({ mine: '1.6.1' }, 'about').subtitle, 'Select to look for a new version', 'not known: nothing is claimed');
+  assert.equal(row({ mine: '1.6.1', newer: '1.7.0' }).subtitle, 'A new version is available: 1.7.0');
+});
+
+test('Shorts: TizenTube writing its old settings back does not hide that the app must start again', () => {
+  const t = tv({ 'yt-guardian-settings': JSON.stringify({ pin: '1397' }), 'ytaf-configuration': JSON.stringify({ enableShorts: false }) }, undefined, { identityType: 'CORE_ID', effectiveObfuscatedGaiaId: 'parent-1' });
+  t.window.guardianTube.settings(); t.type('1397');
+  t.cmd({ act: 'menu-default', from: 'main' });
+  t.cmd({ act: 'shorts', from: 'default' });
+  assert.equal(JSON.parse(t.window.localStorage.getItem('ytaf-configuration')).enableShorts, true);
+  t.window.localStorage.setItem('ytaf-configuration', JSON.stringify({ enableShorts: false, other: 1 }));
+  t.key(10009); t.key(10009); t.flush();
+  assert.equal(t.window.reloads, 1);
+});
+
+test("TizenTube's Shorts row opens Content filters on Shorts, with the PIN if the menus have locked", () => {
+  const t = tv({ ...SETUP_PIN });
+  t.cmd({ shorts: true });
+  assert.ok(t.pad(), 'the PIN first');
+  t.type('1397');
+  const list = t.last().openPopupAction.popup.overlaySectionRenderer.overlay.overlayTwoPanelRenderer.actionPanel.overlayPanelRenderer.content.overlayPanelItemListRenderer;
+  assert.match(t.text(t.last()), /guardiantube-menu-default/);
+  assert.equal(list.items[list.selectedIndex].compactLinkRenderer.title.simpleText, 'Enable Shorts');
 });

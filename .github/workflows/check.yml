@@ -19,5 +19,5 @@ jobs:
           node-version: ${{ matrix.node-version }}
       - name: Gate (syntax, invariants, tests)
         run: tools/check
-      - name: Build the TV bundle
-        run: tools/build
+      - name: Build both TV packages, TizenTube from source
+        run: tools/build-standalone && tools/build-standalone --old

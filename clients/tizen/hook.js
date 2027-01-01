@@ -20,6 +20,8 @@
     try { if (GT.markRestart) GT.markRestart(window.localStorage, window.sessionStorage, Date.now()); } catch (e) { /* asked again */ }
     window.location.reload();
   };
+  // The reset of the trial versions 1.6.1 to 1.6.7 is gone; so is the copy it left, which held YouTube sign-ins.
+  try { ['kept', 'reset', 'kept-wrong', 'kept-level', 'kept-locked-until'].forEach(function (k) { window.localStorage.removeItem('yt-guardian-' + k); }); } catch (e) { /* nothing there */ }
   var switched = function (start) {
     try {
       // Held on the rules of the profile before: open menus are locked again, so the settings door asks for the PIN.
@@ -240,7 +242,8 @@
           GT.shortsMenu.parse = parse;
           GT.shortsMenu.note(window.localStorage, identity.key, 'sent', listed);
         }
-        if (GT.shortsMenu && config().enableShorts === false) GT.shortsMenu.cut(result);
+        // The parent's choice for this profile decides, never TizenTube's switch: that one is only told.
+        if (GT.shortsMenu && GT.shortsMenu.sent(result) && GT.loadSettings(window.localStorage, family).shorts !== true) GT.shortsMenu.cut(result);
       } catch (e) {
         console.error('Guardian: cannot read the Shorts menu entry', e);
       }
@@ -336,11 +339,11 @@
   var woke = function (away, byBeat) {
     if (!(away > GT.AWAY_MS)) return;
     var before = fingerprint(window.guardianTube.rules), shortsBefore = config().enableShorts !== false;
+    // Away that long, seen or not: the menus are locked again, whoever comes back.
+    try { GT.revoke(window.sessionStorage); } catch (e1) { /* it ends on its own timer */ }
+    try { window.sessionStorage.removeItem(GT.UNLOCK_KEY); } catch (e2) { /* as above */ }
     try {
-      if (GT.wake(window.localStorage, window.sessionStorage, family, Date.now()).held) {
-        try { GT.revoke(window.sessionStorage); } catch (e1) { /* the menus lock on their own timer */ }
-        try { window.sessionStorage.removeItem(GT.UNLOCK_KEY); } catch (e2) { /* as above */ }
-      }
+      GT.wake(window.localStorage, window.sessionStorage, family, Date.now());
     } catch (e) {
       console.error('Guardian: cannot check the profile on waking', e);
     }
@@ -382,7 +385,8 @@
   var checkUpdate = function () {
     var on = true;
     try { on = GT.loadSettings(window.localStorage, family).updateCheck !== false; } catch (e) { /* the default: on */ }
-    if (on) GT.updateCheck(GT_UPDATE, { store: window.localStorage, fetch: window.fetch.bind(window), now: Date.now(), parse: parse });
+    if (on) GT.updateCheck(GT_UPDATE, { store: window.localStorage, fetch: window.fetch.bind(window), now: Date.now(), parse: parse,
+      part: window.GuardianTubeTouch ? 'phone' : '' });
   };
   if (typeof GT_UPDATE === 'string' && window.fetch && GT.updateCheck) {
     checkUpdate();
@@ -401,7 +405,7 @@
         fetch: window.fetch.bind(window), now: Date.now(), version: GT_VERSION, agent: window.navigator ? window.navigator.userAgent : '' });
     } catch (e) { return null; /* not counted today */ }
   };
-  if (typeof GT_POOL === 'string' && typeof GT_VERSION === 'string' && window.fetch && GT.countSend) {
+  if (typeof GT_POOL === 'string' && typeof GT_VERSION === 'string' && window.fetch && GT.countSend && !window.GuardianTubeTouch) {
     window.guardianTube.countNow = countNow;
     countNow();
     if (window.setInterval) window.setInterval(countNow, 30 * 60 * 1000);

@@ -6,7 +6,7 @@ well-tested changes are welcome most. Please read the [Code of Conduct](CODE_OF_
 ## Set up
 
 Prerequisites and commands are in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): Node 22.13+, Python 3, `curl`,
-`sha256sum`, `zip`. There are no npm dependencies to install.
+`sha256sum`, `zip`. The build fetches TizenTube's build tools with npm by itself.
 
     git clone <your fork> && cd <it>
     tools/check                       # must pass before and after your change

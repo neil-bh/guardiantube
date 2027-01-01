@@ -121,17 +121,20 @@ function script() {
   // A family's own settings never go in a package that is handed on.
   text = text.replace(/^var GT_FAMILY = .*\n/m, '');
   if (/GT_FAMILY\s*=[^=]/.test(text)) fail('family settings are still in the script');
-  const [tube] = fs.readFileSync(path.join(root, 'clients', 'tizen', 'tizentube.pin'), 'utf8').split(/\s+/);
-  const tizentube = fs.readFileSync(path.join(cache, 'tizentube-' + tube + '.js'), 'utf8');
+  const tizentube = fs.readFileSync(path.join(cache, 'tizentube.js'), 'utf8');
   if (count(text, tizentube) !== 1) fail('expected TizenTube once in dist/userScript.js');
-  const [filter, after] = text.split(tizentube);
+  let [filter, after] = text.split(tizentube);
+  // Google's page for "Sign in with your remote" gets no filter here, so boot.js leaves it: the set-up points to the phone instead.
+  const remote = 'return !!(env && env.flags && env.flags.enable_direct_sign_in);';
+  if (count(filter, remote) !== 1) fail('the sign-in with the remote is not where it was in clients/tizen/setup.js');
+  filter = filter.replace(remote, 'return false;');
   const origins = [];
   for (const name of ['GT_POOL', 'GT_UPDATE']) {
     const found = filter.match(new RegExp('^var ' + name + ' = (".*");$', 'm'));
     if (found) origins.push(new URL(JSON.parse(found[1])).origin);
   }
   const part = (name) => fs.readFileSync(path.join(own, name), 'utf8');
-  const parts = ['var GT_ANDROID_ORIGINS = ' + JSON.stringify(origins) + ';', part('prelude.js'), filter,
+  const parts = ['var GT_ANDROID_ORIGINS = ' + JSON.stringify(origins) + ', GT_VARIANT = "Untested";', part('prelude.js'), filter,
     'GT_ANDROID_BODY([function () {', tizentube, '}, function () {', after, '}]);'];
   if (test) parts.push(part('test-hook.js'));
   if (broken === 'syntax') parts.push('this is not a script');

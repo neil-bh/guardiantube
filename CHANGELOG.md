@@ -4,6 +4,27 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow `VERSIO
 
 ## [Unreleased]
 
+## [1.6.8] - 2027-01-01
+
+GuardianTube is now a real fork of [TizenTube](https://github.com/reisxd/TizenTube), with its history, so its fixes and new features come in by a merge. Thank you, reisxd and contributors. Versions 1.6.0 to 1.6.7 were trials and not released. Releases up to 1.5.0 are in the [archived repository](https://github.com/neil-bh/guardiantube-archive/releases).
+
+### Added
+- **First-time set-up** on a new TV: a parent signs in, chooses the PIN and adds a child, in three steps that stay in view.
+- Samsung: for a child who has an account, the set-up points to YouTube's own **Sign in with your remote** and names the child's email address.
+
+### Changed
+- Samsung: built on TizenTube 2.1.2 (its script: 1.15.3). New from it: the volume and mute keys no longer wake a screen that was turned off, the TV can open the app again by itself with its own "Autorun Last App" setting (not yet tested with GuardianTube: check after the TV has been off that blocks and the PIN still work), touch works on TVs with a touch screen, and translations are newer. Its new way to start over the TV's Wi-Fi address is left out.
+- **About GuardianTube** opens on the version and says whether it is the latest. Select it to look for a new version. The main menu says so too when there is one. It also names and thanks TizenTube.
+- **Share usage anonymously** moved from GuardianSupportBlock Settings to About GuardianTube. The switch for updates is called **Check for updates automatically**.
+- Web addresses are shown with https://.
+
+### Fixed
+- TizenTube's own settings could be opened without the PIN, and Shorts switched on there. They now wait for the PIN, and there is one Shorts switch for each profile.
+- A change of the Shorts switch could wait until the next start when a TizenTube setting was changed right after it.
+- After more than five minutes away, unlocked settings are locked again also on a TV that does not tell the app it was away.
+- Samsung: voice search on TVs where it failed (TizenTube's fix). The app's proxy opens only youtube.com and www.youtube.com; every other address passes through unread.
+- The Delete key of the PIN's number pad was empty on some TVs: it now says Del.
+
 ## [1.5.0]
 
 ### Added
