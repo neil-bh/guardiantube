@@ -4,6 +4,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow `VERSIO
 
 ## [Unreleased]
 
+## [1.6.9] - 2027-01-01
+
+### Security
+- Samsung: the packages inside the app's own service are updated to versions with the known security problems fixed (node-forge, ws, express, proxy-addr, body-parser, qs and others). No way to misuse the old ones in GuardianTube is known. One notice stays open, for uuid, which has no update there; GuardianTube does not use the part it is about.
+
+### Changed
+- The website's install page, the README and the guide to TVs start with the kind of TV you have, and give Samsung and Android TV their own steps.
+
 ## [1.6.8] - 2027-01-01
 
 GuardianTube is now a real fork of [TizenTube](https://github.com/reisxd/TizenTube), with its history, so its fixes and new features come in by a merge. Thank you, reisxd and contributors. Versions 1.6.0 to 1.6.7 were trials and not released. Releases up to 1.5.0 are in the [archived repository](https://github.com/neil-bh/guardiantube-archive/releases).

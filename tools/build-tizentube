@@ -11,11 +11,14 @@ fresh() {
   local out="$1"; shift
   [ -f "$out" ] && [ -f "$out.from" ] && [ -z "$(find "$@" tools/build-tizentube \( -name node_modules -o -name dist -o -name transpiled \) -prune -o -type f -newer "$out.from" -print -quit)" ]
 }
-# Installed again when what a folder asks for changed. npm ci stops if package.json and the lock file do not agree.
+# Installed again when what a folder asks for changed: by content, since npm itself can renew the dates in node_modules.
+# npm ci stops if package.json and the lock file do not agree.
 modules() {
-  local got="$1/node_modules/.package-lock.json"
-  [ "$got" -nt "$1/package-lock.json" ] && [ "$got" -nt "$1/package.json" ] && return
+  local mark="$1/node_modules/.guardiantube-from" want
+  want="$(cat "$1/package.json" "$1/package-lock.json" | sha256sum)"
+  [ -f "$mark" ] && [ "$(cat "$mark")" = "$want" ] && return
   (cd "$1" && npm ci --ignore-scripts --no-audit --no-fund >/dev/null) || { echo "build-tizentube: npm ci failed in $1" >&2; return 1; }
+  echo "$want" > "$mark"
 }
 # The old output goes first: a build that fails must not leave it to be used.
 case "${1:-}" in
