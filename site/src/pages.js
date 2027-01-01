@@ -145,7 +145,7 @@ pages.push({ path: '/set-up', title: 'Install GuardianTube', head: 'Download and
     '<li><span class="num" aria-hidden="true">2</span>' + ICON.install + '<strong>Install</strong><p>Send it to the TV with a free tool: <a href="#samsung">Samsung</a> or <a href="#android">Android TV</a>.</p></li>' +
     '<li><span class="num" aria-hidden="true">3</span>' + ICON.age + '<strong>Open and set up</strong><p>Sign in, choose a PIN and add your child.</p></li></ol>' +
     '<h2 id="which">Which TV do I have?</h2>' +
-    '<ul><li><strong>Android TV or Google TV:</strong> the TV, stick or box has the Google Play Store. In Settings, look under System, then About, for the Android TV OS version: it must be 7 or later.</li>' +
+    '<ul><li><strong>Android TV or Google TV:</strong> the TV, stick or box has the Google Play Store. In Settings, open System or Device Preferences, then About, and find the Android TV OS version: it must be 7 or later.</li>' +
     '<li><strong>Samsung:</strong> open Settings, then Support, then About This TV, and find the model code, such as QE50<strong>Q60C</strong>AUXXU. Skip the first two letters and the screen size, then match the rest to the table. The bold letter shows the year.</li></ul>' +
     '<div class="scroll"><table class="data whole"><caption>Which file to install</caption><thead><tr><th scope="col">Your TV</th><th scope="col">Looks like</th><th scope="col">File</th><th scope="col">How to install</th></tr></thead><tbody>' +
     TV_YEARS.map((r) => '<tr>' + r.map((c) => '<td>' + c + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>' +

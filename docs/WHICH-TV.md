@@ -58,7 +58,7 @@ The years come from [Samsung's own list of TV models](https://developer.samsung.
 **This version is untested: it has never run on a real TV.** It is for TVs from makers such as Sony, TCL, Philips and Hisense, and for
 sticks and boxes such as Chromecast with Google TV, when they run Android TV or Google TV.
 
-- **How to tell:** the TV has the Google Play Store. In Settings, look under System, then About, for the Android TV OS version. It must be 7 or later.
+- **How to tell:** the TV has the Google Play Store. In Settings, open System or Device Preferences, then About, and find the Android TV OS version. It must be 7 or later.
 - **Which file:** try [`GuardianTube-AndroidTV-Untested.apk`](https://github.com/neil-bh/guardiantube/releases/latest/download/GuardianTube-AndroidTV-Untested.apk) first. If the TV says the app is not
   compatible or not installed, use [`GuardianTube-AndroidTV-64bit-Untested.apk`](https://github.com/neil-bh/guardiantube/releases/latest/download/GuardianTube-AndroidTV-64bit-Untested.apk).
 - **Not for:** a Chromecast with no remote of its own (it cannot install apps), phones and tablets, or TVs with another system such as
