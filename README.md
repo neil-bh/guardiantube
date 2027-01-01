@@ -50,18 +50,17 @@ GuardianTube is a fork of [TizenTube](https://github.com/reisxd/TizenTube), with
 
 ## Get it
 
-**Which file?** It depends on the year your Samsung TV came out, which is in its model code (Settings, Support, About This TV). **[Which TV do I have?](docs/WHICH-TV.md)** shows how to read it.
+Each kind of TV has its own file and its own steps. The [install page](https://guardiantube.onedev-uk.workers.dev/set-up) leads you through them.
 
-| Year letter | TV from | File |
-|---|---|---|
-| A, B, C, D, F, H | 2021 to 2026 | `GuardianTube.wgt` |
-| M, N, R, T | 2017 to 2020 | `GuardianTube-Old-Untested.wgt` (**Untested**) |
+| Your TV | File | Steps | Tested? |
+|---|---|---|---|
+| Samsung, 2021 or later (Tizen 6 and up) | [`GuardianTube.wgt`](https://github.com/neil-bh/guardiantube/releases/latest/download/GuardianTube.wgt) | [Samsung](https://guardiantube.onedev-uk.workers.dev/set-up#samsung) | On one TV, a 2023 model running Tizen 9 |
+| Android TV or Google TV, Android 7 or later | [`GuardianTube-AndroidTV-Untested.apk`](https://github.com/neil-bh/guardiantube/releases/latest/download/GuardianTube-AndroidTV-Untested.apk), or the [64-bit file](https://github.com/neil-bh/guardiantube/releases/latest/download/GuardianTube-AndroidTV-64bit-Untested.apk) if the TV refuses the first | [Android TV](https://guardiantube.onedev-uk.workers.dev/set-up#android) | **Untested**: only in Google's TV simulators |
+| Samsung, 2017 to 2020 (Tizen 3 to 5.5) | [`GuardianTube-Old-Untested.wgt`](https://github.com/neil-bh/guardiantube/releases/latest/download/GuardianTube-Old-Untested.wgt) | [Older Samsung](https://guardiantube.onedev-uk.workers.dev/set-up#older) | **Untested**: only in old browsers on a computer |
 
-Download `GuardianTube.wgt` from the [latest release](https://github.com/neil-bh/guardiantube/releases/latest) and put it on a Samsung Tizen TV with [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung). The [install page](https://guardiantube.onedev-uk.workers.dev/set-up) has the steps. It is for Samsung TVs from 2021 or later (Tizen 6 and up), and has been tested on one TV, a 2023 model running Tizen 9; other models are untested.
+**[Which TV do I have?](docs/WHICH-TV.md)** shows how to tell. Samsung TVs take the file from [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung). The Android TV version is for TVs, sticks and boxes with a remote and the Play Store, not for phones or tablets. Fire TV, Roku, and Android phones and tablets are planned.
 
-**Android TV and Google TV: Untested.** For TVs, sticks and boxes with Android 7 or later, a remote and the Play Store: [`GuardianTube-AndroidTV-Untested.apk`](https://github.com/neil-bh/guardiantube/releases/latest/download/GuardianTube-AndroidTV-Untested.apk), or [`GuardianTube-AndroidTV-64bit-Untested.apk`](https://github.com/neil-bh/guardiantube/releases/latest/download/GuardianTube-AndroidTV-64bit-Untested.apk) if the TV refuses the first. It has only run in Google's TV simulators, never on a real TV. The [install page](https://guardiantube.onedev-uk.workers.dev/set-up#android) has the steps. It is not for phones or tablets. Testers are very welcome: [tell us how it went](https://github.com/neil-bh/guardiantube/issues/new?template=device_support.yml), good or bad.
-
-**Older Samsung TVs, 2017 to 2020 (Tizen 3 to 5.5): Untested.** The same release has a separate file, `GuardianTube-Old-Untested.wgt`. It has only been tried in old browsers on a computer, never on a real TV. If you have one, please try it and [tell us how it went](https://github.com/neil-bh/guardiantube/issues/new?template=device_support.yml), good or bad; for questions, use [Discussions](https://github.com/neil-bh/guardiantube/discussions).
+**Testers are very welcome.** An untested version may not install, start or play videos, so check that it blocks what you expect before a child uses it. Then [tell us how it went](https://github.com/neil-bh/guardiantube/issues/new?template=device_support.yml), good or bad. For questions, use [Discussions](https://github.com/neil-bh/guardiantube/discussions).
 
 ## For developers and contributors
 
@@ -86,7 +85,7 @@ tools/build-standalone        # packages the .wgt for a TV
 Needs Node 22.13 or newer, Python 3, `curl`, `sha256sum` and `zip`. Read next:
 [CONTRIBUTING.md](CONTRIBUTING.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md), [SECURITY.md](SECURITY.md) (reporting a vulnerability) and the [GuardianSupportBlock repository](https://github.com/neil-bh/guardiansupportblock) for the list service.
 
-Good first contributions: improving wording and translations, testing on other Tizen TVs, and helping to review entries for the shared list.
+Good first contributions: improving wording and translations, testing on other TVs, Samsung or Android TV, and helping to review entries for the shared list.
 
 ## Contributing
 

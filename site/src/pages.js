@@ -35,20 +35,28 @@ const ANDROID64_URL = RELEASE_URL + '/download/GuardianTube-AndroidTV-64bit-Unte
 const WHICH_TV_URL = C.GT_REPO_URL + '/blob/main/docs/WHICH-TV.md';
 // Samsung's own list: developer.samsung.com/smarttv/develop/specifications/tv-model-groups.html
 const TV_YEARS = [
-  ['2021 to 2026', 'Q60<b>A</b>, QN85<b>B</b>, Q60<b>C</b>, <b>C</b>U7100, S90<b>D</b>, U8000<b>F</b>', '<a href="' + DOWNLOAD_URL + '" rel="noopener noreferrer">GuardianTube.wgt</a>'],
-  ['2017 to 2020', '<b>M</b>U6400, <b>N</b>U7100, Q60<b>R</b>, Q80<b>T</b>, <b>T</b>U7100', '<a href="' + OLD_URL + '" rel="noopener noreferrer">GuardianTube-Old-Untested.wgt</a> (<a href="#older">Untested</a>)'],
-  ['2016 or earlier', '<b>K</b>S7000, <b>J</b>U6400, <b>H</b>U7500', 'None: GuardianTube does not run on it'],
-  ['Android TV or Google TV', 'A TV, stick or box with the Google Play Store and its own remote', '<a href="#android">Android TV version</a> (Untested)']
+  ['Samsung, 2021 to 2026', 'Q60<b>A</b>, QN85<b>B</b>, Q60<b>C</b>, <b>C</b>U7100, S90<b>D</b>, U8000<b>F</b>', '<a href="' + DOWNLOAD_URL + '" rel="noopener noreferrer">GuardianTube.wgt</a>', '<a href="#samsung">Samsung steps</a>'],
+  ['Samsung, 2017 to 2020', '<b>M</b>U6400, <b>N</b>U7100, Q60<b>R</b>, Q80<b>T</b>, <b>T</b>U7100', '<a href="' + OLD_URL + '" rel="noopener noreferrer">GuardianTube-Old-Untested.wgt</a>', '<a href="#older">Samsung steps</a> (Untested)'],
+  ['Android TV or Google TV', 'Has the Google Play Store and its own remote: many Sony, TCL, Philips and Hisense TVs, and sticks and boxes', '<a href="' + ANDROID_URL + '" rel="noopener noreferrer">GuardianTube-AndroidTV-Untested.apk</a>', '<a href="#android">Android TV steps</a> (Untested)'],
+  ['Samsung, 2016 or earlier', '<b>K</b>S7000, <b>J</b>U6400, <b>H</b>U7500', 'None', 'GuardianTube does not run on it'],
+  ['Anything else', 'Fire TV, Roku, LG, Apple TV, phones and tablets', 'None yet', 'Fire TV, Roku, and Android phones and tablets are planned']
 ];
+// One card for each version, the same size, so that no make of TV looks like the only one.
+const DEVICES = [
+  ['Samsung TV, 2021 or later', 'Tested on one TV, a 2023 model. Installed from a computer or phone.', '#samsung', 'Samsung steps'],
+  ['Android TV or Google TV', '<strong>Untested.</strong> TVs, sticks and boxes with Android 7 or later, the Play Store and a remote.', '#android', 'Android TV steps'],
+  ['Samsung TV, 2017 to 2020', '<strong>Untested.</strong> Older Samsung TVs need a file of their own.', '#older', 'Older Samsung steps']
+];
+const deviceCards = '<div class="grid devices">' + DEVICES.map((d) => '<div class="card">' + ICON.tv + '<h3>' + d[0] + '</h3><p>' + d[1] + '</p><p><a class="btn ghost" href="' + d[2] + '">' + d[3] + '</a></p></div>').join('') + '</div>';
+const FIRST_START = '<strong>First-time set-up</strong> leads you through three steps: sign in with your own (parent) account, choose a PIN, and add your child';
 const DEVICE_REPORT_URL = C.GT_REPO_URL + '/issues/new?template=device_support.yml';
 const DISCUSS_URL = C.GT_REPO_URL + '/discussions';
-const DOWNLOAD_BTN = '<a class="btn" href="' + DOWNLOAD_URL + '" rel="noopener noreferrer">Download GuardianTube</a>';
-const INSTALL_LINE = 'Download GuardianTube, then use ' + ext(C.APPS2SAMSUNG_URL, 'Apps2Samsung') + ' to put it on your Samsung TV.';
+const INSTALL_LINE = 'Choose your TV on the <a href="/set-up">install page</a>, download its file and follow the steps for it.';
 
 const LIMITS = [
-  ['The TV\'s own YouTube app is still there', 'Samsung\'s YouTube app stays installed and is not filtered. To a child it is one tile away.',
-    'Lock it with the TV\'s own app lock (on Samsung TVs: the Apps screen, then its settings, then Lock), and change the TV\'s PIN from the factory default so the lock means something.'],
-  ['The TV\'s web browser', 'The Internet app can open YouTube\'s website, unfiltered.', 'Lock the Internet app the same way.'],
+  ['The TV\'s own YouTube app is still there', 'The ordinary YouTube app stays installed and is not filtered. To a child it is one tile away.',
+    'Lock it with the TV\'s own app lock or parental controls, if it has them (on Samsung TVs: the Apps screen, then its settings, then Lock), and change the TV\'s PIN from the factory default so the lock means something.'],
+  ['The TV\'s web browser', 'A web browser on the TV (on Samsung TVs, the Internet app) can open YouTube\'s website, unfiltered.', 'Lock the browser the same way, or remove it if the TV lets you.'],
   ['Casting and voice', 'Sending a video from a phone or tablet, or asking for one by voice, may open the TV\'s own YouTube app and not GuardianTube. We have not tested which app the TV opens.',
     'Locking the TV\'s YouTube app covers this. On the child\'s own phone or tablet, use a supervised Google account.'],
   ['Other apps and inputs', 'Other video apps, games consoles and anything plugged in are outside GuardianTube altogether.', 'Use each one\'s own parental controls, or the TV\'s app lock.'],
@@ -58,7 +66,7 @@ const LIMITS = [
   ['Deleting and reinstalling the app', 'A child who can delete and reinstall apps removes the PIN and every block.', 'Lock app deleting with the TV\'s own PIN if your TV offers it.']
 ];
 const limitsList = '<ol class="todo">' + LIMITS.map((l) => '<li><strong>' + l[0] + '</strong><span class="gap">' + l[1] + '</span><span class="do"><b>What to do:</b> ' + l[2] + '</span></li>').join('') + '</ol>' +
-  '<p class="note">Menu names differ between Samsung models and years, and these steps have been checked on one TV only. If your TV words them differently, look for "Lock" in the Apps settings.</p>';
+  '<p class="note">Menu names differ between makes, models and years, and these steps have been checked on one Samsung TV only. On another TV, look for "Lock" or "Parental controls" in its settings.</p>';
 
 const TVS = [['tv-settings.webp', 'The GuardianTube settings menu on a TV: GuardianSupportBlock Settings, Content filters, PIN security, Backup and restore, Support and About.'],
   ['tv-sharing.webp', 'The GuardianSupportBlock menu on a TV: Enable GuardianSupportBlock is ticked; Suggest my blocks for review and Share word-hidden videos are not.'],
@@ -97,9 +105,9 @@ pages.push({ path: '/', title: 'GuardianTube', head: 'Parental controls for YouT
     '<p><a class="btn" href="/set-up">Download and install</a><a class="btn ghost" href="/how-it-works">How it works</a></p></div>' + heroArt + '</div>' +
     '<h2>The short answers</h2><div class="grid">' +
     '<div class="card"><h3>Who is it for?</h3><p>Parents and guardians of a child who has outgrown YouTube Kids but is not ready for the whole of YouTube, even on a supervised account.</p></div>' +
-    '<div class="card"><h3>Which devices?</h3><p>Samsung smart TVs (the Tizen system) today, tested on one Samsung TV running Tizen 9. TVs from 2017 to 2020 have <a href="/set-up#older">a separate, untested version</a>, and so do <a href="/set-up#android">Android TV and Google TV</a>. Android phones and tablets, Fire TV, Roku and others are planned.</p></div>' +
+    '<div class="card"><h3>Which devices?</h3><p>Smart TVs. <a href="/set-up#samsung">Samsung TVs from 2021</a> (tested on one TV), <a href="/set-up#android">Android TV and Google TV</a> (untested), and <a href="/set-up#older">Samsung TVs from 2017 to 2020 (untested)</a>. Android phones and tablets, Fire TV, Roku and others are planned.</p></div>' +
     '<div class="card"><h3>What does it cost?</h3><p>Nothing. No charge, no adverts, no paid version, and no account for your family.</p></div>' +
-    '<div class="card"><h3>Can I install it today?</h3><p>Yes. ' + INSTALL_LINE + ' <a href="/set-up">Step by step</a>.</p></div></div>' +
+    '<div class="card"><h3>Can I install it today?</h3><p>Yes. ' + INSTALL_LINE + '</p></div></div>' +
     '<h2>What it does</h2><div class="grid">' +
     '<div class="card"><h3>Your own blocks</h3><p>Hold OK on a video to block its channel, or add a word to hide every video with that word in the title. These stay on your TV and need nothing from anyone.</p></div>' +
     '<div class="card"><h3>A shared list, if you want it</h3><p>GuardianTube can also hide what GuardianSupportBlock lists: channels and videos that other parents reported and a volunteer reviewer checked. You can switch off any category, or the whole list, at any time.</p></div>' +
@@ -128,30 +136,31 @@ pages.push({ path: '/for-parents', title: 'For parents', desc: 'GuardianTube for
     '<p>Who decides what goes on the shared list? A person. Reports from parents only start a review, and ' + ext(gsb('/guidelines'), 'public guidelines') + ' say what can be listed.</p>' +
     '<p><a class="btn" href="/set-up">Download and install</a><a class="btn ghost" href="/guide">User guide</a><a class="btn ghost" href="/faq">FAQ</a></p>' });
 
-pages.push({ path: '/set-up', title: 'Install GuardianTube', head: 'Download and install', desc: 'Download GuardianTube for your Samsung TV and install it with Apps2Samsung, step by step.',
-  body: '<p class="lead">Download the app, put it on your Samsung TV with a free tool called Apps2Samsung, then choose your settings.</p>' +
-    '<p>' + DOWNLOAD_BTN + '<a class="btn ghost" href="#steps">Step by step</a></p>' +
-    '<p class="note">Free, straight from ' + ext(RELEASE_URL, 'the latest release on GitHub') + ', which also lists what is new. The file is for the TV: it does not open on a computer or phone.</p>' +
-    '<p class="note"><strong>Which TV?</strong> This download is for Samsung TVs from 2021 or later. TVs from 2017 to 2020, and Android TV or Google TV, need a different file. <a href="#which">How to tell which TV you have</a>.</p>' +
-    '<ol class="big3"><li><span class="num" aria-hidden="true">1</span>' + ICON.download + '<strong>Download</strong><p>Save <a href="' + DOWNLOAD_URL + '" rel="noopener noreferrer">GuardianTube.wgt</a> on your computer or phone.</p></li>' +
-    '<li><span class="num" aria-hidden="true">2</span>' + ICON.install + '<strong>Install</strong><p>Send it to your TV with ' + ext(C.APPS2SAMSUNG_URL, 'Apps2Samsung') + '.</p></li>' +
+pages.push({ path: '/set-up', title: 'Install GuardianTube', head: 'Download and install', desc: 'Download GuardianTube for your TV and install it, step by step: Samsung TVs, Android TV and Google TV.',
+  body: '<p class="lead">Each make of TV has its own file and its own steps. Choose yours to begin.</p>' +
+    '<h2 id="devices">Choose your TV</h2>' + deviceCards +
+    '<p class="note">Not sure? <a href="#which">How to tell which TV you have</a>. Every file is free and comes straight from ' + ext(RELEASE_URL, 'the latest release on GitHub') + ', which also lists what is new. The files are for TVs, not for phones or tablets.</p>' +
+    '<h2>How it goes, on every TV</h2>' +
+    '<ol class="big3"><li><span class="num" aria-hidden="true">1</span>' + ICON.download + '<strong>Download</strong><p>Save the <a href="#which">file for your TV</a> on a computer or phone.</p></li>' +
+    '<li><span class="num" aria-hidden="true">2</span>' + ICON.install + '<strong>Install</strong><p>Send it to the TV with a free tool: <a href="#samsung">Samsung</a> or <a href="#android">Android TV</a>.</p></li>' +
     '<li><span class="num" aria-hidden="true">3</span>' + ICON.age + '<strong>Open and set up</strong><p>Sign in, choose a PIN and add your child.</p></li></ol>' +
     '<h2 id="which">Which TV do I have?</h2>' +
-    '<p>On a Samsung TV, open Settings, then Support, then About This TV, and find the model code, such as QE50<strong>Q60C</strong>AUXXU. Skip the first two letters and the screen size, then match the rest to the table. The bold letter shows the year.</p>' +
-    '<div class="scroll"><table class="data whole"><caption>Which file to install</caption><thead><tr><th scope="col">TV from</th><th scope="col">Looks like</th><th scope="col">File to install</th></tr></thead><tbody>' +
+    '<ul><li><strong>Android TV or Google TV:</strong> the TV, stick or box has the Google Play Store. In Settings, look under System, then About, for the Android TV OS version: it must be 7 or later.</li>' +
+    '<li><strong>Samsung:</strong> open Settings, then Support, then About This TV, and find the model code, such as QE50<strong>Q60C</strong>AUXXU. Skip the first two letters and the screen size, then match the rest to the table. The bold letter shows the year.</li></ul>' +
+    '<div class="scroll"><table class="data whole"><caption>Which file to install</caption><thead><tr><th scope="col">Your TV</th><th scope="col">Looks like</th><th scope="col">File</th><th scope="col">How to install</th></tr></thead><tbody>' +
     TV_YEARS.map((r) => '<tr>' + r.map((c) => '<td>' + c + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>' +
-    '<p class="note">Not sure, or your code is not like these? See the ' + ext(WHICH_TV_URL, 'full guide on GitHub') + '.</p>' +
-    '<h2 id="steps">Step by step</h2><ol class="steps">' +
-    '<li><strong>Download GuardianTube.</strong> <a href="#which">Check which file your TV needs</a> first. For a TV from 2021 or later, save <a href="' + DOWNLOAD_URL + '" rel="noopener noreferrer">GuardianTube.wgt</a> on the computer or phone you will install from. It must be on the same home network as the TV.</li>' +
+    '<p class="note">Not sure, or your TV is not like these? See the ' + ext(WHICH_TV_URL, 'full guide on GitHub') + '.</p>' +
+    '<h2 id="samsung">Samsung TVs, 2021 or later</h2><p>Samsung TVs take the file from a free tool called ' + ext(C.APPS2SAMSUNG_URL, 'Apps2Samsung') + '.</p>' +
+    '<p><a class="btn" href="' + DOWNLOAD_URL + '" rel="noopener noreferrer">Download for Samsung TVs</a></p><ol class="steps">' +
+    '<li><strong>Download the file</strong> above, GuardianTube.wgt, on the computer or phone you will install from. It must be on the same home network as the TV.</li>' +
     '<li><strong>Get Apps2Samsung on the same computer or phone.</strong> It is free and runs on Windows, Mac, Linux, Android and iPhone: ' + ext(C.APPS2SAMSUNG_URL + '#get-it', 'how to get Apps2Samsung') + '.</li>' +
     '<li><strong>Turn on Developer Mode on the TV.</strong> Samsung TVs only take apps from outside their own store in this mode: ' + ext(C.APPS2SAMSUNG_URL + '/wiki/FAQ#-how-to-enable-developer-mode-on-your-tv', 'how to turn it on') + '.</li>' +
     '<li><strong>Install.</strong> Open Apps2Samsung, pick your TV, choose the file you saved and press Install. The first time, it asks you to sign in to your Samsung account, to make the certificate the TV needs.</li>' +
-    '<li><strong>Open it.</strong> Restart the TV, open GuardianTube from the TV\'s apps. On a new TV, <strong>First-time set-up</strong> leads you through three steps: sign in with your own (parent) account, choose a PIN, and add your child.</li>' +
-    '<li><strong>Choose your settings.</strong> When the set-up is finished, choose <strong>Choose what is allowed</strong> and pick an age preset for your child. The strictest rules and the shared list are on from the start. The <a href="/guide">user guide</a> explains each one.</li></ol>' +
+    '<li><strong>Open it.</strong> Restart the TV, then open GuardianTube from the TV\'s apps. On a new TV, ' + FIRST_START + '.</li></ol>' +
     '<p>Stuck on steps 2 to 4? Those belong to Apps2Samsung, a separate project with its own ' + ext(C.APPS2SAMSUNG_URL + '/wiki/FAQ', 'help page') + '.</p>' +
     '<div class="card warn" id="older"><h2>Older Samsung TVs, 2017 to 2020: Untested</h2>' +
     '<p>There is a separate version for Samsung TVs from 2017 to 2020 (Tizen 3 to 5.5). <strong>It is untested: it has only been tried in old web browsers on a computer, never on a real TV.</strong> It may not install, start or play videos, so check that it blocks what you expect before a child uses it.</p>' +
-    '<p>If you have one of these TVs, you are very welcome to try it and tell us how it went, good or bad. Install it with the same steps, using this file instead.</p>' +
+    '<p>If you have one of these TVs, you are very welcome to try it and tell us how it went, good or bad. Install it with <a href="#samsung">the same steps</a>, using this file instead.</p>' +
     '<p><a class="btn ghost" href="' + OLD_URL + '" rel="noopener noreferrer">Download the untested version</a>' +
     '<a class="btn ghost" href="' + DEVICE_REPORT_URL + '" rel="noopener noreferrer">Tell us how it went</a></p>' +
     '<p class="note">The report form is on GitHub and is public, so leave out names and your PIN. To ask something first, use ' + ext(DISCUSS_URL, 'Discussions') + '.</p></div>' +
@@ -160,13 +169,15 @@ pages.push({ path: '/set-up', title: 'Install GuardianTube', head: 'Download and
     '<ol class="steps"><li>On the TV, install the free app <strong>Send Files to TV</strong> from the Play Store, and put the same app on your phone or computer.</li>' +
     '<li>On the phone or computer, download the file below and send it to the TV.</li>' +
     '<li>Open the file on the TV. If the TV asks, allow that app to install unknown apps, then choose Install. If the TV refuses the file, try the 64-bit one.</li>' +
-    '<li>Open GuardianTube and follow <strong>First-time set-up</strong>: sign in with your own (parent) account, choose a PIN, and add your child.</li></ol>' +
+    '<li>Open GuardianTube. ' + FIRST_START + '.</li></ol>' +
     '<p><a class="btn ghost" href="' + ANDROID_URL + '" rel="noopener noreferrer">Download the untested version</a>' +
     '<a class="btn ghost" href="' + ANDROID64_URL + '" rel="noopener noreferrer">64-bit file</a>' +
     '<a class="btn ghost" href="' + DEVICE_REPORT_URL + '" rel="noopener noreferrer">Tell us how it went</a></p>' +
     '<p class="note">Testers are very welcome, whether it works or not. The report form is on GitHub and is public, so leave out names and your PIN. To ask something first, use ' + ext(DISCUSS_URL, 'Discussions') + '. When you have finished setting up, turn unknown apps off again.</p></div>' +
-    '<h2 id="update">Updating</h2><p>Download the new version and install it over the old one from the same computer or phone, then restart the TV. Your PIN and blocks should stay as they are, but <a href="/guide#backup">make a backup</a> first to be safe. ' +
-    'From a different computer or phone, the TV may refuse until you delete the old app, which also clears its settings.</p>' +
+    '<h2 id="settings">After the set-up, on every TV</h2><p>Choose <strong>Choose what is allowed</strong> and pick an age preset for your child. The strictest rules and the shared list are on from the start. The <a href="/guide">user guide</a> explains each setting.</p>' +
+    '<h2 id="update">Updating</h2><p>Download the new file for your TV and install it over the old one, in the same way as the first time. Your PIN and blocks should stay as they are, but <a href="/guide#backup">make a backup</a> first to be safe.</p>' +
+    '<ul><li><strong>Samsung:</strong> use the same computer or phone as before, and restart the TV afterwards. From a different one, the TV may refuse until you delete the old app, which also clears its settings.</li>' +
+    '<li><strong>Android TV or Google TV:</strong> any phone or computer will do.</li></ul>' +
     '<div class="card warn"><h2>One more thing</h2><p>The TV\'s own YouTube app is still there, and a child can open it. The <a href="/guide#limits">lock-down checklist</a> shows how to lock it, and takes a few minutes.</p></div>' +
     '<p class="note">Tested on one Samsung TV (a 2023 model running Tizen 9); other models are untested. The app sends an anonymous count of TVs in use and which features are on, with no ID, to help improve it. You can switch it off: <a href="/privacy#counts">what is sent</a>.</p>' +
     next([['/guide', 'User guide'], ['/for-parents', 'For parents'], ['/faq', 'FAQ']]) });
@@ -203,11 +214,11 @@ pages.push({ path: '/guide', title: 'User guide', desc: 'Using GuardianTube day 
 
 const QA = [
   ['What is the difference between GuardianTube and GuardianSupportBlock?', 'GuardianTube is the app you use. GuardianSupportBlock is a separate, community-driven service with a shared block list that GuardianTube, and other apps, can use. Each has its own repository and its own website. You can use the app without the list.'],
-  ['What exactly is GuardianTube?', 'An unofficial YouTube app with parental controls added, available today for Samsung smart TVs, where it is a fork of ' + ext(C.UPSTREAM_URL, 'TizenTube') + ', an open-source YouTube app for those TVs by reisxd and contributors. The untested Android TV version is built on ' + ext('https://github.com/reisxd/TizenTubeCobalt', 'TizenTube Cobalt') + ', from the same author. If you do not need parental controls, use those instead. You sign in to YouTube inside it as in the ordinary app. The TV\'s own YouTube app stays installed and untouched, so <a href="/guide#limits">lock it</a>. Unofficial apps are outside YouTube\'s terms of service, and it may stop working when YouTube changes something.'],
-  ['Can I install it today?', 'Yes. ' + INSTALL_LINE + ' <a href="/set-up">Step by step</a>. It has been tested on one Samsung TV running Tizen 9.'],
+  ['What exactly is GuardianTube?', 'An unofficial YouTube app for smart TVs, with parental controls added. It is a fork of ' + ext(C.UPSTREAM_URL, 'TizenTube') + ', an open-source YouTube app by reisxd and contributors. On Android TV and Google TV it runs inside ' + ext('https://github.com/reisxd/TizenTubeCobalt', 'TizenTube Cobalt') + ', from the same author. If you do not need parental controls, use those instead. You sign in to YouTube inside it as in the ordinary app. The TV\'s own YouTube app stays installed and untouched, so <a href="/guide#limits">lock it</a>. Unofficial apps are outside YouTube\'s terms of service, and it may stop working when YouTube changes something.'],
+  ['Can I install it today?', 'Yes, on the TVs below. ' + INSTALL_LINE],
   ['Do I need an account?', 'No. Families have no accounts and there is no sign-up. The app makes a random install code for itself.'],
   ['Is it free?', 'Yes. No charge, no adverts and no paid version. It is a volunteer project that costs very little to run.'],
-  ['Which devices does it work on?', 'Samsung smart TVs, which run a system called Tizen. It has been tested on one Samsung TV running Tizen 9, so other models may behave differently. Samsung TVs from 2017 to 2020 need <a href="/set-up#older">a separate version, which is untested</a>. There is also <a href="/set-up#android">an untested version for Android TV and Google TV</a>. Android phones and tablets, Fire TV, Roku and others are planned; until then it does not run on them.'],
+  ['Which devices does it work on?', 'Smart TVs, with a separate file for each kind: <a href="/set-up#samsung">Samsung TVs from 2021 or later</a>, tested on one TV, so other models may behave differently; <a href="/set-up#android">Android TV and Google TV</a>, untested; and <a href="/set-up#older">Samsung TVs from 2017 to 2020, untested</a>. Android phones and tablets, Fire TV, Roku and others are planned; until then it does not run on them.'],
   ['Who decides what is on the shared list?', 'A person. Reports from parents only go into a queue. A volunteer reviewer looks at each one and decides, following the ' + ext(gsb('/guidelines'), 'guidelines') + '. Nothing is listed automatically.'],
   ['Will it block everything unsuitable?', 'No. New channels and videos appear all the time, and the app does not judge videos by itself. It helps, but it is not a lock. Keep a supervised Google account (Family Link) on too, and see <a href="/guide#limits">what it does not stop</a>.'],
   ['What do the age presets do?', 'They choose which categories of the shared list apply, switch Shorts on or off, and add a few starter words that hide videos by title. They are a starting point, not an age rating. <a href="/guide#presets">The user guide</a> has the table.'],
@@ -239,15 +250,16 @@ pages.push({ path: '/privacy', title: 'Privacy', desc: 'What the GuardianTube ap
     'Like any web request, the message shows the service a network address; it is not stored with the counts (a scrambled form of it is kept apart from them for about 2 days, only to stop false counts). The counts are not sold or shared, and only the owner of the service sees them. They never include what was watched or searched for, which channels, videos or words are blocked, or a profile name.</p>' +
     '<h2>What the service keeps</h2><p>The service that receives these requests is GuardianSupportBlock. How long it keeps each thing, and how reviewers and their accounts are handled, is in its own privacy notice: ' + ext(gsb('/privacy'), 'GuardianSupportBlock privacy') + '.</p>' +
     '<h2>Other services involved</h2><ul><li><strong>YouTube and Google.</strong> GuardianTube shows YouTube, so the TV talks to YouTube as the ordinary app does, under the account you sign in with and Google\'s own privacy policy. GuardianTube does not handle your Google password.</li>' +
-    '<li><strong>TizenTube</strong>, the app GuardianTube is built on, has features of its own, some of which ask other servers about the video being played, for example SponsorBlock and DeArrow. They can be switched off in TizenTube Settings on the TV, behind the same PIN. The TizenTube version inside is fixed; a new one comes with a GuardianTube update.</li></ul>' +
+    '<li><strong>TizenTube</strong>, the app GuardianTube is a fork of, has features of its own, some of which ask other servers about the video being played, for example SponsorBlock and DeArrow. They can be switched off in TizenTube Settings on the TV, behind the same PIN. The TizenTube version inside is fixed; a new one comes with a GuardianTube update.</li></ul>' +
     '<h2>Your choices</h2><ul><li>Leave sharing off: the app works fully without it, and only the list check, the version check and the anonymous count are sent. The last two can be switched off in Settings.</li><li>Switch off <strong>Share usage anonymously</strong> at any time: both counts stop. Nothing else in the app changes.</li><li>Switch sharing off at any time. Unblocking a channel withdraws its report.</li><li>Choose <strong>Delete backup</strong> on the TV to remove a backup at once.</li></ul>' });
 
 pages.push({ path: '/for-developers', title: 'For developers', desc: 'Build GuardianTube from source, build the TV package, contribute, and find the GuardianSupportBlock API documentation.',
   body: '<p class="lead">GuardianTube is open source under ' + C.LICENCE + '. Source: ' + ext(C.GT_REPO_URL, 'the GuardianTube repository') + ', a fork of ' + ext(C.UPSTREAM_URL, 'TizenTube') + ' by reisxd and contributors that keeps its history.</p>' +
     '<h2>Install from source</h2><pre><code>git clone ' + C.GT_REPO_URL + '.git\ncd guardiantube\ntools/check          # the gate: syntax, invariants, all tests\ntools/build          # writes dist/userScript.js</code></pre>' +
     '<p>You need Node 22.13 or newer, Python 3, <code>curl</code>, <code>sha256sum</code> and <code>zip</code>.</p>' +
-    '<h2>Build the TV package</h2><p><code>tools/build-standalone</code> builds TizenTube from the source in the repository, with GuardianTube in front, into an unsigned <code>dist/GuardianTube.wgt</code> (add <code>--old</code> for the untested package for 2017 to 2020 TVs). ' + ext(C.APPS2SAMSUNG_URL, 'Apps2Samsung') + ' installs it on a Samsung TV and signs it for you.</p>' +
-    '<h2>Other platforms</h2><p>The filter engine in <code>core/</code> is platform-neutral. The repository has folders for the Samsung TV client (works today), an untested one for Android TV and Google TV, and planned clients for Fire TV and Roku. A client for another platform is a welcome contribution.</p>' +
+    '<h2>Build the TV packages</h2><p><strong>Samsung:</strong> <code>tools/build-standalone</code> builds TizenTube from the source in the repository, with GuardianTube in front, into an unsigned <code>dist/GuardianTube.wgt</code> (add <code>--old</code> for the untested package for 2017 to 2020 TVs). ' + ext(C.APPS2SAMSUNG_URL, 'Apps2Samsung') + ' installs it on a TV and signs it for you.</p>' +
+    '<p><strong>Android TV and Google TV (untested):</strong> <code>tools/build-android arm</code> or <code>arm64</code> puts the same script inside TizenTube Cobalt and writes an APK. It needs the Android SDK; the notes are in <code>clients/android/</code>.</p>' +
+    '<h2>Other platforms</h2><p>The filter engine in <code>core/</code> is platform-neutral. The repository has clients for Samsung TVs and, untested, for Android TV and Google TV. Fire TV, Roku, phones and tablets are planned. A client for another platform is a welcome contribution.</p>' +
     '<h2>Contribute</h2><p>Read <code>CONTRIBUTING.md</code> and <code>CODE_OF_CONDUCT.md</code> in the repository, run <code>tools/check</code> before you send a change, and use the issue templates for bugs and ideas. To report a security problem privately, see <code>SECURITY.md</code> or write to <a href="mailto:' + C.CONTACT_EMAIL + '">' + C.CONTACT_EMAIL + '</a>.</p>' +
     '<h2>The shared list and its API</h2><p>The block list is a separate project, GuardianSupportBlock, with its own website, ' + ext(gsb('/api-docs'), 'API documentation') + ' and open data.</p>' });
 

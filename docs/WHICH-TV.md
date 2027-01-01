@@ -1,6 +1,10 @@
 # Which TV do I have?
 
-**Not a Samsung?** If your TV, stick or box runs **Android TV or Google TV**, see [Android TV and Google TV](#android-tv-and-google-tv) below.
+- **The TV, stick or box has the Google Play Store:** it runs Android TV or Google TV. Go to [Android TV and Google TV](#android-tv-and-google-tv).
+- **It is a Samsung:** go to [Samsung](#samsung).
+- **Anything else** (Fire TV, Roku, LG, Apple TV): there is no GuardianTube for it yet.
+
+## Samsung
 
 There are two GuardianTube files for Samsung TVs. The right one depends on the year your TV **model** came out, not
 the year you bought it.
@@ -11,7 +15,7 @@ the year you bought it.
 | 2017 to 2020 | M, N, R or T | [`GuardianTube-Old-Untested.wgt`](https://github.com/neil-bh/guardiantube/releases/latest/download/GuardianTube-Old-Untested.wgt) (**Untested**) | **M**U6400, **N**U7100, Q60**R**, **T**U7100 |
 | 2016 or earlier | K, J, H or F | Neither: GuardianTube does not run on it | **K**S7000, **J**U6400, **H**U7500 |
 
-## Find the year letter
+### Find the year letter
 
 1. **Find the model code.** On the TV, open Settings, then Support, then About This TV. It is also on the label on the
    back. It looks like `QE50Q60CAUXXU`. Samsung has
@@ -22,7 +26,7 @@ the year you bought it.
    - **Four digits** (`CU7100`, `TU7100`, `M5500`): the very first letter. **T**U7100 is a 2020 TV. If it starts with U,
      as in U8000**F**, use the letter after the number.
 
-## Every year
+### Every year
 
 | Letter | Year | Tizen version when new |
 |---|---|---|
@@ -39,7 +43,7 @@ the year you bought it.
 
 Go by the model year and not the Tizen version the TV shows now: updates can raise the version on a newer TV.
 
-## Exceptions
+### Exceptions
 
 - **Early QLED TVs.** Q7F, Q8C and Q9F are from 2017, and codes with FN, such as Q7FN, are from 2018. They need the file
   for 2017 to 2020. A 2025 TV is also called Q7F, so search for the year of that one.
