@@ -23,5 +23,8 @@
     "@babel/preset-env": "^8.0.2",
     "@vercel/ncc": "^0.44.1",
     "fast-xml-parser": "^5.11.1"
+  },
+  "overrides": {
+    "ws": "^5.2.10"
   }
 }

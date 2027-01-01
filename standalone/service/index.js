@@ -2,6 +2,7 @@
 
 // TizenTube Standalone service
 
+require('./utils/old-node.js');
 const express = require('express');
 const app = express();
 const PORT = 8099;
