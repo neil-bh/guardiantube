@@ -26,6 +26,12 @@ test('no postal address, no stale install or operator wording, no GSB address in
     assert.ok(!/not ready yet|is not ready\.|cannot be installed|not available to install|not published yet|operator's name|Two names, one project|postal|onedevelopment\.uk\+guardiansupportblock/i.test(h), p);
   }
 });
+test('the install page starts with a choice of TV and takes no make for granted', () => {
+  const h = read('set-up/index.html'), top = h.split('<h1>')[1].split('<h2 id="which"')[0];
+  for (const a of ['#samsung', '#older', '#android']) assert.ok(top.includes('<a class="btn ghost" href="' + a + '"') && h.includes('id="' + a.slice(1) + '"'), a);
+  assert.ok(!/\.wgt|\.apk|Apps2Samsung/.test(top), 'no file or tool of one make before the choice');
+  for (const p of ['index.html', 'for-parents/index.html', 'how-it-works/index.html']) assert.ok(!/\.wgt|Apps2Samsung/.test(read(p)), p);
+});
 test('the install page has a download button, three big steps, and the detail with Apps2Samsung', () => {
   const h = read('set-up/index.html');
   assert.strictEqual((h.match(/<ol class="big3">/g) || []).length, 1);
@@ -52,11 +58,12 @@ test('the Android TV version is always called untested, for TVs only, with a way
   for (const p of ['index.html', 'faq/index.html']) assert.ok(read(p).includes('href="/set-up#android"'), p);
 });
 test('the install page says how to tell which TV you have, and which file each year needs', () => {
-  const part = (read('set-up/index.html').match(/id="which"[\s\S]*?<h2 id="steps"/) || [''])[0];
+  const part = (read('set-up/index.html').match(/id="which"[\s\S]*?<h2 id="samsung"/) || [''])[0];
   const row = (years) => (part.match(new RegExp('<tr><td>' + years + '[\\s\\S]*?</tr>')) || [''])[0];
   assert.ok(/About This TV/.test(part));
-  assert.ok(row('2021 to 2026').includes('/GuardianTube.wgt"') && row('2017 to 2020').includes('/GuardianTube-Old-Untested.wgt"') && /Untested<\/a>/.test(row('2017 to 2020')));
-  assert.ok(!/href=/.test(row('2016 or earlier')));
+  assert.ok(row('Samsung, 2021 to 2026').includes('/GuardianTube.wgt"') && row('Samsung, 2017 to 2020').includes('/GuardianTube-Old-Untested.wgt"') && /\(Untested\)/.test(row('Samsung, 2017 to 2020')));
+  assert.ok(row('Android TV or Google TV').includes('/GuardianTube-AndroidTV-Untested.apk"') && /\(Untested\)/.test(row('Android TV or Google TV')));
+  for (const none of ['Samsung, 2016 or earlier', 'Anything else']) assert.ok(row(none) && !/href=/.test(row(none)), none);
   assert.ok(part.includes('/blob/main/docs/WHICH-TV.md') && fs.existsSync(path.join(__dirname, '../docs/WHICH-TV.md')));
 });
 test('the user guide is at /guide, and the home page has no two-projects callout', () => {

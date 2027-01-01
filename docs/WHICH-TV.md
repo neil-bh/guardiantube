@@ -1,6 +1,10 @@
 # Which TV do I have?
 
-**Not a Samsung?** If your TV, stick or box runs **Android TV or Google TV**, see [Android TV and Google TV](#android-tv-and-google-tv) below.
+- **The TV, stick or box has the Google Play Store:** it runs Android TV or Google TV. Go to [Android TV and Google TV](#android-tv-and-google-tv).
+- **It is a Samsung:** go to [Samsung](#samsung).
+- **Anything else** (Fire TV, Roku, LG, Apple TV): there is no GuardianTube for it yet.
+
+## Samsung
 
 There are two GuardianTube files for Samsung TVs. The right one depends on the year your TV **model** came out, not
 the year you bought it.
@@ -11,7 +15,7 @@ the year you bought it.
 | 2017 to 2020 | M, N, R or T | [`GuardianTube-Old-Untested.wgt`](https://github.com/neil-bh/guardiantube/releases/latest/download/GuardianTube-Old-Untested.wgt) (**Untested**) | **M**U6400, **N**U7100, Q60**R**, **T**U7100 |
 | 2016 or earlier | K, J, H or F | Neither: GuardianTube does not run on it | **K**S7000, **J**U6400, **H**U7500 |
 
-## Find the year letter
+### Find the year letter
 
 1. **Find the model code.** On the TV, open Settings, then Support, then About This TV. It is also on the label on the
    back. It looks like `QE50Q60CAUXXU`. Samsung has
@@ -22,7 +26,7 @@ the year you bought it.
    - **Four digits** (`CU7100`, `TU7100`, `M5500`): the very first letter. **T**U7100 is a 2020 TV. If it starts with U,
      as in U8000**F**, use the letter after the number.
 
-## Every year
+### Every year
 
 | Letter | Year | Tizen version when new |
 |---|---|---|
@@ -39,7 +43,7 @@ the year you bought it.
 
 Go by the model year and not the Tizen version the TV shows now: updates can raise the version on a newer TV.
 
-## Exceptions
+### Exceptions
 
 - **Early QLED TVs.** Q7F, Q8C and Q9F are from 2017, and codes with FN, such as Q7FN, are from 2018. They need the file
   for 2017 to 2020. A 2025 TV is also called Q7F, so search for the year of that one.
@@ -54,7 +58,7 @@ The years come from [Samsung's own list of TV models](https://developer.samsung.
 **This version is untested: it has never run on a real TV.** It is for TVs from makers such as Sony, TCL, Philips and Hisense, and for
 sticks and boxes such as Chromecast with Google TV, when they run Android TV or Google TV.
 
-- **How to tell:** the TV has the Google Play Store. In Settings, look under System, then About, for the Android TV OS version. It must be 7 or later.
+- **How to tell:** the TV has the Google Play Store. In Settings, open System or Device Preferences, then About, and find the Android TV OS version. It must be 7 or later.
 - **Which file:** try [`GuardianTube-AndroidTV-Untested.apk`](https://github.com/neil-bh/guardiantube/releases/latest/download/GuardianTube-AndroidTV-Untested.apk) first. If the TV says the app is not
   compatible or not installed, use [`GuardianTube-AndroidTV-64bit-Untested.apk`](https://github.com/neil-bh/guardiantube/releases/latest/download/GuardianTube-AndroidTV-64bit-Untested.apk).
 - **Not for:** a Chromecast with no remote of its own (it cannot install apps), phones and tablets, or TVs with another system such as

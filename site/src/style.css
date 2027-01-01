@@ -269,3 +269,7 @@ a.sp-card h3 { color: var(--accent-strong); }
   .tvfig { padding: .6rem; border-radius: 14px; }
   .tour .tvscroll { overflow-x: auto; max-width: 100%; }
 }
+/* one card for each kind of TV on the install page: the button sits at the bottom of every card */
+.devices .card { display: flex; flex-direction: column; align-items: flex-start; }
+.devices .card p:last-child { margin-top: auto; }
+.devices .btn { margin-right: 0; }
