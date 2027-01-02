@@ -130,10 +130,30 @@ pages.push({ path: '/for-parents', title: 'For parents', desc: 'GuardianTube for
     '<div class="card">' + pic('eye') + '<h2>What does my child see?</h2><p>A blocked video is hidden, or covered with "Blocked by GuardianTube", and will not play.</p></div>' +
     '<div class="card">' + pic('lock') + '<h2>What is kept about me?</h2><p>Very little, and never your name. Families have no accounts. <a href="/privacy">Exactly what is kept</a>.</p></div></div>' +
     '<div class="two"><div class="panel tint"><h2>It hides</h2><ul><li>What you block yourself: channels, single videos and words in titles.</li><li>What is on the shared list, in the categories you leave on.</li><li>Shorts, if you choose.</li></ul>' +
-    '<p>It is one helpful layer, next to a supervised Google account (Family Link) and talking with your child. It is not a lock.</p></div>' +
+    '<p>It is one helpful layer, next to a supervised Google account (Family Link) and talking with your child. It is not a lock. <a href="/block-youtube-channels">What YouTube\'s own controls can do</a>.</p></div>' +
     '<div class="panel"><h2>You are in control</h2><ul><li>Every switch can be turned off at any time.</li><li>Sharing is off until you turn it on.</li><li>The app works fully without the shared list, or with only the categories you want.</li></ul><p>Your settings sit behind a PIN that you choose, and each child can have their own profile with their own rules.</p></div></div>' +
     '<p>Who decides what goes on the shared list? A person. Reports from parents only start a review, and ' + ext(gsb('/guidelines'), 'public guidelines') + ' say what can be listed.</p>' +
     '<p><a class="btn" href="/set-up">Download and install</a><a class="btn ghost" href="/guide">User guide</a><a class="btn ghost" href="/faq">FAQ</a></p>' });
+
+// The answer to what parents type into a search engine. YouTube's own free controls come first: they may be all a family needs.
+// Checked against YouTube Help on 2 Jan 2027 (answers 13887963 and 13877231).
+const YT_HELP = 'https://support.google.com/youtube/answer/';
+pages.push({ path: '/block-youtube-channels', title: 'How to block YouTube channels on a TV', desc: 'How to block YouTube channels, words and Shorts for your child on a Samsung TV, Android TV or Google TV: first with YouTube\'s own controls, then with GuardianTube.',
+  body: '<p class="lead">There are two free ways, and they work well together. Start with YouTube\'s own controls: they may be all you need.</p>' +
+    '<h2 id="youtube">1. With YouTube\'s own controls</h2><p>These need a ' + ext(YT_HELP + '10314074', 'supervised account') + ' for your child. You change them on your own phone, signed in as the parent.</p>' +
+    '<h3>Block a channel</h3><ol><li>In the YouTube app, open the channel\'s page.</li><li>Tap <strong>More</strong>, then <strong>Block channel for children</strong>.</li><li>Tap <strong>Block</strong> next to your child\'s name, then <strong>Done</strong>.</li></ol>' +
+    '<h3>Limit Shorts</h3><ol><li>In the YouTube app, tap <strong>You</strong>, then <strong>Settings</strong>, then <strong>Family Centre</strong>.</li><li>Choose your child, then <strong>Time management</strong>.</li><li>Set the daily <strong>Shorts Feed limit</strong>.</li></ol>' +
+    '<p class="note">YouTube can move these buttons. Its own help pages: ' + ext(YT_HELP + '13887963', 'blocking channels') + ' and ' + ext(YT_HELP + '13877231', 'all the controls') + '.</p>' +
+    '<h2 id="guardiantube">2. With GuardianTube, on the TV itself</h2><p>GuardianTube is a free YouTube app for TVs, with parental controls added. It is worth the extra set-up if you want to:</p>' +
+    '<ul><li><strong>Block a word.</strong> Every video with that word in its title is hidden, whichever channel it is on.</li>' +
+    '<li><strong>Block from the sofa.</strong> Hold OK on a video, choose <strong>Block</strong> and enter your PIN.</li>' +
+    '<li><strong>Hide Shorts for one child</strong> and leave them on for another.</li>' +
+    '<li><strong>Use a shared list</strong> of channels and videos that other parents reported and a volunteer checked. You can switch it off.</li></ul>' +
+    '<p><a class="btn" href="/set-up">Download and install</a><a class="btn ghost" href="/how-it-works">How it works</a></p>' +
+    '<h3>Before you choose it</h3><ul><li>It works on Samsung TVs from 2021 or later, tested on one model so far. The versions for Samsung TVs from 2017 to 2020, and for Android TV and Google TV, are experimental.</li>' +
+    '<li>It is not in the TV\'s app store. You install it from a computer or phone.</li><li>It is an unofficial app, outside YouTube\'s terms of service, and it may stop working when YouTube changes something.</li></ul>' +
+    '<h2 id="both">Whichever you use</h2><p>No filter catches everything. New channels appear all the time, and blocking one does not block copies of its videos elsewhere. With GuardianTube, also lock the TV\'s own YouTube app and web browser: the <a href="/guide#limits">lock-down checklist</a> shows how.</p>' +
+    next([['/for-parents', 'For parents'], ['/set-up', 'Install'], ['/faq', 'FAQ']]) });
 
 pages.push({ path: '/set-up', title: 'Install GuardianTube', head: 'Download and install', desc: 'Download GuardianTube for your device and install it, step by step: Samsung TVs, Android TV and Google TV.',
   body: '<p class="lead">Each kind of device has its own file and its own steps. Choose yours to begin.</p>' +
@@ -225,6 +245,7 @@ const QA = [
   ['Which devices does it work on?', '<strong>Tested:</strong> <a href="/set-up#samsung">Samsung TVs from 2021 or later</a>, on one model so far. <strong>Experimental:</strong> <a href="/set-up#older">Samsung TVs from 2017 to 2020</a>, and <a href="/set-up#android">Android TV and Google TV</a>; neither has been tried on a real TV yet. <strong>Planned:</strong> Android phones and tablets, Fire TV, Roku and others. It does not run on those yet.'],
   ['Who decides what is on the shared list?', 'A person. Reports from parents only go into a queue. A volunteer reviewer looks at each one and decides, following the ' + ext(gsb('/guidelines'), 'guidelines') + '. Nothing is listed automatically.'],
   ['Will it block everything unsuitable?', 'No. New channels and videos appear all the time, and the app does not judge videos by itself. It helps, but it is not a lock. Keep a supervised Google account (Family Link) on too, and see <a href="/guide#limits">what it does not stop</a>.'],
+  ['Can YouTube\'s own controls do this?', 'Partly. With a supervised account you can block channels and limit Shorts from your own phone. GuardianTube adds blocking by word, blocking from the TV and a shared list. <a href="/block-youtube-channels">How to do both</a>.'],
   ['What do the age presets do?', 'They choose which categories of the shared list apply, switch Shorts on or off, and add a few starter words that hide videos by title. They are a starting point, not an age rating. <a href="/guide#presets">The user guide</a> has the table.'],
   ['A video is hidden, but I think it is fine. What do I do?', 'If it was your own block or blocked word, remove it under Content filters. If the shared list hides it, you can switch off that category, or the whole shared list. You can also ' + ext(gsb('/appeal'), 'contest the listing') + ' on the GuardianSupportBlock site.'],
   ['What gets sent when I share a block?', 'The channel or video ID, a category, the app name and version, and the app\'s random install code. Never a word you blocked, a title, a profile name or what your family watches. The <a href="/privacy">privacy page</a> has the full list.'],
