@@ -3,7 +3,9 @@
 const C = require('./config.js');
 const gsb = (p) => C.GSB_SITE_URL + (p || '');
 const ext = (href, label) => '<a href="' + href + '" rel="noopener noreferrer">' + label + '</a>';
-const next = (links) => '<p class="next"><strong>Next:</strong> ' + links.map((l) => '<a href="' + l[0] + '">' + l[1] + '</a>').join(' · ') + '</p>';
+// The address may break before its @ on a narrow screen, never inside a word.
+const MAIL = C.CONTACT_EMAIL.replace('+', '+<wbr>').replace('@', '<wbr>@');
+const next = (links) => '<p class="next"><strong>Next:</strong> ' + links.map((l) => '<a href="' + l[0] + '">' + l[1] + '</a>').join('<span aria-hidden="true"> · </span>') + '</p>';
 const toc = (items) => '<nav class="toc" aria-label="On this page"><h2>On this page</h2><ol>' + items.map((i) => '<li><a href="#' + i[0] + '">' + i[1] + '</a></li>').join('') + '</ol></nav>';
 const { mark } = require('../../tools/mark.js');
 // Icons on coloured tiles (site/src/icons.js). Decoration only, so no text for screen readers.
@@ -109,7 +111,7 @@ pages.push({ path: '/', title: 'GuardianTube', head: 'Parental controls for YouT
     '<div class="card">' + pic('block') + '<h3>Your own blocks</h3><p>Block a channel from any of its videos, or add a word to hide every video with that word in the title. Your blocks stay on your device unless you share them.</p></div>' +
     '<div class="card">' + pic('share') + '<h3>A shared list, if you want it</h3><p>GuardianTube can also hide channels and videos that other parents reported and a volunteer checked. Switch off any category, or the whole list.</p></div>' +
     '<div class="card">' + pic('shield') + '<h3>A speed bump, not a lock</h3><p>It works inside GuardianTube only. Other YouTube apps and web browsers are not filtered unless you lock them. The <a href="/guide#limits">lock-down checklist</a> shows how.</p></div></div>' +
-    '<p class="next"><strong>Next:</strong> <a href="/set-up">Install</a> · <a href="/for-parents">For parents</a> · <a href="/guide">User guide</a> · <a href="/faq">FAQ</a></p>' });
+    next([['/set-up', 'Install'], ['/for-parents', 'For parents'], ['/guide', 'User guide'], ['/faq', 'FAQ']]) });
 
 pages.push({ path: '/how-it-works', title: 'How it works', desc: 'How GuardianTube hides what you block, and how the optional shared block list from GuardianSupportBlock works.',
   body: '<p class="lead">From one parent\'s block to every app that uses the list, in four steps.</p>' + flow +
@@ -145,8 +147,8 @@ pages.push({ path: '/set-up', title: 'Install GuardianTube', head: 'Download and
     '<h2 id="which">Which device do I have?</h2>' +
     '<ul><li><strong>Samsung:</strong> open Settings, then Support, then About This TV, and find the model code, such as QE50<strong>Q60C</strong>AUXXU. Skip the first two letters and the screen size, then match the rest to the table. The bold letter shows the year.</li>' +
     '<li><strong>Android TV or Google TV:</strong> the TV, stick or box has the Google Play Store. In Settings, open System or Device Preferences, then About, and find the Android TV OS version: it must be 7 or later.</li></ul>' +
-    '<div class="scroll"><table class="data whole"><caption>Which file to install</caption><thead><tr><th scope="col">Your device</th><th scope="col">Looks like</th><th scope="col">File</th><th scope="col">How to install</th></tr></thead><tbody>' +
-    TV_YEARS.map((r) => '<tr>' + r.map((c) => '<td>' + c + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>' +
+    '<div class="scroll"><table class="data stack"><caption>Which file to install</caption><thead><tr><th scope="col">Your device</th><th scope="col">Looks like</th><th scope="col">File</th><th scope="col">How to install</th></tr></thead><tbody>' +
+    TV_YEARS.map((r) => '<tr>' + r.map((c, i) => i ? '<td>' + c + '</td>' : '<th scope="row">' + c + '</th>').join('') + '</tr>').join('') + '</tbody></table></div>' +
     '<p class="note">Not sure, or yours is not like these? See the ' + ext(WHICH_TV_URL, 'full guide on GitHub') + '.</p>' +
     '<h2 id="samsung">Samsung TVs, 2021 or later</h2><p>Samsung TVs take the file from a free tool called ' + ext(C.APPS2SAMSUNG_URL, 'Apps2Samsung') + '.</p>' +
     '<p><a class="btn" href="' + DOWNLOAD_URL + '" rel="noopener noreferrer">Download for Samsung TVs</a></p><ol class="steps">' +
@@ -159,7 +161,7 @@ pages.push({ path: '/set-up', title: 'Install GuardianTube', head: 'Download and
     '<div class="card warn" id="older"><h2>Older Samsung TVs, 2017 to 2020: Experimental</h2>' +
     '<p>There is a separate version for Samsung TVs from 2017 to 2020 (Tizen 3 to 5.5). <strong>It is experimental: it has been tried in old web browsers on a computer, but not yet on a real TV.</strong> It may not install, start or play videos, so check that it blocks what you expect before a child uses it.</p>' +
     '<p>If you have one of these TVs, you are very welcome to try it and tell us how it went, good or bad. Install it with <a href="#samsung">the same steps</a>, using this file instead.</p>' +
-    '<p><a class="btn ghost" href="' + OLD_URL + '" rel="noopener noreferrer">Download the experimental version</a>' +
+    '<p><a class="btn ghost" href="' + OLD_URL + '" rel="noopener noreferrer">Download (experimental)</a>' +
     '<a class="btn ghost" href="' + DEVICE_REPORT_URL + '" rel="noopener noreferrer">Tell us how it went</a></p>' +
     '<p class="note">The report form is on GitHub and is public, so leave out names and your PIN. To ask something first, use ' + ext(DISCUSS_URL, 'Discussions') + '.</p></div>' +
     '<div class="card warn" id="android"><h2>Android TV and Google TV: Experimental</h2>' +
@@ -168,7 +170,7 @@ pages.push({ path: '/set-up', title: 'Install GuardianTube', head: 'Download and
     '<li>On the phone or computer, download the file below and send it to the TV.</li>' +
     '<li>Open the file on the TV. If the TV asks, allow that app to install unknown apps, then choose Install. If the TV refuses the file, try the 64-bit one.</li>' +
     '<li>Open GuardianTube. ' + FIRST_START + '.</li></ol>' +
-    '<p><a class="btn ghost" href="' + ANDROID_URL + '" rel="noopener noreferrer">Download the experimental version</a>' +
+    '<p><a class="btn ghost" href="' + ANDROID_URL + '" rel="noopener noreferrer">Download (experimental)</a>' +
     '<a class="btn ghost" href="' + ANDROID64_URL + '" rel="noopener noreferrer">64-bit file</a>' +
     '<a class="btn ghost" href="' + DEVICE_REPORT_URL + '" rel="noopener noreferrer">Tell us how it went</a></p>' +
     '<p class="note">Testers are very welcome, whether it works or not. The report form is on GitHub and is public, so leave out names and your PIN. To ask something first, use ' + ext(DISCUSS_URL, 'Discussions') + '. When you have finished setting up, turn unknown apps off again.</p></div>' +
@@ -188,10 +190,13 @@ pages.push({ path: '/guide', title: 'User guide', desc: 'Using GuardianTube day 
     'A PIN is 4 digits, chosen on a number pad on the screen, so it works with any remote. Pick one your child does not know from elsewhere, and enter it out of their sight.</p>' +
     '<h2 id="presets">What the age presets do</h2>' + presets +
     '<h2 id="blocking">Blocking as you go</h2><p>Hold OK on any video to open a small menu with <strong>Block</strong> for its channel and <strong>Block a word</strong>. Both ask for the PIN; after that, more blocks need none for the <strong>Stay unlocked for</strong> time. This is how most of your blocking will happen.</p>' +
-    '<p>In the parent menu: <strong>Content filters</strong> holds the <strong>Age preset</strong>, <strong>Categories to block</strong>, <strong>Blocked words</strong>, <strong>Blocked channels</strong>, <strong>Enable Shorts</strong> and <strong>Pause all blocks</strong>. ' +
-    '<strong>PIN security</strong> holds <strong>Stay unlocked for</strong>: the menus stay open that long after the PIN or your last choice in them, so choose a short time. <strong>Lock now</strong> closes them at once. <strong>PIN to relax a profile</strong>, off until you turn it on, keeps the stricter rules when somebody switches to a less strict profile, until the PIN is entered. <strong>PIN to open a parent\'s profile</strong>, also off until you turn it on, asks for the PIN before your own profile, or watching as a guest, opens. ' +
-    'On your own profile, <strong>Parents\' profiles</strong> under <strong>Content filters</strong> can be set to <strong>Nothing blocked</strong>: no filter and Shorts on, for parents\' profiles only, and always behind the PIN. ' +
-    '<strong>GuardianSupportBlock Settings</strong> holds <strong>Enable GuardianSupportBlock</strong>, which is on from first start, and two optional switches that are off until you turn them on: <strong>Suggest my blocks for review</strong> and <strong>Share word-hidden videos</strong>. The words themselves are never sent in readable form. <strong>Share usage anonymously</strong>, under <strong>About GuardianTube</strong>, is on until you turn it off: at most once a day it tells us that a device is in use, and once a month which features are on. It starts the day after you first open the app on your own profile. <a href="/privacy#counts">What is sent</a>.</p>' +
+    '<h3>What is in the parent menu</h3><ul class="menu-list"><li><strong>Content filters:</strong> the age preset, the categories to block, blocked words, blocked channels, Enable Shorts, and Pause all blocks. ' +
+    'On your own profile it also has <strong>Parents\' profiles</strong>, which can be set to <strong>Nothing blocked</strong>: no filter and Shorts on, for parents\' profiles only, and always behind the PIN.</li>' +
+    '<li><strong>PIN security:</strong><ul><li><strong>Stay unlocked for</strong> keeps the menus open that long after the PIN or your last choice in them, so choose a short time. <strong>Lock now</strong> closes them at once.</li>' +
+    '<li><strong>PIN to relax a profile</strong> keeps the stricter rules when somebody switches to a less strict profile, until the PIN is entered. It is off until you turn it on.</li>' +
+    '<li><strong>PIN to open a parent\'s profile</strong> asks for the PIN before your own profile, or watching as a guest, opens. It is off until you turn it on.</li></ul></li>' +
+    '<li><strong>GuardianSupportBlock Settings:</strong> <strong>Enable GuardianSupportBlock</strong> is on from first start. <strong>Suggest my blocks for review</strong> and <strong>Share word-hidden videos</strong> are off until you turn them on. The words themselves are never sent in readable form.</li>' +
+    '<li><strong>About GuardianTube:</strong> <strong>Share usage anonymously</strong> is on until you turn it off. At most once a day it tells us that a device is in use, and once a month which features are on. It starts the day after you first open the app on your own profile. <a href="/privacy#counts">What is sent</a>.</li></ul>' +
     '<h2 id="profiles">Your child\'s profile</h2><p>Add your child\'s profile on the Who\'s watching screen, with their supervised Google account if they have one. On a Samsung TV, choose YouTube\'s <strong>Sign in with your remote</strong> and type your child\'s email address and password on the screen: a phone may offer only your own accounts. Then give that profile its own age preset. When you finish, choose <strong>Lock now</strong> under <strong>PIN security</strong> before you hand the remote back.</p>' +
     '<h2 id="limits">The lock-down checklist: what it does not stop, and what to do about each</h2><p>GuardianTube only works inside its own app, and its PIN is a speed bump. Go through these once.</p>' + limitsList +
     '<h2 id="child">What your child sees</h2><ul><li>A blocked channel or video is hidden from lists, or its tile is covered with the words "Blocked by GuardianTube".</li>' +
@@ -227,17 +232,17 @@ const QA = [
   ['Can you see what my children watch?', 'No. The app never sends a watch history. If you switch on <strong>Share word-hidden videos</strong>, it sends the ID of a video that one of your blocked words hid, which can include a video your child tried to open. The words themselves are never sent in readable form.'],
   ['What happens if I forget the PIN?', 'Nobody can look it up or reset it: it never leaves the device. Delete the app and install it again. That clears the PIN and your blocks, and you can bring the blocks back with your backup code if backup was on. <a href="/guide#pin">More in the user guide</a>.'],
   ['What does "Pause all blocks" do?', 'It switches every block off for a limited time, for every profile, for example while an adult watches. It asks for the PIN first, and it can be ended at once from the GuardianTube menu.'],
-  ['Who runs this?', C.AUTHOR + ' makes GuardianTube. Contact: <a href="mailto:' + C.CONTACT_EMAIL + '">' + C.CONTACT_EMAIL + '</a>. The code is on ' + ext(C.GT_REPO_URL, 'GitHub') + '.'],
+  ['Who runs this?', C.AUTHOR + ' makes GuardianTube. Contact: <a href="mailto:' + C.CONTACT_EMAIL + '">' + MAIL + '</a>. The code is on ' + ext(C.GT_REPO_URL, 'GitHub') + '.'],
   ['Can I help?', 'Yes. To review what parents report, see ' + ext(gsb('/apply'), 'how to become a reviewer') + ' on the GuardianSupportBlock site. To work on the app, see <a href="/for-developers">for developers</a>.']
 ];
 pages.push({ path: '/faq', title: 'Questions and answers', head: 'FAQ', desc: 'Answers about GuardianTube: cost, which devices, installing, privacy, the PIN and who decides what is listed.',
   body: '<p class="lead">Short answers to the things people ask most.</p><div class="faq">' + QA.map((q) => '<details><summary>' + q[0] + '</summary><p>' + q[1] + '</p></details>').join('') + '</div>' +
-    '<p>Still stuck? Write to <a href="mailto:' + C.CONTACT_EMAIL + '">' + C.CONTACT_EMAIL + '</a>.</p>' });
+    '<p>Still stuck? Write to <a href="mailto:' + C.CONTACT_EMAIL + '">' + MAIL + '</a>.</p>' });
 
 pages.push({ path: '/privacy', title: 'Privacy', desc: 'What the GuardianTube app sends, when, and what never leaves your device.',
   body: '<p class="lead">What leaves your device, and when. This website sets no cookies, has no adverts or analytics and loads nothing from other sites. The app sends an anonymous count of devices in use and which features are on, which you can switch off.</p>' +
-    '<p>GuardianTube is made by ' + C.AUTHOR + '. For any question about your information, write to <a href="mailto:' + C.CONTACT_EMAIL + '">' + C.CONTACT_EMAIL + '</a>. This notice has not had a legal review.</p>' +
-    '<h2>What the app sends</h2><div class="scroll"><table class="data"><caption>Everything the GuardianTube app sends to this website and to the GuardianSupportBlock service</caption><thead><tr><th scope="col">What</th><th scope="col">When</th><th scope="col">What is sent</th></tr></thead><tbody>' +
+    '<p>GuardianTube is made by ' + C.AUTHOR + '. For any question about your information, write to <a href="mailto:' + C.CONTACT_EMAIL + '">' + MAIL + '</a>. This notice has not had a legal review.</p>' +
+    '<h2>What the app sends</h2><div class="scroll"><table class="data stack"><caption>Everything the GuardianTube app sends to this website and to the GuardianSupportBlock service</caption><thead><tr><th scope="col">What</th><th scope="col">When</th><th scope="col">What is sent</th></tr></thead><tbody>' +
     '<tr><th scope="row">List check</th><td>Always: when the app starts and about every 15 minutes while it is on, even with all sharing off</td><td>A request for the list file. No install code, nothing about your family.</td></tr>' +
     '<tr><th scope="row">Version check</th><td>On by default: when the app starts and when it wakes, at most every 12 hours. A parent can switch it off: Settings, GuardianTube Settings, About GuardianTube, Check for updates automatically</td><td>A request to this website for one tiny file holding the newest version number. No install code, nothing about your family. It only tells a parent that an update exists; it never installs anything.</td></tr><tr><th scope="row">A report</th><td>Only with <strong>Suggest my blocks for review</strong> on, when you block or unblock</td><td>The install code, a channel ID or video ID, a category, the app name and version</td></tr>' +
     '<tr><th scope="row">Anonymous count</th><td>On by default, at most once a day, starting the day after a parent first opens the app on their own profile. The app says so, and a parent can switch it off at any time, in Settings, GuardianTube Settings, About GuardianTube, <strong>Share usage anonymously</strong></td><td>The app name and version, the device\'s software version, and whether this is the device\'s first count ever, this week or this month. No install code, nothing about your family.</td></tr>' +
@@ -259,7 +264,7 @@ pages.push({ path: '/for-developers', title: 'For developers', desc: 'Build Guar
     '<h2>Build the TV packages</h2><p><strong>Samsung:</strong> <code>tools/build-standalone</code> builds TizenTube from the source in the repository, with GuardianTube in front, into an unsigned <code>dist/GuardianTube.wgt</code> (add <code>--old</code> for the experimental package for 2017 to 2020 TVs). ' + ext(C.APPS2SAMSUNG_URL, 'Apps2Samsung') + ' installs it on a TV and signs it for you.</p>' +
     '<p><strong>Android TV and Google TV (experimental):</strong> <code>tools/build-android arm</code> or <code>arm64</code> puts the same script inside TizenTube Cobalt and writes an APK. It needs the Android SDK; the notes are in <code>clients/android/</code>.</p>' +
     '<h2>Other platforms</h2><p>The filter engine in <code>core/</code> is platform-neutral. The repository has clients for Samsung TVs and, as an experiment, for Android TV and Google TV. Android phones and tablets, Fire TV and Roku are planned. A client for another platform is a welcome contribution.</p>' +
-    '<h2>Contribute</h2><p>Read <code>CONTRIBUTING.md</code> and <code>CODE_OF_CONDUCT.md</code> in the repository, run <code>tools/check</code> before you send a change, and use the issue templates for bugs and ideas. To report a security problem privately, see <code>SECURITY.md</code> or write to <a href="mailto:' + C.CONTACT_EMAIL + '">' + C.CONTACT_EMAIL + '</a>.</p>' +
+    '<h2>Contribute</h2><p>Read <code>CONTRIBUTING.md</code> and <code>CODE_OF_CONDUCT.md</code> in the repository, run <code>tools/check</code> before you send a change, and use the issue templates for bugs and ideas. To report a security problem privately, see <code>SECURITY.md</code> or write to <a href="mailto:' + C.CONTACT_EMAIL + '">' + MAIL + '</a>.</p>' +
     '<h2>The shared list and its API</h2><p>The block list is a separate project, GuardianSupportBlock, with its own website, ' + ext(gsb('/api-docs'), 'API documentation') + ' and open data.</p>' });
 
 // The Sponsor page. A function of the config so a test can try a funding address; the button shows only for a non-empty https address.

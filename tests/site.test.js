@@ -61,7 +61,7 @@ test('the Android TV version is always called experimental, for TVs only, with a
 });
 test('the install page says how to tell which TV you have, and which file each year needs', () => {
   const part = (read('set-up/index.html').match(/id="which"[\s\S]*?<h2 id="samsung"/) || [''])[0];
-  const row = (years) => (part.match(new RegExp('<tr><td>' + years + '[\\s\\S]*?</tr>')) || [''])[0];
+  const row = (years) => (part.match(new RegExp('<tr><th scope="row">' + years + '[\\s\\S]*?</tr>')) || [''])[0];
   assert.ok(/About This TV/.test(part));
   assert.ok(row('Samsung, 2021 to 2026').includes('/GuardianTube.wgt"') && row('Samsung, 2017 to 2020').includes('/GuardianTube-Old-Experimental.wgt"') && /\(Experimental\)/.test(row('Samsung, 2017 to 2020')));
   assert.ok(row('Android TV or Google TV').includes('/GuardianTube-AndroidTV-Experimental.apk"') && /\(Experimental\)/.test(row('Android TV or Google TV')));
@@ -167,4 +167,12 @@ test('style.css carries the shared SPONSOR-PAGE block byte for byte, outside the
   const blk = fs.readFileSync(ref, 'utf8').replace(/\n$/, '');
   assert.ok(css.includes(blk));
   assert.ok(css.indexOf(blk) > css.indexOf('/* ONE-DEV-BASE END */'));
+});
+test('a table read as cards on a phone names every cell after its column', () => {
+  for (const p of ['set-up/index.html', 'privacy/index.html']) {
+    const t = (read(p).match(/<table class="data stack">[\s\S]*?<\/table>/) || [''])[0];
+    const heads = [...t.matchAll(/<th scope="col">(.*?)<\/th>/g)].map((m) => m[1]), rows = t.match(/<tr><th scope="row">[\s\S]*?<\/tr>/g) || [];
+    assert.ok(heads.length > 2 && rows.length > 2, p);
+    for (const r of rows) assert.deepEqual([...r.matchAll(/<td data-label="(.*?)">/g)].map((m) => m[1]), heads.slice(1), p);
+  }
 });

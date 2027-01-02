@@ -150,6 +150,55 @@ footer.bottom .foot-credit { max-width: 52rem; margin: .8rem auto 0; font-size: 
 footer.bottom .foot-links { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 .2rem; margin: .4rem 0; }
 footer.bottom .foot-links a { display: inline-flex; align-items: center; gap: .35rem; min-height: 2.75rem; padding: 0 .35rem; }
 footer.bottom .gh { width: 1rem; height: 1rem; fill: currentColor; }
+/* Questions: a chevron at the right, so a long question wraps in line with itself. */
+.faq summary { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); list-style: none; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: ""; flex: none; width: .5rem; height: .5rem; margin-right: .2rem; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: translateY(-.15rem) rotate(45deg); }
+.faq details[open] summary::after { transform: translateY(.1rem) rotate(225deg); }
+.grid .panel { margin: 0; }
+/* Phones */
+@media (max-width: 40rem) {
+  html { scroll-padding-top: 5rem; }
+  /* The menu stays in reach; opened, it scrolls inside the window. */
+  header.top { position: sticky; top: 0; z-index: 20; margin: 0 calc(-1 * var(--gutter)); padding: var(--sp-1) var(--gutter); background: var(--bg); }
+  header.top nav { max-height: calc(100vh - 5rem); overflow-y: auto; }
+  h1, h2, h3 { text-wrap: balance; }
+  h1 { margin-top: var(--sp-5); font-size: 1.85rem; }
+  h2 { margin-top: 2rem; font-size: 1.4rem; }
+  .lead { font-size: 1.1rem; line-height: 1.5; }
+  .hero { gap: var(--sp-4); padding-top: var(--sp-5); }
+  ul, ol { padding-left: 1.2rem; }
+  /* Buttons fill the width, one under the other. */
+  .btn { display: flex; justify-content: center; margin: .6rem 0; text-align: center; }
+  /* A card with an icon: the icon beside its title, the words underneath. */
+  .grid { gap: .8rem; }
+  .card, .panel { padding: 1rem 1.1rem; }
+  .card:has(> .i3) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .6rem .8rem; }
+  .card:has(> .i3) > * { grid-column: 1 / -1; margin: 0; }
+  .card:has(> .i3) > .i3 { grid-column: 1; width: 2.4rem; height: 2.4rem; }
+  .card:has(> .i3) > .i3 + * { grid-column: 2; }
+  .logos { display: grid; gap: .9rem; margin: var(--sp-4) 0; padding: 1rem 1.1rem; }
+  /* A wide table read as one card for each row, every value under its column's name. */
+  table.stack, table.stack tbody, table.stack tr, table.stack th, table.stack td { display: block; }
+  table.stack caption { display: block; }
+  table.stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  table.stack tr { margin: 0 0 .8rem; padding: .8rem 1rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+  table.data.stack tbody th, table.data.stack tbody td { padding: 0; border: 0; text-align: left; white-space: normal; }
+  table.data.stack tbody th { font-size: 1.08rem; }
+  table.stack td::before { content: attr(data-label); display: block; margin-top: .55rem; color: var(--muted); font-size: .82rem; font-weight: 600; }
+  .todo > li { border-color: var(--border); }
+  /* Where to go next: small buttons, without the dots between them. */
+  .next:has(> a) { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+  .next > strong { flex-basis: 100%; }
+  .next > span { display: none; }
+  .next > a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); font-weight: 600; text-decoration: none; }
+  footer.bottom { margin-top: 2.2rem; }
+  footer.bottom .foot-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 .4rem; margin: .8rem 0; }
+  footer.bottom .foot-links > span { display: none; }
+  footer.bottom .foot-links a { justify-content: center; padding: 0; white-space: nowrap; }
+  footer.bottom .foot-credit { text-align: left; }
+}
+@media (max-width: 22rem) { .brand { font-size: .9rem; } .brand svg { width: 1.7rem; height: 1.7rem; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 /* ONE-DEV-BASE END */
 
@@ -275,13 +324,17 @@ a.sp-card h3 { color: var(--accent-strong); }
 @media (max-width: 56.25rem) { .big3 { grid-template-columns: 1fr; } .big3 li + li::before { left: 50%; top: -1.2rem; transform: translateX(-50%) rotate(135deg); } .tour { grid-template-columns: minmax(0, 1fr); } .flow { grid-template-columns: 1fr 1fr; } .step + .step::before, .step + .step::after { display: none; } }
 @media (max-width: 34rem) { .flow { grid-template-columns: 1fr; } }
 @media (max-width: 40rem) {
-  .flow { grid-template-columns: 1fr 1fr; gap: 1.1rem .6rem; margin: 1.2rem 0 1.5rem; }
-  .step { padding: 1.2rem .7rem .8rem; gap: .35rem; border-radius: 14px; }
-  .step-ico { width: 2.8rem; height: 2.8rem; }
-  .step strong { font-size: .95rem; } .step .why { font-size: .82rem; line-height: 1.4; } .step .tag { font-size: .72rem; }
+  /* The steps run down the page, each with its icon at the left. */
+  .flow { grid-template-columns: minmax(0, 1fr); gap: .8rem; margin: 1.2rem 0 1.5rem; }
+  .step { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .3rem .9rem; padding: 1rem 1.1rem; border-radius: var(--radius-card); }
+  .step .num { top: .55rem; left: .6rem; z-index: 1; width: 1.5rem; height: 1.5rem; font-size: .8rem; box-shadow: 0 0 0 3px var(--surface); }
+  .step .step-ico { grid-row: 1 / span 3; align-self: start; width: 2.9rem; height: 2.9rem; margin: .2rem 0 0 .2rem; }
+  .step strong { grid-column: 2; }
+  .step .why, .step .tag { grid-column: 2; }
+  .step .tag { justify-self: start; }
   .tour { padding: .8rem; gap: .8rem; margin: .8rem 0 1.2rem; }
   .tour-steps label { padding: .6rem .7rem .6rem 3rem; } .tour-steps .num { left: .6rem; top: .6rem; }
-  .tour-steps .why { font-size: .82rem; }
+  .tour-steps .why { font-size: .9rem; }
   .tvfig { padding: .6rem; border-radius: 14px; }
   .tour .tvscroll { overflow-x: auto; max-width: 100%; }
 }
@@ -299,7 +352,7 @@ a.sp-card h3 { color: var(--accent-strong); }
 .logos.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem 1.5rem; }
 @media (max-width: 56.25rem) { .logos.three { grid-template-columns: 1fr; } .logos.three li { display: grid; grid-template-columns: 7rem minmax(0, 1fr); } }
 /* On a phone the whole TV fits the width. */
-@media (max-width: 40rem) { .tvbox { min-width: 0; } table.whole { min-width: 40rem; } }
+@media (max-width: 40rem) { .tvbox { min-width: 0; } }
 .maker-samsung { width: 8.5rem; height: 2.2rem; fill: #1428a0; } .maker-android { width: 3.4rem; height: 3.4rem; fill: #3ddc84; }
 .logos .maker-samsung { width: 7rem; height: 1.8rem; }
 @media (prefers-color-scheme: dark) { .maker-samsung { fill: #ffffff; } }
@@ -310,3 +363,20 @@ a.sp-card h3 { color: var(--accent-strong); }
 .screen .hid { display: grid; place-items: center; border: 1px solid #59606d; background: #1d2026; }
 .screen .hid svg { width: 7cqw; height: 7cqw; }
 .screen .hid + .name { color: #a9b0bc; }
+/* Phones, this site only */
+@media (max-width: 40rem) {
+  .big3 { gap: .8rem; }
+  .big3 li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .2rem .9rem; padding: 1rem 1.1rem; text-align: left; }
+  .big3 li + li::before { display: none; }
+  .big3 .num { top: .55rem; left: .6rem; z-index: 1; width: 1.5rem; height: 1.5rem; font-size: .8rem; transform: none; box-shadow: 0 0 0 3px var(--surface); }
+  .big3 .i3 { grid-row: 1 / span 2; align-self: start; width: 2.9rem; height: 2.9rem; margin: .2rem 0 0 .2rem; }
+  .big3 strong { align-self: end; margin: 0; font-size: 1.1rem; } .big3 p { align-self: start; }
+  .devices .maker { height: 2.4rem; margin-bottom: .6rem; } .devices .maker-android { width: 2.6rem; height: 2.6rem; }
+  .devices .card p { margin-bottom: .8rem; }
+  .logos.three li { grid-template-columns: 5.5rem minmax(0, 1fr); gap: .9rem; }
+  .logos.three li > :first-child { justify-self: center; }
+  .logos .maker-samsung { width: 5.5rem; height: 1.5rem; }
+  .sp-actions { width: 100%; }
+  .sp-card { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .5rem .8rem; padding: 1rem 1.1rem; }
+  .sp-card > * { grid-column: 1 / -1; } .sp-card > .sp-ico { grid-column: 1; width: 2.4rem; height: 2.4rem; margin: 0; } .sp-card > .sp-ico + * { grid-column: 2; }
+}
