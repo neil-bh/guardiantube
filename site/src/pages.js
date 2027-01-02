@@ -50,7 +50,7 @@ const deviceCards = '<div class="grid devices">' + DEVICES.map((d) => '<div clas
 const FIRST_START = '<strong>First-time set-up</strong> leads you through three steps: sign in with your own (parent) account, choose a PIN, and add your child';
 const DEVICE_REPORT_URL = C.GT_REPO_URL + '/issues/new?template=device_support.yml';
 const DISCUSS_URL = C.GT_REPO_URL + '/discussions';
-const INSTALL_LINE = 'Choose your device on the <a href="/set-up">install page</a>, download its file and follow the steps.';
+const INSTALL_LINE = 'Choose your device on the <a href="/set-up">install page</a> and follow its steps.';
 
 const LIMITS = [
   ['The device\'s own YouTube app is still there', 'The ordinary YouTube app stays installed and is not filtered. To a child it is one press away.',
@@ -156,31 +156,32 @@ pages.push({ path: '/block-youtube-channels', title: 'How to block YouTube chann
     next([['/for-parents', 'For parents'], ['/set-up', 'Install'], ['/faq', 'FAQ']]) });
 
 pages.push({ path: '/set-up', title: 'Install GuardianTube', head: 'Download and install', desc: 'Download GuardianTube for your device and install it, step by step: Samsung TVs, Android TV and Google TV.',
-  body: '<p class="lead">Each kind of device has its own file and its own steps. Choose yours to begin.</p>' +
+  body: '<p class="lead">Each kind of device has its own version and its own steps. Choose yours to begin.</p>' +
     '<h2 id="devices">Choose your device</h2>' + deviceCards +
     '<p class="note"><strong>Experimental</strong> means that nobody has told us yet how it runs on a real device. It may not install, start or play videos. <a href="#which">Which device do I have?</a></p>' +
     '<p class="note">Every file is free and comes straight from ' + ext(RELEASE_URL, 'the latest release on GitHub') + '. Android phones and tablets are planned; these files are for TVs only.</p>' +
     '<h2>How it goes, on every device</h2>' +
-    '<ol class="big3"><li><span class="num" aria-hidden="true">1</span>' + ICON.download + '<strong>Download</strong><p>Save the <a href="#which">file for your device</a> on a computer or phone.</p></li>' +
-    '<li><span class="num" aria-hidden="true">2</span>' + ICON.install + '<strong>Install</strong><p>Send it across with a free tool: <a href="#samsung">Samsung</a> or <a href="#android">Android TV</a>.</p></li>' +
+    '<ol class="big3"><li><span class="num" aria-hidden="true">1</span>' + ICON.download + '<strong>Get ready</strong><p>Get the free tool or file <a href="#devices">for your device</a> on a computer or phone.</p></li>' +
+    '<li><span class="num" aria-hidden="true">2</span>' + ICON.install + '<strong>Install</strong><p>Send GuardianTube to the TV: <a href="#samsung">Samsung steps</a> or <a href="#android">Android TV steps</a>.</p></li>' +
     '<li><span class="num" aria-hidden="true">3</span>' + ICON.age + '<strong>Open and set up</strong><p>Sign in with your own account, choose a PIN and add your child.</p></li></ol>' +
     '<h2 id="which">Which device do I have?</h2>' +
     '<ul><li><strong>Samsung:</strong> open Settings, then Support, then About This TV, and find the model code, such as QE50<strong>Q60C</strong>AUXXU. Skip the first two letters and the screen size, then match the rest to the table. The bold letter shows the year.</li>' +
     '<li><strong>Android TV or Google TV:</strong> the TV, stick or box has the Google Play Store. In Settings, open System or Device Preferences, then About, and find the Android TV OS version: it must be 7 or later.</li></ul>' +
-    '<div class="scroll"><table class="data stack"><caption>Which file to install</caption><thead><tr><th scope="col">Your device</th><th scope="col">Looks like</th><th scope="col">File</th><th scope="col">How to install</th></tr></thead><tbody>' +
+    '<div class="scroll"><table class="data stack"><caption>Which version to install</caption><thead><tr><th scope="col">Your device</th><th scope="col">Looks like</th><th scope="col">File</th><th scope="col">How to install</th></tr></thead><tbody>' +
     TV_YEARS.map((r) => '<tr>' + r.map((c, i) => i ? '<td>' + c + '</td>' : '<th scope="row">' + c + '</th>').join('') + '</tr>').join('') + '</tbody></table></div>' +
     '<p class="note">Not sure, or yours is not like these? See the ' + ext(WHICH_TV_URL, 'full guide on GitHub') + '.</p>' +
-    '<h2 id="samsung">Samsung TVs, 2021 or later</h2><p>Samsung TVs take the file from a free tool called ' + ext(C.APPS2SAMSUNG_URL, 'Apps2Samsung') + '.</p>' +
-    '<p><a class="btn" href="' + DOWNLOAD_URL + '" rel="noopener noreferrer">Download for Samsung TVs</a></p><ol class="steps">' +
-    '<li><strong>Download the file</strong> above, GuardianTube.wgt, on the computer or phone you will install from. It must be on the same home network as the TV.</li>' +
-    '<li><strong>Get Apps2Samsung on the same computer or phone.</strong> It is free and runs on Windows, Mac, Linux, Android and iPhone: ' + ext(C.APPS2SAMSUNG_URL + '#get-it', 'how to get Apps2Samsung') + '.</li>' +
-    '<li><strong>Turn on Developer Mode on the TV.</strong> Samsung TVs only take apps from outside their own store in this mode: ' + ext(C.APPS2SAMSUNG_URL + '/wiki/FAQ#-how-to-enable-developer-mode-on-your-tv', 'how to turn it on') + '.</li>' +
-    '<li><strong>Install.</strong> Open Apps2Samsung, pick your TV, choose the file you saved and press Install. The first time, it asks you to sign in to your Samsung account, to make the certificate the TV needs.</li>' +
+    '<h2 id="samsung">Samsung TVs, 2021 or later</h2><p>GuardianTube is in the app list of ' + ext(C.APPS2SAMSUNG_URL, 'Apps2Samsung') + ', a free tool that puts apps on Samsung TVs. There is no file to download first.</p>' +
+    '<p><a class="btn" href="' + C.APPS2SAMSUNG_URL + '#get-it" rel="noopener noreferrer">Get Apps2Samsung</a></p><ol class="steps">' +
+    '<li><strong>Put Apps2Samsung on a computer or phone</strong> that is on the same home network as the TV. It runs on Windows, Mac, Linux, Android and iPhone. A computer or an Android phone is easiest: an iPhone needs extra steps.</li>' +
+    '<li><strong>Turn on Developer Mode on the TV.</strong> Samsung TVs only take apps from outside their own store in this mode. Apps2Samsung shows you the steps when you press Fix Developer Mode, or read ' + ext(C.APPS2SAMSUNG_URL + '/wiki/FAQ#-how-to-enable-developer-mode-on-your-tv', 'how to turn it on') + '.</li>' +
+    '<li><strong>Find GuardianTube.</strong> In Apps2Samsung, pick your TV, then type GuardianTube in the search box and open it.</li>' +
+    '<li><strong>Choose &ldquo;2021 or later&rdquo;, then press Install.</strong> Check this choice: the version for older TVs may be selected already. The first time, you are asked to sign in to your Samsung account, to make the certificate the TV needs.</li>' +
     '<li><strong>Open it.</strong> Restart the TV, then open GuardianTube from the TV\'s apps. On a new TV, ' + FIRST_START + '.</li></ol>' +
-    '<p>Stuck on steps 2 to 4? Those belong to Apps2Samsung, a separate project with its own ' + ext(C.APPS2SAMSUNG_URL + '/wiki/FAQ', 'help page') + '.</p>' +
+    '<h3 id="file">Or install from a file</h3><p>If you cannot find GuardianTube in the list, <a href="' + DOWNLOAD_URL + '" rel="noopener noreferrer">download GuardianTube.wgt</a> on the same computer or phone. In Apps2Samsung, choose &ldquo;Install a file&hellip;&rdquo; and pick it. The other steps are the same.</p>' +
+    '<p>Stuck on Apps2Samsung or Developer Mode? It is a separate project with its own ' + ext(C.APPS2SAMSUNG_URL + '/wiki/FAQ', 'help page') + '.</p>' +
     '<div class="card warn" id="older"><h2>Older Samsung TVs, 2017 to 2020: Experimental</h2>' +
     '<p>There is a separate version for Samsung TVs from 2017 to 2020 (Tizen 3 to 5.5). <strong>It is experimental: it has been tried in old web browsers on a computer, but not yet on a real TV.</strong> It may not install, start or play videos, so check that it blocks what you expect before a child uses it.</p>' +
-    '<p>If you have one of these TVs, you are very welcome to try it and tell us how it went, good or bad. Install it with <a href="#samsung">the same steps</a>, using this file instead.</p>' +
+    '<p>If you have one of these TVs, you are very welcome to try it and tell us how it went, good or bad. Follow <a href="#samsung">the same steps</a>, but choose &ldquo;2017 to 2020, experimental&rdquo; before you press Install. You can also install it from this file.</p>' +
     '<p><a class="btn ghost" href="' + OLD_URL + '" rel="noopener noreferrer">Download (experimental)</a>' +
     '<a class="btn ghost" href="' + DEVICE_REPORT_URL + '" rel="noopener noreferrer">Tell us how it went</a></p>' +
     '<p class="note">The report form is on GitHub and is public, so leave out names and your PIN. To ask something first, use ' + ext(DISCUSS_URL, 'Discussions') + '.</p></div>' +
@@ -195,7 +196,7 @@ pages.push({ path: '/set-up', title: 'Install GuardianTube', head: 'Download and
     '<a class="btn ghost" href="' + DEVICE_REPORT_URL + '" rel="noopener noreferrer">Tell us how it went</a></p>' +
     '<p class="note">Testers are very welcome, whether it works or not. The report form is on GitHub and is public, so leave out names and your PIN. To ask something first, use ' + ext(DISCUSS_URL, 'Discussions') + '. When you have finished setting up, turn unknown apps off again.</p></div>' +
     '<h2 id="settings">After the set-up, on every device</h2><p>Open <strong>Choose what is allowed</strong> and pick an age preset for your child. The strictest rules and the shared list are on from the start. The <a href="/guide">user guide</a> explains each setting.</p>' +
-    '<h2 id="update">Updating</h2><p>Download the new file for your device and install it over the old one, in the same way as the first time. Your PIN and blocks should stay as they are, but <a href="/guide#backup">make a backup</a> first to be safe.</p>' +
+    '<h2 id="update">Updating</h2><p><strong>Samsung TVs:</strong> open Apps2Samsung, go to On the TV and press Update beside GuardianTube. A new version can take a few hours to appear there. If you first installed GuardianTube from a file, install it from the list once, with the right choice for your TV, before you use Update. <strong>Android TV:</strong> download the new file and install it over the old one, in the same way as the first time.</p><p>Your PIN and blocks should stay as they are, but <a href="/guide#backup">make a backup</a> first to be safe.</p>' +
     '<ul><li><strong>Samsung:</strong> use the same computer or phone as before, and restart the TV afterwards. From a different one, the TV may refuse until you delete the old app, which also clears its settings.</li>' +
     '<li><strong>Android TV or Google TV:</strong> any phone or computer will do.</li></ul>' +
     '<div class="card warn"><h2>One more thing</h2><p>The device\'s own YouTube app is still there, and a child can open it. The <a href="/guide#limits">lock-down checklist</a> shows how to lock it, and takes a few minutes.</p></div>' +
