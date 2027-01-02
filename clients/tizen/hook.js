@@ -197,7 +197,7 @@
         } catch (failed) {
           // filterResponse does not throw; if it ever does, nothing it was given is passed on as it came.
           stats = { faults: 1, failed: 1, removed: 0, playbackBlocked: false };
-          try { if (!window.guardianTube.rules.paused) GT.dropTiles(result, stats); } catch (worse) { /* counted below */ }
+          try { if (!window.guardianTube.rules.paused && !window.guardianTube.rules.parentOpen) GT.dropTiles(result, stats); } catch (worse) { /* counted below */ }
           console.error('Guardian: filter failed, content dropped', failed);
         }
         for (var key in stats) window.guardianTube.totals[key] = (Number(window.guardianTube.totals[key]) || 0) + Number(stats[key]);
@@ -268,7 +268,7 @@
       window.guardianTube.totals.errors++;
       console.error('Guardian: filter failed', e);
       // It failed before the response was judged: nothing in it is passed on unchecked.
-      if (!judged && !free && !(window.guardianTube.rules && window.guardianTube.rules.paused)) {
+      if (!judged && !free && !(window.guardianTube.rules && (window.guardianTube.rules.paused || window.guardianTube.rules.parentOpen))) {
         try {
           GT.dropTiles(result, { removed: 0 });
           noteFaults(1);
@@ -329,7 +329,7 @@
   };
   var fingerprint = function (rules) {
     try {
-      return JSON.stringify([rules.paused === true, rules.categories, rules.words, rules.block, rules.blockNames, rules.allow, rules.allowNames]);
+      return JSON.stringify([rules.paused === true, rules.parentOpen === true, rules.categories, rules.words, rules.block, rules.blockNames, rules.allow, rules.allowNames]);
     } catch (e) {
       return '';
     }
@@ -354,14 +354,28 @@
       else restart();
     }
   };
+  // A parent's profile with nothing blocked does not wait five minutes: whoever turns the TV back on gets the Default's
+  // rules until the PIN.
+  var shutParent = function () {
+    try {
+      if (!GT.liftedNow || GT.who(window.localStorage).type !== 'CORE_ID' || !GT.loadSettings(window.localStorage, family).parentFree) return;
+      GT.liftEnd(window.localStorage, window.sessionStorage);
+      if (!window.guardianTube.rules.parentOpen) return; // a pause is running: the lift is over all the same
+      window.guardianTube.rules = load();
+      applyShorts();
+      restart();
+    } catch (e) { console.error('Guardian: cannot close the parent\'s profile', e); }
+  };
   if (window.document && window.document.addEventListener) {
     window.document.addEventListener('visibilitychange', function () {
       var now = Date.now();
       if (window.document.visibilityState !== 'visible') { hiddenAt = now; return; }
       try { GT.revoke(window.sessionStorage); } catch (e) { /* the wake check below still runs */ }
-      var away = hiddenAt ? now - hiddenAt : 0;
+      var away = hiddenAt ? now - hiddenAt : 0, wasHidden = hiddenAt > 0;
       hiddenAt = 0;
       lastBeat = steady();
+      // Only after a real absence: a "visible" that comes with every page load must not undo the PIN just given.
+      if (wasHidden) shutParent();
       woke(away, false);
     });
   }
@@ -371,6 +385,8 @@
       var now = steady(), gap = now - lastBeat;
       lastBeat = now;
       if (restartDue && !watching()) { restartDue = false; return restart(); }
+      // A minute without a beat is a TV that was off, not a slow moment.
+      if (!hiddenAt && gap > 60000) shutParent();
       if (!hiddenAt) woke(gap, true);
     }, 5000);
   }

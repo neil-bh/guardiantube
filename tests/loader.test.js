@@ -687,7 +687,7 @@ function waking(stored, session, opts) {
     clock.now += ms;
     window.document.visibilityState = 'visible'; seen.forEach((fn) => fn());
   };
-  return { window, local, clock, away, beat: () => beats.forEach((fn) => fn()) };
+  return { window, local, clock, away, seen, beat: () => beats.forEach((fn) => fn()) };
 }
 
 test('waking after more than five minutes ends a pause and holds a looser profile again; a short break or a guard that is off does nothing', () => {
@@ -854,4 +854,51 @@ test('the copy a reset of a trial version left, with its sign-ins, is deleted; e
   for (const k of ['kept', 'kept-wrong', 'reset']) assert.equal(h.local.getItem('yt-guardian-' + k), null, k);
   assert.equal(h.local.getItem('yt-guardian-settings'), settings);
   assert.equal(h.window.reloads, 0);
+});
+
+test('a parent\'s profile with nothing blocked, in the real hook: shut after any time away, another profile and back; a fault hides nothing', () => {
+  const dad = idOf('CORE_ID', 'adult-1'), kid = idOf('FULL_UNICORN', 'kid-1'), BAD = 'UC' + 'b'.repeat(22);
+  const base = { 'yt-guardian-settings': JSON.stringify({ pin: '2597', parentFree: true, block: [BAD] }), [GT.identityKey]: dad };
+  const shorts = (h) => JSON.parse(h.window.localStorage.getItem('ytaf-configuration') || '{}').enableShorts !== false; // unset = on
+  const isOpen = (h) => h.window.guardianTube.rules.parentOpen === true;
+  const lifted = { [GT.LIFT_KEY]: KEYS.adult };
+  let h = waking(base, {});
+  assert.deepEqual([isOpen(h), shorts(h)], [false, false], 'a new start');
+  for (const ms of [2000, 6 * 60e3]) {
+    h = waking(base, lifted);
+    assert.deepEqual([isOpen(h), shorts(h)], [true, true], 'after the PIN');
+    h.away(ms);
+    assert.deepEqual([isOpen(h), shorts(h), h.window.reloads], [false, false, 1], 'away for ' + ms);
+    assert.equal(h.window.sessionStorage.getItem(GT.LIFT_KEY), null);
+    assert.equal(h.local.getItem(GT.LIFT_ONCE), null, 'the restart does not carry the PIN on');
+  }
+  // "Visible" without having been hidden (a TV may say so after each page load) keeps it; a TV frozen for two minutes does not.
+  h = waking(base, lifted, { steady: true });
+  h.seen.forEach((fn) => fn());
+  h.clock.steady += 5000; h.beat();
+  assert.deepEqual([isOpen(h), h.window.reloads], [true, 0]);
+  h.clock.steady += 2 * 60e3; h.beat();
+  assert.deepEqual([isOpen(h), h.window.reloads], [false, 1]);
+  // A child's own PIN lift is left alone by a short absence.
+  h = waking({ ...base, [GT.identityKey]: kid }, { [GT.LIFT_KEY]: KEYS.kid });
+  GT.liftedNow = KEYS.kid; h.away(2000);
+  assert.equal(h.window.sessionStorage.getItem(GT.LIFT_KEY), KEYS.kid);
+  // A pause runs on, but the PIN from before is over when it ends.
+  h = waking({ ...base, 'yt-guardian-settings': JSON.stringify({ pin: '2597', parentFree: true, pausedUntil: Date.now() + 60 * 60e3 }) }, { ...lifted, [GT.PAUSE_RUN]: '1' });
+  h.away(2000);
+  assert.deepEqual([h.window.guardianTube.rules.paused, h.window.sessionStorage.getItem(GT.LIFT_KEY)], [true, null]);
+  // Dad, a child, Dad again, without a restart between them.
+  let f = hooked(base, null, lifted);
+  const left = () => f.parse(tilePage(BAD)).contents.items.length;
+  assert.equal(left(), 1, 'a blocked channel is there for the parent');
+  f.window.localStorage.setItem(GT.identityKey, kid);
+  assert.deepEqual([left(), shorts(f)], [0, false], 'not for the child');
+  f.window.localStorage.setItem(GT.identityKey, dad);
+  assert.deepEqual([left(), shorts(f)], [0, false], 'nor for the parent before a new PIN');
+  // A fault inside the filter.
+  const core = require('../core/youtube-tv.js'), decide = core.decide;
+  const broken = (rules) => { core.decide = () => { throw new Error('test'); }; try { const page = JSON.parse(tilePage(BAD)); core.filterResponse(page, rules); return page.contents.items.length; } finally { core.decide = decide; } };
+  const strict = core.STRICT_RULES(null);
+  assert.deepEqual([broken(strict), broken({ ...strict, parentOpen: true })], [0, 1]);
+  GT.liftedNow = null;
 });

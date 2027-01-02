@@ -29,6 +29,10 @@ var GT = typeof GT === 'object' ? GT : require('../../core/youtube-tv.js');
     // A navigation entry: the TV does not show unknown "service" entries. The signal closes the menu if
     // our command handler is not installed.
     var blocked = typeof window === 'object' && window.guardianTube && GT.isBlocked && GT.isBlocked(window.guardianTube.rules, id, name);
+    // A parent's profile with nothing blocked: the entry speaks of the other profiles.
+    if (!blocked && typeof window === 'object' && window.guardianTube && window.guardianTube.rules.parentOpen && GT.blockedForAll) {
+      try { blocked = GT.blockedForAll(GT.loadDevice(window.localStorage), typeof GT_FAMILY === 'object' ? GT_FAMILY : null, { id: id, name: name }); } catch (e) { /* says Block */ }
+    }
     var who = name || 'this channel';
     // On a phone or tablet the menu shows four entries before it scrolls: ours come right after Play there.
     var at = typeof window === 'object' && window.GuardianTubeTouch ? 1 : items.length;

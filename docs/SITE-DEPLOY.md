@@ -12,13 +12,16 @@ Workers & Pages, then `guardiantube`, Settings, Builds, Connect, GitHub, reposit
 | Root directory | `/` (the build script reads `VERSION` at the repository root) |
 | Build command | `node tools/build-site` |
 | Deploy command | `npx wrangler deploy --config site/wrangler.toml` |
-| Build watch paths (include) | `site/*`, `tools/build-site`, `VERSION` |
+| Preview builds | off |
+| Build watch paths (include) | `*` |
+
+A repository that is renamed or made anew needs Disconnect, then Connect: Cloudflare keeps the old repository under the new name.
 
 The build needs only Node. No API token is stored in GitHub: Cloudflare builds in its own account.
 
 ## What a push does
 
-1. A push to `main` that touches the watch paths starts a build (about a minute).
+1. A push to `main` starts a build (about a minute).
 2. `tools/build-site` writes `site/dist`.
 3. `wrangler deploy` publishes it. The build log is in the Worker's Builds tab; a failed build leaves the live site as it was.
 

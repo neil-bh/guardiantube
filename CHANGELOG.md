@@ -4,6 +4,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow `VERSIO
 
 ## [Unreleased]
 
+## [1.7.1] - 2027-01-02
+
+### Added
+- **Parents' profiles**, in **Content filters** on a parent's profile. **Same as Default** is how it was and stays the start. **Nothing blocked** switches off all blocking and shows Shorts on parents' profiles only. Such a profile always asks for the PIN when it is opened, when the app starts and after the TV was off; until the PIN it has the Default's rules. Blocking a channel or word from it still works, for children and guests. This setting is not part of a backup.
+
+### Changed
+- **The PIN is asked less often.** The PIN that opens a parent's profile opens the settings too. After the PIN for blocking one channel or word, more blocks need none for the "Stay unlocked for" time; unblocking still asks. That time now starts again with each choice in the menus, so they do not lock while in use (an hour after the PIN at the latest). On a parent's profile, a pause, the backup code and "Nothing blocked" do not ask again within five minutes of a PIN, unless another profile was used since.
+- The message at the start says that rules are loaded, such as "Default rules loaded" or "Sam's rules loaded".
+
 ## [1.6.9] - 2027-01-01
 
 ### Security
