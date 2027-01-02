@@ -50,7 +50,7 @@ GuardianTube is a fork of [TizenTube](https://github.com/reisxd/TizenTube), with
 
 ## Get it
 
-Each kind of device has its own file and its own steps. The [install page](https://guardiantube.onedev-uk.workers.dev/set-up) leads you through them.
+Each kind of device has its own version and its own steps. The [install page](https://guardiantube.onedev-uk.workers.dev/set-up) leads you through them.
 
 | Your device | File | Steps | Tested? |
 |---|---|---|---|
@@ -58,7 +58,7 @@ Each kind of device has its own file and its own steps. The [install page](https
 | Samsung, 2021 or later (Tizen 6 and up) | [`GuardianTube.wgt`](https://github.com/neil-bh/guardiantube/releases/latest/download/GuardianTube.wgt) | [Samsung](https://guardiantube.onedev-uk.workers.dev/set-up#samsung) | On one TV, a 2023 model running Tizen 9 |
 | Android TV or Google TV, Android 7 or later | [`GuardianTube-AndroidTV-Experimental.apk`](https://github.com/neil-bh/guardiantube/releases/latest/download/GuardianTube-AndroidTV-Experimental.apk), or the [64-bit file](https://github.com/neil-bh/guardiantube/releases/latest/download/GuardianTube-AndroidTV-64bit-Experimental.apk) if the TV refuses the first | [Android TV](https://guardiantube.onedev-uk.workers.dev/set-up#android) | **Experimental**: only in Google's TV simulators |
 
-**[Which TV do I have?](docs/WHICH-TV.md)** shows how to tell. Samsung TVs take the file from [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung). The Android TV version is for TVs, sticks and boxes with a remote and the Play Store, not for phones or tablets. Android phones and tablets, Fire TV and Roku are planned.
+**[Which TV do I have?](docs/WHICH-TV.md)** shows how to tell. On a Samsung TV there is no need to download the file: GuardianTube is in the app list of [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung), the free tool that installs it. The Android TV version is for TVs, sticks and boxes with a remote and the Play Store, not for phones or tablets. Android phones and tablets, Fire TV and Roku are planned.
 
 **Testers are very welcome.** An experimental version may not install, start or play videos, so check that it blocks what you expect before a child uses it. Then [tell us how it went](https://github.com/neil-bh/guardiantube/issues/new?template=device_support.yml), good or bad. For questions, use [Discussions](https://github.com/neil-bh/guardiantube/discussions).
 

@@ -33,12 +33,14 @@ test('the install page starts with a choice of device, Samsung TVs by year and t
   assert.ok(!/\.wgt|\.apk|Apps2Samsung/.test(top), 'no file or tool of one make before the choice');
   for (const p of ['index.html', 'for-parents/index.html', 'how-it-works/index.html']) assert.ok(!/\.wgt|Apps2Samsung/.test(read(p)), p);
 });
-test('the install page has a download button, three big steps, and the detail with Apps2Samsung', () => {
+test('the install page leads with the Apps2Samsung list, keeps the file, and has three big steps, and the detail with Apps2Samsung', () => {
   const h = read('set-up/index.html');
   assert.strictEqual((h.match(/<ol class="big3">/g) || []).length, 1);
   assert.strictEqual((h.match(/<span class="num"/g) || []).length, 3);
   assert.ok(h.includes('href="' + C.APPS2SAMSUNG_URL + '"'));
-  assert.ok(h.includes('<a class="btn" href="' + C.GT_REPO_URL + '/releases/latest/download/GuardianTube.wgt"'), 'the newest release, whatever its version');
+  assert.ok(h.includes('<a class="btn" href="' + C.APPS2SAMSUNG_URL + '#get-it"'), 'the list inside Apps2Samsung is the main way');
+  assert.ok(h.includes('&ldquo;2021 or later&rdquo;') && h.includes('&ldquo;2017 to 2020, experimental&rdquo;'), 'the names the list uses');
+  assert.ok(h.includes('href="' + C.GT_REPO_URL + '/releases/latest/download/GuardianTube.wgt"'), 'the file stays as the second way');
   assert.ok(/<ol class="steps">/.test(h));
   for (const p of ['index.html', 'for-parents/index.html']) assert.ok(read(p).includes('<a class="btn" href="/set-up">Download and install</a>'), p);
 });
