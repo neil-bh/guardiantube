@@ -30,8 +30,8 @@ Needs Node, Java 17 or newer, Python 3 with Pillow, `zip`, `unzip`, `curl` and a
 
     ANDROID_HOME=/path/to/sdk GT_KEYSTORE=/path/to/key.p12 GT_KEYSTORE_PASS_FILE=/path/to/password-file tools/build-android
 
-This makes `dist/GuardianTube-AndroidTV-Untested.apk` (32-bit, what most TV sticks and TVs run) and
-`dist/GuardianTube-AndroidTV-64bit-Untested.apk`. Without a key the files are unsigned. The same inputs, tools and key give
+This makes `dist/GuardianTube-AndroidTV-Experimental.apk` (32-bit, what most TV sticks and TVs run) and
+`dist/GuardianTube-AndroidTV-64bit-Experimental.apk`. Without a key the files are unsigned. The same inputs, tools and key give
 the same files, byte for byte. Downloads are pinned by SHA-256 and every change
 to upstream is counted: anything unexpected stops the build. A family file (`family.json`) is never packed.
 

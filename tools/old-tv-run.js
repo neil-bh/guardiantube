@@ -41,7 +41,7 @@ for (const name of ['SIGTERM', 'SIGINT', 'SIGHUP', 'uncaughtException']) process
     probe.on('error', resolve);
   });
   fs.mkdirSync(out, { recursive: true });
-  execFileSync('unzip', ['-q', process.env.WGT || path.join(__dirname, '..', 'dist', 'GuardianTube-Old-Untested.wgt'), '-d', work]);
+  execFileSync('unzip', ['-q', process.env.WGT || path.join(__dirname, '..', 'dist', 'GuardianTube-Old-Experimental.wgt'), '-d', work]);
   // SCRIPT=file: another script in place of ours (an empty file shows what YouTube does alone).
   if (process.env.SCRIPT) fs.copyFileSync(process.env.SCRIPT, path.join(work, 'service/dist/userScript.js'));
   // One port per browser version, so versions can run side by side.

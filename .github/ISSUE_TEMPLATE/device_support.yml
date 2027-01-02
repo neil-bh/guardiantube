@@ -23,7 +23,7 @@ body:
     id: package
     attributes:
       label: Which file did you install
-      options: ["GuardianTube.wgt (Samsung TVs from 2021)", "GuardianTube-Old-Untested.wgt (Samsung TVs from 2017 to 2020)", "GuardianTube-AndroidTV-Untested.apk (Android TV and Google TV)", "GuardianTube-AndroidTV-64bit-Untested.apk (Android TV and Google TV, 64-bit)", "None yet"]
+      options: ["GuardianTube.wgt (Samsung TVs from 2021)", "GuardianTube-Old-Experimental.wgt (Samsung TVs from 2017 to 2020)", "GuardianTube-AndroidTV-Experimental.apk (Android TV and Google TV)", "GuardianTube-AndroidTV-64bit-Experimental.apk (Android TV and Google TV, 64-bit)", "None yet"]
     validations:
       required: true
   - type: dropdown

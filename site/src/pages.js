@@ -26,9 +26,9 @@ const makers = '<ul class="logos three" aria-label="Devices it runs on, and thos
 // GitHub sends /latest/ to the newest release, so these never name a version.
 const RELEASE_URL = C.GT_REPO_URL + '/releases/latest';
 const DOWNLOAD_URL = RELEASE_URL + '/download/GuardianTube.wgt';
-const OLD_URL = RELEASE_URL + '/download/GuardianTube-Old-Untested.wgt';
-const ANDROID_URL = RELEASE_URL + '/download/GuardianTube-AndroidTV-Untested.apk';
-const ANDROID64_URL = RELEASE_URL + '/download/GuardianTube-AndroidTV-64bit-Untested.apk';
+const OLD_URL = RELEASE_URL + '/download/GuardianTube-Old-Experimental.wgt';
+const ANDROID_URL = RELEASE_URL + '/download/GuardianTube-AndroidTV-Experimental.apk';
+const ANDROID64_URL = RELEASE_URL + '/download/GuardianTube-AndroidTV-64bit-Experimental.apk';
 const WHICH_TV_URL = C.GT_REPO_URL + '/blob/main/docs/WHICH-TV.md';
 // Samsung's own list: developer.samsung.com/smarttv/develop/specifications/tv-model-groups.html
 const TV_YEARS = [

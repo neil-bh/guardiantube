@@ -54,9 +54,9 @@ Each kind of device has its own file and its own steps. The [install page](https
 
 | Your device | File | Steps | Tested? |
 |---|---|---|---|
-| Samsung, 2017 to 2020 (Tizen 3 to 5.5) | [`GuardianTube-Old-Untested.wgt`](https://github.com/neil-bh/guardiantube/releases/latest/download/GuardianTube-Old-Untested.wgt) | [Older Samsung](https://guardiantube.onedev-uk.workers.dev/set-up#older) | **Experimental**: only in old browsers on a computer |
+| Samsung, 2017 to 2020 (Tizen 3 to 5.5) | [`GuardianTube-Old-Experimental.wgt`](https://github.com/neil-bh/guardiantube/releases/latest/download/GuardianTube-Old-Experimental.wgt) | [Older Samsung](https://guardiantube.onedev-uk.workers.dev/set-up#older) | **Experimental**: only in old browsers on a computer |
 | Samsung, 2021 or later (Tizen 6 and up) | [`GuardianTube.wgt`](https://github.com/neil-bh/guardiantube/releases/latest/download/GuardianTube.wgt) | [Samsung](https://guardiantube.onedev-uk.workers.dev/set-up#samsung) | On one TV, a 2023 model running Tizen 9 |
-| Android TV or Google TV, Android 7 or later | [`GuardianTube-AndroidTV-Untested.apk`](https://github.com/neil-bh/guardiantube/releases/latest/download/GuardianTube-AndroidTV-Untested.apk), or the [64-bit file](https://github.com/neil-bh/guardiantube/releases/latest/download/GuardianTube-AndroidTV-64bit-Untested.apk) if the TV refuses the first | [Android TV](https://guardiantube.onedev-uk.workers.dev/set-up#android) | **Experimental**: only in Google's TV simulators |
+| Android TV or Google TV, Android 7 or later | [`GuardianTube-AndroidTV-Experimental.apk`](https://github.com/neil-bh/guardiantube/releases/latest/download/GuardianTube-AndroidTV-Experimental.apk), or the [64-bit file](https://github.com/neil-bh/guardiantube/releases/latest/download/GuardianTube-AndroidTV-64bit-Experimental.apk) if the TV refuses the first | [Android TV](https://guardiantube.onedev-uk.workers.dev/set-up#android) | **Experimental**: only in Google's TV simulators |
 
 **[Which TV do I have?](docs/WHICH-TV.md)** shows how to tell. Samsung TVs take the file from [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung). The Android TV version is for TVs, sticks and boxes with a remote and the Play Store, not for phones or tablets. Android phones and tablets, Fire TV and Roku are planned.
 
