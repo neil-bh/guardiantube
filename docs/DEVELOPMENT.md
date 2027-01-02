@@ -25,7 +25,7 @@ There is nothing to `npm install`; `package.json` has scripts and an engines lin
 | `tools/build` (`npm run build`) | `dist/userScript.js` (TizenTube is built from `mods/`; the first time npm fetches its build tools) |
 | `tools/build-standalone` | `dist/GuardianTube.wgt` (unsigned); see [clients/tizen/standalone.md](../clients/tizen/standalone.md) |
 | `tools/build-android` | the two Android TV files (needs Java and an Android SDK: [clients/android](../clients/android/README.md)) |
-| `tools/build-standalone --old` | `dist/GuardianTube-Old-Untested.wgt`, for Samsung TVs from 2017 to 2020 |
+| `tools/build-standalone --old` | `dist/GuardianTube-Old-Experimental.wgt`, for Samsung TVs from 2017 to 2020 |
 | `tools/old-tv-run.js 47\|63\|69 OUT [steps]` | run that package in an old Chromium |
 | `tools/data-build [--check]` | validate and export the offline list format |
 | `tools/channel-id <url or @handle>` | find a channel's ID |

@@ -12,7 +12,7 @@ the year you bought it.
 | TV from | Year letter | File to install | Model code looks like |
 |---|---|---|---|
 | 2021 to 2026 | A, B, C, D, F or H | [`GuardianTube.wgt`](https://github.com/neil-bh/guardiantube/releases/latest/download/GuardianTube.wgt) | Q60**A**, QN85**B**, **C**U7100, S90**D**, U8000**F** |
-| 2017 to 2020 | M, N, R or T | [`GuardianTube-Old-Untested.wgt`](https://github.com/neil-bh/guardiantube/releases/latest/download/GuardianTube-Old-Untested.wgt) (**Experimental**) | **M**U6400, **N**U7100, Q60**R**, **T**U7100 |
+| 2017 to 2020 | M, N, R or T | [`GuardianTube-Old-Experimental.wgt`](https://github.com/neil-bh/guardiantube/releases/latest/download/GuardianTube-Old-Experimental.wgt) (**Experimental**) | **M**U6400, **N**U7100, Q60**R**, **T**U7100 |
 | 2016 or earlier | K, J, H or F | Neither: GuardianTube does not run on it | **K**S7000, **J**U6400, **H**U7500 |
 
 ### Find the year letter
@@ -59,8 +59,8 @@ The years come from [Samsung's own list of TV models](https://developer.samsung.
 sticks and boxes such as Chromecast with Google TV, when they run Android TV or Google TV.
 
 - **How to tell:** the TV has the Google Play Store. In Settings, open System or Device Preferences, then About, and find the Android TV OS version. It must be 7 or later.
-- **Which file:** try [`GuardianTube-AndroidTV-Untested.apk`](https://github.com/neil-bh/guardiantube/releases/latest/download/GuardianTube-AndroidTV-Untested.apk) first. If the TV says the app is not
-  compatible or not installed, use [`GuardianTube-AndroidTV-64bit-Untested.apk`](https://github.com/neil-bh/guardiantube/releases/latest/download/GuardianTube-AndroidTV-64bit-Untested.apk).
+- **Which file:** try [`GuardianTube-AndroidTV-Experimental.apk`](https://github.com/neil-bh/guardiantube/releases/latest/download/GuardianTube-AndroidTV-Experimental.apk) first. If the TV says the app is not
+  compatible or not installed, use [`GuardianTube-AndroidTV-64bit-Experimental.apk`](https://github.com/neil-bh/guardiantube/releases/latest/download/GuardianTube-AndroidTV-64bit-Experimental.apk).
 - **Not for:** a Chromecast with no remote of its own (it cannot install apps), phones and tablets, or TVs with another system such as
   Roku, LG webOS or Hisense VIDAA. Fire TV is based on Android, but has not been tried even in a simulator.
 

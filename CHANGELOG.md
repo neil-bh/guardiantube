@@ -4,11 +4,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow `VERSIO
 
 ## [Unreleased]
 
+## [1.7.2] - 2027-01-02
+
 ### Changed
+- "Untested" is now "Experimental" in the app and in the file names, for the versions nobody has tried on a real TV yet: `GuardianTube-Old-Experimental.wgt`, `GuardianTube-AndroidTV-Experimental.apk` and `GuardianTube-AndroidTV-64bit-Experimental.apk`. They install over the earlier ones. The main file, `GuardianTube.wgt`, keeps its name.
 - Website and README pictures: a calmer, neutral look with teal kept for buttons, links and the logo; photographs and coloured icons (Phosphor Icons,
   MIT) in place of the line drawings; the Samsung and Android logos, credited in the footer.
 - Website and README wording: "Experimental" in place of "Untested" for the versions nobody has tried on a real TV yet, and "device" where the text is not
-  about a TV only. The names of the released files stay the same until the next release.
+  about a TV only.
 - A new social preview picture, in the same look.
 
 ## [1.7.1] - 2027-01-02

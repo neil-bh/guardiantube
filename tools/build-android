@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: GPL-3.0-only
-// build-android: dist/GuardianTube-AndroidTV[-64bit]-Untested.apk = a TizenTube Cobalt release, pinned, with counted literal
+// build-android: dist/GuardianTube-AndroidTV[-64bit]-Experimental.apk = a TizenTube Cobalt release, pinned, with counted literal
 // replacements so that it runs our dist/userScript.js from inside the package before any script of YouTube's page.
 // Usage: tools/build-android [arm|arm64 ...] [--test] [--break=syntax|throw|missing] [--no-pool]
 //   --test: debuggable, with a hook that lets tools/android-run look inside. Never give that one to anybody.
@@ -134,7 +134,7 @@ function script() {
     if (found) origins.push(new URL(JSON.parse(found[1])).origin);
   }
   const part = (name) => fs.readFileSync(path.join(own, name), 'utf8');
-  const parts = ['var GT_ANDROID_ORIGINS = ' + JSON.stringify(origins) + ', GT_VARIANT = "Untested";', part('prelude.js'), filter,
+  const parts = ['var GT_ANDROID_ORIGINS = ' + JSON.stringify(origins) + ', GT_VARIANT = "Experimental";', part('prelude.js'), filter,
     'GT_ANDROID_BODY([function () {', tizentube, '}, function () {', after, '}]);'];
   if (test) parts.push(part('test-hook.js'));
   if (broken === 'syntax') parts.push('this is not a script');
@@ -179,7 +179,7 @@ function build(name) {
   patch(path.join(app, 'AndroidManifest.xml'), [
     ['package="io.gh.reisxd.tizentube.cobalt"', 'package="' + PACKAGE + '"', 1],
     ['io.gh.reisxd.tizentube.cobalt.fileprovider', PACKAGE + '.fileprovider', 1],
-    ['n0:versionCode="203" n0:versionName="2.0.3"', 'n0:versionCode="' + VERSION_CODE + '" n0:versionName="' + VERSION + '-untested"', 1],
+    ['n0:versionCode="203" n0:versionName="2.0.3"', 'n0:versionCode="' + VERSION_CODE + '" n0:versionName="' + VERSION + '-experimental"', 1],
     ['n0:label="TizenTube"', 'n0:label="' + NAME + '" n0:allowBackup="false"', 1],
     [' n0:debuggable="true"', test ? ' n0:debuggable="true"' : '', 1],
     ['        <profileable n0:enabled="true" n0:shell="true" />\n', '', 1],
@@ -196,7 +196,7 @@ function build(name) {
   ]);
   patch(path.join(app, 'apktool.yml'), [
     ['versionCode: 203', 'versionCode: ' + VERSION_CODE, 1],
-    ['versionName: 2.0.3', 'versionName: ' + VERSION + '-untested', 1]
+    ['versionName: 2.0.3', 'versionName: ' + VERSION + '-experimental', 1]
   ]);
 
   // Our calls into Guard.java.
@@ -271,7 +271,7 @@ function build(name) {
   run(path.join(buildTools, 'zipalign'), ['-f', '-P', '16', '4', raw, aligned]);
   sameTime(aligned);
 
-  const output = path.join(dist, NAME + '-AndroidTV' + (name === 'arm64' ? '-64bit' : '') + (broken ? '-BROKEN-' + broken : test ? '-TEST' : '-Untested'));
+  const output = path.join(dist, NAME + '-AndroidTV' + (name === 'arm64' ? '-64bit' : '') + (broken ? '-BROKEN-' + broken : test ? '-TEST' : '-Experimental'));
   for (const old of ['.apk', '-unsigned.apk']) fs.rmSync(output + old, { force: true });
   let file = output + '-unsigned.apk';
   if (process.env.GT_KEYSTORE) {
