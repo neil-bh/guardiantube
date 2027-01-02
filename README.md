@@ -23,11 +23,11 @@
 | **Age settings** | Pick Under 9, 9 to 12 or 13 and over as a starting point. Each sets the shared-list categories and whether Shorts show. |
 | **A profile for each child** | Every child gets their own blocks and rules. |
 | **Your own blocks** | Hold OK on a video to block its channel, or add a word to hide every title that contains it. |
-| **A PIN you choose** | Only you can change the settings. The PIN is kept as a salted hash on the TV. |
+| **A PIN you choose** | Only you can change the settings. The PIN is kept as a salted hash on the device. |
 | **Shorts, your choice** | Show them or hide them, per profile. |
 | **An optional shared list** | Channels and videos that volunteers have reviewed. On by default, and you can switch it off, whole or by category. |
 
-**Privacy.** No account and no names. A blocked word is never sent in readable form: for a word hit, the TV sends only the 11-character video ID. A backup is encrypted on the TV. The TV is counted once a day, with no ID, to help improve the app; you can [switch it off](https://guardiantube.onedev-uk.workers.dev/privacy/#counts).
+**Privacy.** No account and no names. A blocked word is never sent in readable form: for a word hit, the app sends only the 11-character video ID. A backup is encrypted on the device. The device is counted once a day, with no ID, to help improve the app; you can [switch it off](https://guardiantube.onedev-uk.workers.dev/privacy/#counts).
 
 **An honest limit.** It is a strong speed bump, not a lock, and it works inside GuardianTube only. Keep a supervised Google account on, and see the lock-down checklist in the [user guide](https://guardiantube.onedev-uk.workers.dev/guide).
 
@@ -38,9 +38,9 @@
   <img src="docs/images/how-it-works.svg" alt="Three steps: YouTube on your TV, then the GuardianTube filter on the TV with your rules, profiles and PIN, then an optional shared list from GuardianSupportBlock, reviewed by volunteers" width="880">
 </picture>
 
-GuardianTube is a fork of [TizenTube](https://github.com/reisxd/TizenTube), with parental controls added: the filter runs on the TV, in front of TizenTube's own script. The filter decides on the TV and GuardianTube sends no watch history. TizenTube's own extras do ask other services about the video being played (SponsorBlock, DeArrow); a parent can switch them off in TizenTube Settings, behind the same PIN. The shared list comes from [GuardianSupportBlock](https://github.com/neil-bh/guardiansupportblock), a separate project.
+GuardianTube is a fork of [TizenTube](https://github.com/reisxd/TizenTube), with parental controls added: the filter runs on the device, in front of TizenTube's own script. The filter decides there and GuardianTube sends no watch history. TizenTube's own extras do ask other services about the video being played (SponsorBlock, DeArrow); a parent can switch them off in TizenTube Settings, behind the same PIN. The shared list comes from [GuardianSupportBlock](https://github.com/neil-bh/guardiansupportblock), a separate project.
 
-## On the TV
+## What it looks like
 
 <p align="center">
   <img src="docs/images/tv-settings.webp" alt="The GuardianTube settings menu on a TV" width="32%">
@@ -50,17 +50,17 @@ GuardianTube is a fork of [TizenTube](https://github.com/reisxd/TizenTube), with
 
 ## Get it
 
-Each kind of TV has its own file and its own steps. The [install page](https://guardiantube.onedev-uk.workers.dev/set-up) leads you through them.
+Each kind of device has its own file and its own steps. The [install page](https://guardiantube.onedev-uk.workers.dev/set-up) leads you through them.
 
-| Your TV | File | Steps | Tested? |
+| Your device | File | Steps | Tested? |
 |---|---|---|---|
+| Samsung, 2017 to 2020 (Tizen 3 to 5.5) | [`GuardianTube-Old-Untested.wgt`](https://github.com/neil-bh/guardiantube/releases/latest/download/GuardianTube-Old-Untested.wgt) | [Older Samsung](https://guardiantube.onedev-uk.workers.dev/set-up#older) | **Experimental**: only in old browsers on a computer |
 | Samsung, 2021 or later (Tizen 6 and up) | [`GuardianTube.wgt`](https://github.com/neil-bh/guardiantube/releases/latest/download/GuardianTube.wgt) | [Samsung](https://guardiantube.onedev-uk.workers.dev/set-up#samsung) | On one TV, a 2023 model running Tizen 9 |
-| Android TV or Google TV, Android 7 or later | [`GuardianTube-AndroidTV-Untested.apk`](https://github.com/neil-bh/guardiantube/releases/latest/download/GuardianTube-AndroidTV-Untested.apk), or the [64-bit file](https://github.com/neil-bh/guardiantube/releases/latest/download/GuardianTube-AndroidTV-64bit-Untested.apk) if the TV refuses the first | [Android TV](https://guardiantube.onedev-uk.workers.dev/set-up#android) | **Untested**: only in Google's TV simulators |
-| Samsung, 2017 to 2020 (Tizen 3 to 5.5) | [`GuardianTube-Old-Untested.wgt`](https://github.com/neil-bh/guardiantube/releases/latest/download/GuardianTube-Old-Untested.wgt) | [Older Samsung](https://guardiantube.onedev-uk.workers.dev/set-up#older) | **Untested**: only in old browsers on a computer |
+| Android TV or Google TV, Android 7 or later | [`GuardianTube-AndroidTV-Untested.apk`](https://github.com/neil-bh/guardiantube/releases/latest/download/GuardianTube-AndroidTV-Untested.apk), or the [64-bit file](https://github.com/neil-bh/guardiantube/releases/latest/download/GuardianTube-AndroidTV-64bit-Untested.apk) if the TV refuses the first | [Android TV](https://guardiantube.onedev-uk.workers.dev/set-up#android) | **Experimental**: only in Google's TV simulators |
 
-**[Which TV do I have?](docs/WHICH-TV.md)** shows how to tell. Samsung TVs take the file from [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung). The Android TV version is for TVs, sticks and boxes with a remote and the Play Store, not for phones or tablets. Fire TV, Roku, and Android phones and tablets are planned.
+**[Which TV do I have?](docs/WHICH-TV.md)** shows how to tell. Samsung TVs take the file from [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung). The Android TV version is for TVs, sticks and boxes with a remote and the Play Store, not for phones or tablets. Android phones and tablets, Fire TV and Roku are planned.
 
-**Testers are very welcome.** An untested version may not install, start or play videos, so check that it blocks what you expect before a child uses it. Then [tell us how it went](https://github.com/neil-bh/guardiantube/issues/new?template=device_support.yml), good or bad. For questions, use [Discussions](https://github.com/neil-bh/guardiantube/discussions).
+**Testers are very welcome.** An experimental version may not install, start or play videos, so check that it blocks what you expect before a child uses it. Then [tell us how it went](https://github.com/neil-bh/guardiantube/issues/new?template=device_support.yml), good or bad. For questions, use [Discussions](https://github.com/neil-bh/guardiantube/discussions).
 
 ## For developers and contributors
 
@@ -70,7 +70,7 @@ Each kind of TV has its own file and its own steps. The [install page](https://g
 | `standalone/` | TizenTube's app for Samsung TVs, with GuardianTube's identity |
 | `core/` | The filter engine: shared, platform-neutral rules (ES5) |
 | `clients/tizen/` | The TV hook: parent panel, PIN, profiles, word filter, backup |
-| `clients/android/` | What the Android TV app adds around the same hook (untested) |
+| `clients/android/` | What the Android TV app adds around the same hook (experimental) |
 | `site/` | The website (plain HTML and CSS, built by `tools/build-site`) |
 | `data/` | The offline list format |
 | `tools/` `tests/` `docs/` | Build scripts, tests and documentation |

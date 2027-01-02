@@ -1,6 +1,6 @@
-# GuardianTube for Android TV and Google TV: untested
+# GuardianTube for Android TV and Google TV: experimental
 
-**Status: released as Untested from 1.4.0. No real TV has run it.** It has only been run in Google's Android TV emulators,
+**Status: released as experimental from 1.4.0. No real TV has run it.** It has only been run in Google's Android TV emulators,
 signed out. Do not rely on it to protect a child yet. It is for TVs, TV sticks and boxes with a remote: phones and tablets are not supported.
 
 **Testers are very welcome:** [tell us how it went](https://github.com/neil-bh/guardiantube/issues/new?template=device_support.yml), good or bad, or ask in [Discussions](https://github.com/neil-bh/guardiantube/discussions).

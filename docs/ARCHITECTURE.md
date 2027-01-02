@@ -2,7 +2,7 @@
 
 GuardianTube (this repository) and GuardianSupportBlock (a separate project with its own repository) talk over HTTPS only when a parent allows it. GuardianSupportBlock's own documents describe the service from its side.
 
-- **The app** (Samsung TVs; also Android TV, untested, inside TizenTube Cobalt: `clients/android/`): ES5 JavaScript (`core/`, `clients/tizen/`) bundled in front of TizenTube's script, built from `mods/`. This repository is a fork of TizenTube. It
+- **The app** (Samsung TVs; also Android TV, experimental, inside TizenTube Cobalt: `clients/android/`): ES5 JavaScript (`core/`, `clients/tizen/`) bundled in front of TizenTube's script, built from `mods/`. This repository is a fork of TizenTube. It
   filters YouTube's own TV responses on the device. It works fully offline and without the service.
 - **The service, GuardianSupportBlock** (its own repository): a Cloudflare Worker with two D1 (SQLite) databases. It takes
   opt-in reports, lets reviewers review them, publishes the reviewed list, stores encrypted backups and serves the

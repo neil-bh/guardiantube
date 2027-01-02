@@ -261,7 +261,7 @@ a.sp-card h3 { color: var(--accent-strong); }
 .tvfig figcaption { color: var(--muted); }
 .tvbox { filter: drop-shadow(0 12px 14px #0000004d); }
 .tvscroll { overflow-x: auto; max-width: 100%; } .tvscroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
-.tvbox { min-width: 34rem; }
+.tvbox { min-width: 30rem; }
 .s-ink { stroke: var(--muted); }
 .flow strong { display: block; }
 /* the three big set-up steps */
@@ -285,11 +285,21 @@ a.sp-card h3 { color: var(--accent-strong); }
   .tvfig { padding: .6rem; border-radius: 14px; }
   .tour .tvscroll { overflow-x: auto; max-width: 100%; }
 }
-/* one card for each kind of TV on the install page: the button sits at the bottom of every card */
-.devices .card { display: flex; flex-direction: column; align-items: flex-start; }
-.devices .card p:last-child { margin-top: auto; }
-.devices .btn { margin-right: 0; }
-.devices .maker { display: flex; align-items: center; height: 3.6rem; margin-bottom: .6rem; }
+/* A one-line step is still as tall as its number */
+.steps li { min-height: 1.9rem; }
+/* one card for each kind of device on the install page: logo and status on one line, and the button at the bottom of every card */
+.devices .card { display: flex; flex-direction: column; align-items: stretch; }
+.devices .card p { margin: 0 0 1rem; }
+.devices .card p:last-child { margin: auto 0 0; }
+.devices .btn { display: flex; justify-content: center; margin: 0; }
+.devices .maker { display: flex; align-items: center; justify-content: space-between; gap: .6rem; height: 3.4rem; margin-bottom: .8rem; }
+.status { padding: .25rem .7rem; border-radius: 999px; background: color-mix(in srgb, var(--warn) 12%, var(--surface)); color: var(--warn); font-size: .82rem; font-weight: 650; line-height: 1.4; white-space: nowrap; }
+.status.ok { background: color-mix(in srgb, var(--keep) 12%, var(--surface)); color: var(--keep); }
+/* the row of devices on the home page: three equal parts */
+.logos.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem 1.5rem; }
+@media (max-width: 56.25rem) { .logos.three { grid-template-columns: 1fr; } .logos.three li { display: grid; grid-template-columns: 7rem minmax(0, 1fr); } }
+/* On a phone the whole TV fits the width. */
+@media (max-width: 40rem) { .tvbox { min-width: 0; } table.whole { min-width: 40rem; } }
 .maker-samsung { width: 8.5rem; height: 2.2rem; fill: #1428a0; } .maker-android { width: 3.4rem; height: 3.4rem; fill: #3ddc84; }
 .logos .maker-samsung { width: 7rem; height: 1.8rem; }
 @media (prefers-color-scheme: dark) { .maker-samsung { fill: #ffffff; } }
