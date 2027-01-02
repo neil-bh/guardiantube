@@ -26,9 +26,10 @@ test('no postal address, no stale install or operator wording, no GSB address in
     assert.ok(!/not ready yet|is not ready\.|cannot be installed|not available to install|not published yet|operator's name|Two names, one project|postal|onedevelopment\.uk\+guardiansupportblock/i.test(h), p);
   }
 });
-test('the install page starts with a choice of TV and takes no make for granted', () => {
+test('the install page starts with a choice of device, Samsung TVs by year and then Android TV', () => {
   const h = read('set-up/index.html'), top = h.split('<h1>')[1].split('<h2 id="which"')[0];
   for (const a of ['#samsung', '#older', '#android']) assert.ok(top.includes('<a class="btn ghost" href="' + a + '"') && h.includes('id="' + a.slice(1) + '"'), a);
+  assert.ok(top.indexOf('#older"') < top.indexOf('#samsung"') && top.indexOf('#samsung"') < top.indexOf('#android"'), 'oldest first, Android TV last');
   assert.ok(!/\.wgt|\.apk|Apps2Samsung/.test(top), 'no file or tool of one make before the choice');
   for (const p of ['index.html', 'for-parents/index.html', 'how-it-works/index.html']) assert.ok(!/\.wgt|Apps2Samsung/.test(read(p)), p);
 });
@@ -41,28 +42,29 @@ test('the install page has a download button, three big steps, and the detail wi
   assert.ok(/<ol class="steps">/.test(h));
   for (const p of ['index.html', 'for-parents/index.html']) assert.ok(read(p).includes('<a class="btn" href="/set-up">Download and install</a>'), p);
 });
-test('the version for older TVs is always called untested, with a way to report back', () => {
+test('the version for older TVs is always called experimental, with a way to report back', () => {
   const card = (read('set-up/index.html').match(/id="older"[\s\S]*?id="android"/) || [''])[0];
-  assert.ok(/<h2>[^<]*Untested<\/h2>/.test(card));
+  assert.ok(/<h2>[^<]*Experimental<\/h2>/.test(card));
   assert.ok(card.includes(C.GT_REPO_URL + '/releases/latest/download/GuardianTube-Old-Untested.wgt"'));
   assert.ok(card.includes('/issues/new?template=device_support.yml"') && card.includes(C.GT_REPO_URL + '/discussions"'));
-  for (const p of ['index.html', 'faq/index.html']) assert.ok(/href="\/set-up#older">[^<]*untested/.test(read(p)), p);
+  for (const p of ['index.html', 'faq/index.html']) assert.ok(/Experimental/.test(read(p)) && !/untested/i.test(read(p).replace(/href="[^"]*"/g, '')), p);
+  assert.ok(/<strong>Experimental:<\/strong> <a href="\/set-up#older">/.test(read('faq/index.html')));
 });
-test('the Android TV version is always called untested, for TVs only, with a way to report back', () => {
+test('the Android TV version is always called experimental, for TVs only, with a way to report back', () => {
   const card = (read('set-up/index.html').match(/id="android"[\s\S]*?<h2 id="update"/) || [''])[0];
-  assert.ok(/<h2>[^<]*Untested<\/h2>/.test(card) && /not for phones or tablets/.test(card));
+  assert.ok(/<h2>[^<]*Experimental<\/h2>/.test(card) && /not for phones or tablets/.test(card));
   const build = fs.readFileSync(path.join(__dirname, '../tools/build-android'), 'utf8');
   assert.ok(build.includes("'-AndroidTV' + (name === 'arm64' ? '-64bit' : '')") && build.includes("'-Untested'"));
   for (const f of ['GuardianTube-AndroidTV-Untested.apk', 'GuardianTube-AndroidTV-64bit-Untested.apk']) assert.ok(card.includes('/releases/latest/download/' + f + '"'), f);
   assert.ok(card.includes('/issues/new?template=device_support.yml"') && card.includes(C.GT_REPO_URL + '/discussions"'));
-  for (const p of ['index.html', 'faq/index.html']) assert.ok(read(p).includes('href="/set-up#android"'), p);
+  assert.ok(read('faq/index.html').includes('href="/set-up#android"'));
 });
 test('the install page says how to tell which TV you have, and which file each year needs', () => {
   const part = (read('set-up/index.html').match(/id="which"[\s\S]*?<h2 id="samsung"/) || [''])[0];
   const row = (years) => (part.match(new RegExp('<tr><td>' + years + '[\\s\\S]*?</tr>')) || [''])[0];
   assert.ok(/About This TV/.test(part));
-  assert.ok(row('Samsung, 2021 to 2026').includes('/GuardianTube.wgt"') && row('Samsung, 2017 to 2020').includes('/GuardianTube-Old-Untested.wgt"') && /\(Untested\)/.test(row('Samsung, 2017 to 2020')));
-  assert.ok(row('Android TV or Google TV').includes('/GuardianTube-AndroidTV-Untested.apk"') && /\(Untested\)/.test(row('Android TV or Google TV')));
+  assert.ok(row('Samsung, 2021 to 2026').includes('/GuardianTube.wgt"') && row('Samsung, 2017 to 2020').includes('/GuardianTube-Old-Untested.wgt"') && /\(Experimental\)/.test(row('Samsung, 2017 to 2020')));
+  assert.ok(row('Android TV or Google TV').includes('/GuardianTube-AndroidTV-Untested.apk"') && /\(Experimental\)/.test(row('Android TV or Google TV')));
   for (const none of ['Samsung, 2016 or earlier', 'Anything else']) assert.ok(row(none) && !/href=/.test(row(none)), none);
   assert.ok(part.includes('/blob/main/docs/WHICH-TV.md') && fs.existsSync(path.join(__dirname, '../docs/WHICH-TV.md')));
 });

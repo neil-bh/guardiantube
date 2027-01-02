@@ -37,6 +37,6 @@ body:
     id: details
     attributes:
       label: Details
-      description: What you tried and what you saw. For an untested version, it helps to know if it opens, plays a video, blocks a channel, opens the PIN pad, and still plays after you press Home and come back.
+      description: What you tried and what you saw. For an experimental version, it helps to know if it opens, plays a video, blocks a channel, opens the PIN pad, and still plays after you press Home and come back.
     validations:
       required: true

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Redraws every picture that shows the GuardianTube logo, from tools/mark.js:
 //   docs/images/logo.svg, logo-dark.svg (mark, name and tagline); the README banners and how-it-works pictures;
-//   the parts between <!--mark--> and <!--/mark--> in the social preview, and its PNG; the launcher icon in
+//   the social preview and its PNG; the launcher icon in
 //   clients/tizen/assets and the Android TV banner in clients/android/assets; the Settings icon in clients/tizen/menu.js.
 // The website draws its own from the same file (tools/build-site). Usage: tools/make-art. Needs rsvg-convert and Pillow.
 'use strict';
@@ -54,13 +54,8 @@ function howItWorks(c) {
     say(620, 274, 18, c.soft, 'Your blocks stay on your TV. The shared list can be switched off at any time.', mid) + '\n</svg>\n';
 }
 
-function between(file, parts) { // each part replaces the next <!--mark-->...<!--/mark-->
-  let n = 0;
-  const text = fs.readFileSync(at(file), 'utf8').replace(/<!--mark-->[\s\S]*?<!--\/mark-->/g, () => '<!--mark-->' + parts[n++] + '<!--/mark-->');
-  if (n !== parts.length) throw new Error(file + ': expected ' + parts.length + ' marked parts, found ' + n);
-  put(file, text);
-  return text;
-}
+const SHOWS = [['tiger', 'Wild tigers'], ['stars', 'The Milky Way'], [null, 'Blocked'], ['pancakes', 'Berry pancakes'], ['football', 'Match day'], ['reef', 'Life on the reef']];
+const data = (name) => 'data:image/webp;base64,' + fs.readFileSync(at('site/assets/i/' + name + '.webp')).toString('base64');
 
 for (const [name, c] of [['logo', LIGHT], ['logo-dark', DARK]]) {
   put('docs/images/' + name + '.svg', '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="600" viewBox="0 0 640 600" role="img" aria-labelledby="t"><title id="t">GuardianTube: parental controls for YouTube</title>' +
@@ -90,10 +85,32 @@ const menu = fs.readFileSync(at('clients/tizen/menu.js'), 'utf8'), LINE = /var I
 if (!LINE.test(menu)) throw new Error('menu.js: no ICON line');
 put('clients/tizen/menu.js', menu.replace(LINE, "var ICON = 'data:image/png;base64," + icon.toString('base64') + "';"));
 
-// The social preview. Its foot (with the maker's picture) is not in the SVG: it is kept from the PNG already there.
-const social = between('docs/images/social-preview.svg', [place(74, 78, 170, M.mark('m')), M.word(80, 326, 560, DARK.guardian, DARK.tube)]);
+// The social preview: the home page's picture, with the name and the three facts beside it. The maker's round picture is not
+// in the SVG: it is kept from the PNG already there.
+function socialPreview(c, w) {
+  const X = 575, K = 705 / 744, left = X + .143 * 705, top = .087 * 616 * K, wide = .714 * 705, high = .487 * 616 * K; // the blank screen in the photograph
+  const W = 146, H = 82, gap = 14, x0 = left + (wide - 3 * W - 2 * gap) / 2, y0 = top + (high - 2 * H - 2 * 24 - 10) / 2;
+  const cell = (i, name, title) => { const x = x0 + i % 3 * (W + gap), y = y0 + Math.floor(i / 3) * (H + 34);
+    return (name ? '<svg x="' + x + '" y="' + y + '" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '"><image width="' + W + '" height="' + H + '" preserveAspectRatio="xMidYMid slice" clip-path="url(#r)" href="' + data(name) + '"/></svg>'
+      : '<rect x="' + (x + 1) + '" y="' + (y + 1) + '" width="' + (W - 2) + '" height="' + (H - 2) + '" rx="8" fill="#1d2026" stroke="#6b7280" stroke-width="2"/>' + place(x + W / 2 - 25, y + H / 2 - 25, 50, M.small())) +
+      say(x + 1, y + H + 17, 14, name ? '#f1f3f6' : '#a9b0bc', title, ' font-weight="600"'); };
+  let px = 64;
+  const pill = (wide, words) => { const x = px; px += wide + 12; return '<rect x="' + x + '" y="478" width="' + wide + '" height="44" rx="22" fill="' + c.card + '" stroke="' + c.line + '" stroke-width="2"/>' + say(x + wide / 2, 507, 20, c.ink, words, ' text-anchor="middle" font-weight="600"'); };
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="t d">\n' +
+    '<title id="t">GuardianTube</title><desc id="d">GuardianTube, parental controls for YouTube: a teal shield holding a red TV screen and a white padlock, beside a living room with a TV that shows six made-up videos, one of them blocked.</desc>\n' +
+    '<defs><clipPath id="r"><rect width="' + W + '" height="' + H + '" rx="8"/></clipPath><linearGradient id="f"><stop offset="0" stop-color="' + c.page + '"/><stop offset="1" stop-color="' + c.page + '" stop-opacity="0"/></linearGradient></defs>\n' +
+    '<rect width="1280" height="640" fill="' + c.page + '"/><image x="' + X + '" y="0" width="705" height="584" preserveAspectRatio="xMidYMin slice" href="' + data('room') + '"/><rect x="' + X + '" y="0" width="60" height="584" fill="url(#f)"/>\n' +
+    '<rect x="' + left + '" y="' + top + '" width="' + wide + '" height="' + high + '" fill="#0f1013"/>' + SHOWS.map((n, i) => cell(i, n[0], n[1])).join('') + '\n' +
+    '<!--mark-->' + place(58, 58, 150, M.mark('m')) + '<!--/mark--><!--mark-->' + M.word(64, 288, 476, c.ink, w.tube) + '<!--/mark-->' + say(66, 346, 32, c.ink, 'Parental controls for YouTube', ' font-weight="600"') +
+    say(66, 392, 24, c.soft, 'Block the channels, videos and words you') + say(66, 424, 24, c.soft, 'choose, with a profile for each child.') + '\n' +
+    pill(88, 'Free') + pill(154, 'Open source') + pill(144, 'No tracking') + '\n' +
+    '<rect y="584" width="1280" height="56" fill="' + c.card + '"/><rect y="584" width="1280" height="1" fill="' + c.line + '"/><circle cx="83" cy="612" r="18.5" fill="#15171c" stroke="' + c.line + '" stroke-width="3"/>' +
+    say(116, 618, 17, c.ink, 'A One Development project', ' font-weight="600"') + say(1216, 618, 17, c.soft, 'guardiantube.onedev-uk.workers.dev', ' text-anchor="end"') + '\n</svg>\n';
+}
+// Drawn here and not by a browser, so it names a font this computer has.
+put('docs/images/social-preview.svg', socialPreview(SKIN[''], LIGHT).split(FONT).join(' font-family="Nimbus Sans,Helvetica,Arial,sans-serif"'));
 const file = at('docs/images/social-preview.png'), made = file + '.new';
-fs.writeFileSync(made, png(social));
-execFileSync('python3', ['-I', '-c', 'import os, sys; from PIL import Image\nnew = Image.open(sys.argv[1]).convert("RGB"); old = Image.open(sys.argv[2]).convert("RGB")\n' +
-  'new.paste(old.crop((0, 585, 1280, 640)), (0, 585)); new.save(sys.argv[2], "PNG", optimize=True); os.remove(sys.argv[1])', made, file]);
+fs.writeFileSync(made, png(fs.readFileSync(at('docs/images/social-preview.svg'), 'utf8')));
+execFileSync('python3', ['-I', '-c', 'import os, sys; from PIL import Image, ImageDraw\nnew = Image.open(sys.argv[1]).convert("RGB"); old = Image.open(sys.argv[2]).convert("RGB")\n' +
+  'ring = Image.new("L", new.size, 0); ImageDraw.Draw(ring).ellipse((67, 596, 99, 628), fill=255)\nnew.paste(old, (0, 0), ring); new.save(sys.argv[2], "PNG", optimize=True); os.remove(sys.argv[1])', made, file]);
 console.log('docs/images/social-preview.png');

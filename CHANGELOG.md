@@ -7,6 +7,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow `VERSIO
 ### Changed
 - Website and README pictures: a calmer, neutral look with teal kept for buttons, links and the logo; photographs and coloured icons (Phosphor Icons,
   MIT) in place of the line drawings; the Samsung and Android logos, credited in the footer.
+- Website and README wording: "Experimental" in place of "Untested" for the versions nobody has tried on a real TV yet, and "device" where the text is not
+  about a TV only. The names of the released files stay the same until the next release.
+- A new social preview picture, in the same look.
 
 ## [1.7.1] - 2027-01-02
 

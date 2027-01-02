@@ -4,7 +4,7 @@
 into `dist/GuardianTube.wgt`, **unsigned**, starts its service once and checks what must hold in every package.
 
 `tools/build-standalone --old` makes `dist/GuardianTube-Old-Untested.wgt`, for TVs without Cobalt (Tizen 3 to 5.5, 2017 to 2020).
-**Untested: no TV has run it.** See "The package for older TVs" below.
+**Experimental: no TV has run it.** See "The package for older TVs" below.
 
 ## Install
 

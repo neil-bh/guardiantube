@@ -12,7 +12,7 @@ the year you bought it.
 | TV from | Year letter | File to install | Model code looks like |
 |---|---|---|---|
 | 2021 to 2026 | A, B, C, D, F or H | [`GuardianTube.wgt`](https://github.com/neil-bh/guardiantube/releases/latest/download/GuardianTube.wgt) | Q60**A**, QN85**B**, **C**U7100, S90**D**, U8000**F** |
-| 2017 to 2020 | M, N, R or T | [`GuardianTube-Old-Untested.wgt`](https://github.com/neil-bh/guardiantube/releases/latest/download/GuardianTube-Old-Untested.wgt) (**Untested**) | **M**U6400, **N**U7100, Q60**R**, **T**U7100 |
+| 2017 to 2020 | M, N, R or T | [`GuardianTube-Old-Untested.wgt`](https://github.com/neil-bh/guardiantube/releases/latest/download/GuardianTube-Old-Untested.wgt) (**Experimental**) | **M**U6400, **N**U7100, Q60**R**, **T**U7100 |
 | 2016 or earlier | K, J, H or F | Neither: GuardianTube does not run on it | **K**S7000, **J**U6400, **H**U7500 |
 
 ### Find the year letter
@@ -55,7 +55,7 @@ The years come from [Samsung's own list of TV models](https://developer.samsung.
 
 ## Android TV and Google TV
 
-**This version is untested: it has never run on a real TV.** It is for TVs from makers such as Sony, TCL, Philips and Hisense, and for
+**This version is experimental: it has not been tried on a real TV yet.** It is for TVs from makers such as Sony, TCL, Philips and Hisense, and for
 sticks and boxes such as Chromecast with Google TV, when they run Android TV or Google TV.
 
 - **How to tell:** the TV has the Google Play Store. In Settings, open System or Device Preferences, then About, and find the Android TV OS version. It must be 7 or later.
@@ -70,4 +70,4 @@ Search for your full model code and the word "year", or ask in
 [Discussions](https://github.com/neil-bh/guardiantube/discussions).
 
 Tried GuardianTube on your TV? [Tell us how it went](https://github.com/neil-bh/guardiantube/issues/new?template=device_support.yml),
-good or bad. The versions for 2017 to 2020 Samsung TVs and for Android TV have never run on a real TV, so testers are very welcome.
+good or bad. The versions for 2017 to 2020 Samsung TVs and for Android TV are experimental: they have not been tried on a real TV yet, so testers are very welcome.
