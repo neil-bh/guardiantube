@@ -24,8 +24,8 @@ test('README SVGs have no script, no external reference and a title', () => {
   assert.ok(svgs.length >= 5);
   for (const f of svgs) {
     const s = fs.readFileSync(path.join(dir, f), 'utf8');
-    assert.ok(!/<script|onload=|<image|<foreignObject/i.test(s), f);
-    assert.ok(!/(?:href|src)="(?!#)/i.test(s) && !/url\((?!#)/.test(s), f + ' has an external reference');
+    assert.ok(!/<script|onload=|<foreignObject/i.test(s), f);
+    assert.ok(!/(?:href|src)="(?!#|data:image\/webp;base64,)/i.test(s) && !/url\((?!#)/.test(s), f + ' has an external reference');
     assert.ok(/<title/.test(s), f + ' has a title');
   }
   assert.ok(fs.existsSync(path.join(dir, 'social-preview.png')));

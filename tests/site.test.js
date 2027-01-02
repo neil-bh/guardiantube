@@ -89,6 +89,8 @@ test('the footer is short, has no GuardianSupportBlock, and has GitHub and Conta
     assert.ok(/<a [^>]*href="[^"]*"[^>]*aria-label="GuardianTube on GitHub"[^>]*><svg/.test(f) && f.includes(C.GT_REPO_URL), p + ' has a GitHub link with an icon');
     assert.ok(f.includes('href="mailto:' + C.CONTACT_EMAIL + '">Contact</a>'), p + ' has the contact link');
     assert.ok(/Not affiliated with YouTube, Google or Samsung/.test(f), p + ' has the short disclaimer');
+    assert.ok(/Samsung is a trademark[\s\S]*Android robot is reproduced[\s\S]*Phosphor<\/a> \(MIT licence\)\. Photographs made with Google Gemini/.test(f), p + ' credits the logos and pictures');
+    for (const m of read(p).matchAll(/src="(\/assets\/[^"]+)"/g)) assert.ok(fs.existsSync(path.join(dist, m[1])), p + ' shows ' + m[1]);
     for (const m of f.matchAll(/<a [^>]*>(.*?)<\/a>/g)) {
       const label = m[1].replace(/<[^>]*>/g, '');
       assert.ok(label.length <= 24, p + ' footer link label too long: ' + label);
