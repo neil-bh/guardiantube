@@ -282,11 +282,11 @@ test('menus: Lock now (PIN security) and Pause (Content filters) say until when;
 
 test('the greeting names whose rules apply, never a made-up name; a pause is announced with its end time', () => {
   const at = new Date(2026, 11, 17, 16, 20).getTime();
-  assert.equal(GT.startText({ known: true, child: true, own: true, name: 'Sam' }, 0, 1), 'Rules for Sam');
-  assert.equal(GT.startText({ known: true, child: true, own: true, name: '' }, 0, 1), 'Rules for this child profile');
-  assert.equal(GT.startText({ known: true, child: true, own: false, name: 'Alex' }, 0, 1), 'Default rules for Alex');
-  assert.equal(GT.startText({ known: true, child: false }, 0, 1), 'Default rules');
-  assert.equal(GT.startText({ known: false }, 0, 1), 'Strictest rules: no profile chosen');
+  assert.equal(GT.startText({ known: true, child: true, own: true, name: 'Sam' }, 0, 1), "Sam's rules loaded");
+  assert.equal(GT.startText({ known: true, child: true, own: true, name: '' }, 0, 1), "This child's rules loaded");
+  assert.equal(GT.startText({ known: true, child: true, own: false, name: 'Alex' }, 0, 1), 'Default rules loaded for Alex');
+  assert.equal(GT.startText({ known: true, child: false }, 0, 1), 'Default rules loaded');
+  assert.equal(GT.startText({ known: false }, 0, 1), 'Strictest rules loaded: no profile chosen');
   assert.equal(GT.startText({ known: true }, at, at - 1000), 'Blocks are paused until 16:20');
   assert.equal(GT.clock(new Date(2026, 0, 5, 9, 5).getTime()), '09:05');
   assert.equal(GT.dateText(new Date(2026, 0, 5).getTime()), '5 Jan 2026');
@@ -474,6 +474,7 @@ test('on the TV: Pause all blocks asks for the PIN again, then to confirm with t
   const t = tv({ 'yt-guardian-settings': JSON.stringify({ pin: '2580' }) });
   t.window.guardianTube.settings();
   t.type('2580');
+  t.clock.now += 6 * 60e3; // the menus are still open, the PIN is no longer fresh
   t.cmd({ act: 'pause', from: 'default' });
   assert.match(t.text(t.last()), /Enter your PIN to pause all blocks/);
   assert.equal(t.device().pausedUntil, undefined);
@@ -493,18 +494,18 @@ test('on the TV: Pause all blocks asks for the PIN again, then to confirm with t
   t.cmd({ act: 'pause', from: 'default' });
   t.type('2580');
   t.cmd({ pauselen: 30 });
-  assert.match(t.text(t.last()), /Pause until 14:30\?/);
+  assert.match(t.text(t.last()), /Pause until 14:36\?/);
   t.cmd({ pause: 'no' });
   assert.equal(t.device().pausedUntil, undefined);
   t.cmd({ act: 'pause', from: 'default' });
   t.type('2580');
   t.cmd({ pauselen: 120 });
-  assert.match(t.text(t.last()), /Pause until 16:00\?/);
+  assert.match(t.text(t.last()), /Pause until 16:06\?/);
   t.cmd({ pause: 'yes' });
   assert.equal(t.device().pausedUntil, t.clock.now + 2 * 3600e3);
-  assert.ok(t.sent.some((c) => /Blocks are paused until 16:00/.test(t.text(c))));
+  assert.ok(t.sent.some((c) => /Blocks are paused until 16:06/.test(t.text(c))));
   assert.match(t.text(t.last()), /guardiantube-menu-default/);
-  assert.match(t.text(t.last()), /Paused until 16:00/);
+  assert.match(t.text(t.last()), /Paused until 16:06/);
   t.key(10009); t.flush();
   assert.match(t.text(t.last()), /guardiantube-menu-main/, 'one Back from the main menu');
   assert.match(t.text(t.last()), /End the pause now/);
@@ -678,11 +679,11 @@ test('PIN to switch to a less strict profile: on the TV the stricter rules stay,
 
 // ---- Profiles and backup ----
 test('first words: a new install says the strictest rules apply; a child profile is told how to get a PIN', () => {
-  assert.equal(GT.startText({ known: true, fresh: true }, 0, 1), 'New install: strictest rules until a PIN is set');
-  assert.equal(GT.startText({ known: true }, 0, 1), 'Default rules');
+  assert.equal(GT.startText({ known: true, fresh: true }, 0, 1), 'New install: strictest rules loaded until a PIN is set');
+  assert.equal(GT.startText({ known: true }, 0, 1), 'Default rules loaded');
   const adult = tv({});
   adult.flush();
-  assert.ok(adult.toasts().some((x) => x.includes('New install: strictest rules until a PIN is set')) && !adult.toasts().some((x) => /Default rules/.test(x)));
+  assert.ok(adult.toasts().some((x) => x.includes('New install: strictest rules loaded until a PIN is set')) && !adult.toasts().some((x) => /Default rules/.test(x)));
   assert.ok(adult.toasts().some((x) => x.includes('New or reset install: set a PIN and restore your backup.')));
   const kid = tv({}, undefined, KID);
   kid.flush();
@@ -869,6 +870,108 @@ test('PIN to open a parent profile: off by default, asked on arrival, Back leads
   // On a video: Back must not bring the pad up again before "Who's watching" is there.
   t = start({ parentPin: true }); t.window.location.hash = '#/watch?v=x'; t.ticks(1); assert.ok(t.pad());
   t.key(27); t.tick(700); assert.equal(t.pad(), null);
+});
+
+test('Parents\' profiles: chosen in Content filters, it opens at once; later it always asks for the PIN', () => {
+  const ID = 'UC' + 'n'.repeat(22), MUM = { identityType: 'CORE_ID', effectiveObfuscatedGaiaId: 'mum' };
+  const start = (stored) => {
+    GT.liftedNow = null;
+    const t = tv(stored, 0, MUM), on = { 'ytlr-guide-response': true };
+    t.window.document.querySelector = (name) => (on[name] ? { getBoundingClientRect: () => ({ width: 900 }) } : null);
+    return Object.assign(t, { ticks: (n) => { for (let i = 0; i < n; i++) { t.clock.now += 700; t.tick(700); } t.flush(); } });
+  };
+  let t = start({ 'yt-guardian-settings': JSON.stringify({ pin: '2597', block: [ID] }) });
+  t.window.guardianTube.settings(); t.type('2597');
+  t.cmd({ act: 'menu-default', from: 'main' });
+  assert.match(t.text(t.last()), /Parents' profiles.*Same as Default/);
+  t.cmd({ act: 'sub-parents', from: 'default' });
+  assert.match(t.text(t.last()), /Nothing blocked/);
+  // Another profile was used since the PIN (a child with the remote): its menus may be open, this asks again.
+  const me = t.window.localStorage.getItem(GT.identityKey);
+  t.window.localStorage.setItem(GT.identityKey, JSON.stringify({ identityType: 'FULL_UNICORN', effectiveObfuscatedGaiaId: 'kid' })); t.ticks(2);
+  t.window.localStorage.setItem(GT.identityKey, me); t.ticks(2);
+  t.cmd({ parents: 'open' });
+  assert.ok(t.pad() && !t.device().parentFree, 'the PIN again, although the menus are open');
+  t.type('2597');
+  assert.equal(t.device().parentFree, true);
+  assert.equal(t.window.guardianTube.rules.parentOpen, true);
+  assert.equal(t.pad(), null);
+  t.cmd({ act: 'parentpin', from: 'pin' });
+  assert.ok(t.toasts().some((x) => x.includes('Stays on while')) && t.device().parentPin === undefined, 'its PIN cannot be turned off');
+  t.cmd({ parents: 'default' });
+  assert.deepEqual([t.device().parentFree, t.window.guardianTube.rules.parentOpen], [undefined, undefined]);
+  // The next start: the Default's rules and the number pad, although "PIN to open a parent's profile" was never turned on.
+  t = start({ 'yt-guardian-settings': JSON.stringify({ pin: '2597', block: [ID], parentFree: true }) });
+  assert.equal(t.window.guardianTube.rules.parentOpen, undefined);
+  t.ticks(6);
+  assert.match(t.pad().join(' '), /open this profile/);
+  t.type('1111'); assert.equal(t.window.guardianTube.rules.parentOpen, undefined, 'a wrong PIN');
+  t.type('2597');
+  assert.equal(t.window.guardianTube.rules.parentOpen, true);
+  assert.equal(t.window.reloads, 1, 'one restart, so what was hidden comes back');
+  t.ticks(6); assert.equal(t.pad(), null);
+  // A mark from before (the TV was away meanwhile) does not stand in for the PIN.
+  GT.liftedNow = null; t.window.guardianTube.rules = GT.loadRules(t.window.localStorage, null);
+  t.ticks(6); assert.ok(t.pad(), 'asked again');
+  GT.liftedNow = null;
+});
+
+test('one PIN is enough: for the profile and its menus, for what asks again, for several blocks, and while the menus are used', () => {
+  const MUM = { identityType: 'CORE_ID', effectiveObfuscatedGaiaId: 'mum' }, A = 'UC' + 'a'.repeat(22), B = 'UC' + 'b'.repeat(22);
+  const start = (more) => {
+    GT.liftedNow = null;
+    const t = tv({ 'yt-guardian-settings': JSON.stringify({ pin: '2597', ...more }) }, 0, MUM), on = { 'ytlr-guide-response': true };
+    t.window.document.querySelector = (name) => (on[name] ? { getBoundingClientRect: () => ({ width: 900 }) } : null);
+    return Object.assign(t, { ticks: (n) => { for (let i = 0; i < n; i++) { t.clock.now += 700; t.tick(700); } t.flush(); } });
+  };
+  // The PIN that opens the profile opens its menus.
+  let t = start({ parentPin: true });
+  t.ticks(6); t.type('2597');
+  t.window.guardianTube.settings(); t.flush();
+  assert.equal(t.pad(), null);
+  assert.match(t.text(t.last()), /GuardianTube Settings/);
+  // A pause straight after it.
+  t.cmd({ act: 'pause', from: 'default' });
+  assert.equal(t.pad(), null); assert.match(t.text(t.last()), /Pause all blocks for/);
+  t.key(27); t.flush();
+  // The same PIN for a guest opens no menus.
+  const as = (type, id) => { t.window.localStorage.setItem(GT.identityKey, JSON.stringify({ identityType: type, effectiveObfuscatedGaiaId: id })); };
+  t = start({ parentPin: true }); as('UNAUTHENTICATED_IDENTITY_TYPE');
+  t.ticks(6); assert.ok(t.pad()); t.type('2597'); t.ticks(6); assert.equal(t.pad(), null);
+  t.window.guardianTube.settings(); t.flush(); assert.ok(t.pad(), 'the settings ask a guest');
+  // "Nothing blocked": menus left open do not open that profile again, however quick the hands.
+  t = start({ parentFree: true }); t.ticks(6); t.type('2597');
+  assert.equal(t.window.guardianTube.rules.parentOpen, true);
+  GT.liftedNow = null; t.clock.now += 700; t.tick(700);
+  t.window.guardianTube.settings(); t.flush(); assert.ok(t.pad());
+  // On a child's profile a pause always asks.
+  t = start({}); as('FULL_UNICORN', 'kid');
+  t.window.guardianTube.settings(); t.type('2597');
+  t.cmd({ act: 'pause', from: 'own' }); assert.ok(t.pad());
+  t = start({ parentPin: true }); t.ticks(6); t.type('2597'); t.window.guardianTube.settings(); t.flush();
+  // In use, the menus stay open; left alone for the time chosen, they lock.
+  for (let i = 0; i < 4; i++) { t.clock.now += 8 * 60e3; t.cmd({ act: 'sub-age', from: 'default' }); }
+  assert.match(t.text(t.last()), /Age preset/);
+  t.cmd({ act: 'pause', from: 'default' });
+  assert.ok(t.pad(), 'the PIN is half an hour old: a pause asks');
+  t.key(27); t.flush(); t.clock.now += 11 * 60e3;
+  t.window.guardianTube.settings(); t.flush(); assert.ok(t.pad(), 'locked');
+  t.type('2597');
+  for (let i = 0; i < 8; i++) { t.clock.now += 8 * 60e3; t.cmd({ act: 'sub-age', from: 'default' }); }
+  assert.equal(GT.unlockedFor(t.window.sessionStorage, 'CORE_ID:' + GT.sha256('mum'), t.clock.now), 0, 'an hour after the PIN at the latest');
+  // Blocking from videos: one PIN for several, but taking a block away asks, and so do the menus.
+  t = start({});
+  const block = (id) => { t.window.guardianTube.open({ menu: true, id, name: 'Channel ' + id[2] }); t.flush(); };
+  block(A); assert.ok(t.pad()); t.type('2597'); t.cmd({ cat: '' });
+  assert.deepEqual(t.device().block, [A]);
+  block(B); assert.equal(t.pad(), null, 'no second PIN'); t.cmd({ cat: '' });
+  assert.deepEqual(t.device().block, [A, B]);
+  block(A); assert.ok(t.pad(), 'unblocking asks'); t.key(27); t.flush();
+  assert.deepEqual(t.device().block, [A, B]);
+  t.window.guardianTube.settings(); t.flush(); assert.ok(t.pad(), 'the menus ask'); t.key(27); t.flush();
+  t.clock.now += 11 * 60e3;
+  block('UC' + 'c'.repeat(22)); assert.ok(t.pad(), 'later it asks again'); t.key(27); t.flush();
+  GT.liftedNow = null;
 });
 
 test('"Add icon to home screen": only on a phone that can do it, and only when it is chosen', () => {

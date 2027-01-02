@@ -532,8 +532,8 @@ var GT = typeof GT === 'object' ? GT : require('./rules.js');
     var stats = { tiles: 0, noId: 0, removed: 0, playbackBlocked: false, faults: 0, failed: 0 };
     if (!response || typeof response !== 'object') return stats;
     rules = rules || {};
-    // A parent's pause filters nothing, so a fault then hides nothing either.
-    var ctx = { rules: rules, stats: stats, fallback: null, closed: !rules.paused };
+    // A parent's pause, or a parent's own profile with nothing blocked, filters nothing: a fault then hides nothing either.
+    var ctx = { rules: rules, stats: stats, fallback: null, closed: !rules.paused && !rules.parentOpen };
     try {
       if (Array.isArray(response)) pruneSuggestions(response, ctx);
       else ctx.fallback = pageChannel(response);

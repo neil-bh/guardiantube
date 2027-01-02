@@ -103,7 +103,13 @@ var GT = typeof GT === 'object' ? GT : require('../../core/rules.js');
   // stored settings: strict until a parent changes it. A child profile keeps only its differences under its account
   // fingerprint: its own viewing rules (ageBand, categories, shorts), extra blocks (block, blockNames) and
   // exceptions to blocks for everyone (allow, allowNames). Adults never have their own: the TV can reopen on an
-  // adult, so looser rules of theirs would reach a child. Nothing about profiles ever leaves in a report. ----
+  // adult, so looser rules of theirs would reach a child. Nothing about profiles ever leaves in a report.
+  // The one exception, device.parentFree ("Parents' profiles: nothing blocked"): a parent's profile is free, but only
+  // from the PIN until the profile changes, the app closes or the TV has been away (GT.liftedNow). Before that PIN,
+  // and on any doubt, it has the Default's rules like every adult. ----
+  GT.parentFree = function (device, hasPin, who) {
+    return !!hasPin && device.parentFree === true && who.type === 'CORE_ID' && !!who.key;
+  };
   var has = function (map, key) { return !!map && Object.prototype.hasOwnProperty.call(map, key); };
   var list = function (x) { return Array.isArray(x) ? x : []; };
   var LISTS = ['block', 'blockNames', 'allow', 'allowNames'];
@@ -380,6 +386,12 @@ var GT = typeof GT === 'object' ? GT : require('../../core/rules.js');
         merged.allowNames = [];
       }
     }
+    // Only true here counts: a word of that name in the built-in settings does nothing.
+    merged.parentFree = device.parentFree === true && merged.hasPin;
+    merged.parentOpen = GT.parentFree(device, merged.hasPin, who) && GT.liftedNow === who.key && !merged.heldAs;
+    // The PIN is what opens such a profile, so it is always asked for there. A guest is asked only if a parent chose that.
+    if (merged.parentFree && who.type === 'CORE_ID') merged.parentPin = true;
+    if (merged.parentOpen) merged.shorts = true;
     return merged;
   };
   // Adds to `mine` every protection `other` has: never removes one. Exceptions stay only where both have them.
@@ -504,9 +516,12 @@ var GT = typeof GT === 'object' ? GT : require('../../core/rules.js');
     var at = now || Date.now(), once = takeOnce(store, GT.LIFT_ONCE, at);
     var held = GT.profileSwitch(store, built), who = GT.who(store);
     GT.liftedNow = null;
+    // A PIN given for another account is over, also when the page restarted before the change was seen.
+    try { if (session.getItem(GT.LIFT_KEY) !== who.key) session.removeItem(GT.LIFT_KEY); } catch (e0) { /* nothing was kept there */ }
     if (held || !who.key) return held;
-    var device = GT.loadDevice(store);
-    if (!switchOn(device, GT.loadSettings(store, built).hasPin, built)) return null;
+    var device = GT.loadDevice(store), hasPin = GT.loadSettings(store, built).hasPin;
+    var guard = switchOn(device, hasPin, built);
+    if (!guard && !GT.parentFree(device, hasPin, who)) return null;
     var lifted = null;
     try { lifted = session.getItem(GT.LIFT_KEY); } catch (e) { lifted = null; }
     if (lifted !== who.key && once && once.key === who.key) {
@@ -514,6 +529,7 @@ var GT = typeof GT === 'object' ? GT : require('../../core/rules.js');
       try { session.setItem(GT.LIFT_KEY, who.key); } catch (e1) { /* the mark is written again before the next restart */ }
     }
     if (lifted === who.key) { GT.liftedNow = who.key; return null; }
+    if (!guard) return null; // a parent's free profile: the Default's rules until the PIN
     if (GT.viewing(device, built, GT.childKey(who)).own) return null;
     var mine = protections(device, built, who), best = null, most = -1;
     Object.keys(device.profiles || {}).forEach(function (k) {
@@ -548,6 +564,12 @@ var GT = typeof GT === 'object' ? GT : require('../../core/rules.js');
   // The TV was off (the app only suspended) for a while and is back: a new sitting. A running pause is over and
   // a PIN given before no longer counts; the start check then runs again. -> { pauseEnded, held }
   GT.AWAY_MS = 5 * 60 * 1000;
+  // Ends what the PIN opened for the profile in use: it is asked for again.
+  GT.liftEnd = function (store, session) {
+    GT.liftedNow = null;
+    try { session.removeItem(GT.LIFT_KEY); } catch (e) { /* nothing was kept there */ }
+    try { store.removeItem(GT.LIFT_ONCE); } catch (e1) { /* a mark only lasts two minutes */ }
+  };
   GT.wake = function (store, session, built, now) {
     var out = { pauseEnded: false, held: null };
     try {
@@ -571,13 +593,14 @@ var GT = typeof GT === 'object' ? GT : require('../../core/rules.js');
     if (!who.key) return false;
     // Remembered until the app next starts (a restart of the page is not one), so the start check does not ask again.
     try { if (session) session.setItem(GT.LIFT_KEY, who.key); } catch (e0) { /* the one-shot mark carries it over the restart */ }
+    var opens = GT.liftedNow !== who.key && GT.parentFree(GT.loadDevice(store), GT.loadSettings(store, built).hasPin, who);
     GT.liftedNow = who.key;
     var held = state === null;
     if (state) {
       try { held = switchNext(state, who, GT.loadDevice(store), built).as.key !== who.key; } catch (e) { held = true; }
     }
     if (held || !state || state.actual.key !== who.key) store.setItem(SWITCH, JSON.stringify({ actual: { type: who.type, key: who.key }, as: { type: who.type, key: who.key } }));
-    return held;
+    return held || opens;
   };
 
   // Rules that can always be had: the stored ones, else (stored settings that cannot be used at all) the
@@ -616,6 +639,12 @@ var GT = typeof GT === 'object' ? GT : require('../../core/rules.js');
         listVersion: null, listUrl: null };
     }
     var list = cleanList(read(store, LIST));
+    // A parent's own profile after the PIN, with "Nothing blocked" chosen: the list stays up to date for the others.
+    if (s.parentOpen) {
+      return { mode: 'blocklist', categories: [], allow: [], block: [], allowNames: [], blockNames: [], words: [], shareWords: false, channels: {}, videos: {},
+        parentOpen: true, listVersion: list ? list.version : null,
+        listUrl: typeof s.listUrl === 'string' && s.listUrl.indexOf('https://') === 0 ? s.listUrl : typeof GT_POOL === 'string' ? GT_POOL + '/list/' : null };
+    }
     // Categories choose what to take from the shared list. A parent's own blocks always apply.
     var on = Array.isArray(s.categories) ? s.categories : CATEGORIES.slice();
     return {

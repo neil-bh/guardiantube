@@ -84,10 +84,11 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
   // who = { child: a child profile is in use, own: it has rules of its own, name, known: an account can be told }.
   GT.startText = function (who, pausedUntil, now) {
     if (Number(pausedUntil) > now) return 'Blocks are paused until ' + GT.clock(Number(pausedUntil));
-    if (who && who.fresh) return 'New install: strictest rules until a PIN is set';
-    if (!who || !who.known) return 'Strictest rules: no profile chosen';
-    if (who.child && who.own) return 'Rules for ' + (who.name || 'this child profile');
-    return 'Default rules' + (who.child && who.name ? ' for ' + who.name : '');
+    if (who && who.fresh) return 'New install: strictest rules loaded until a PIN is set';
+    if (!who || !who.known) return 'Strictest rules loaded: no profile chosen';
+    if (who.open) return 'Parent\'s profile loaded: nothing blocked';
+    if (who.child && who.own) return (who.name || 'This child') + '\'s rules loaded';
+    return 'Default rules loaded' + (who.child && who.name ? ' for ' + who.name : '');
   };
 
 
@@ -276,7 +277,7 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
   var UNLOCK = GT.UNLOCK_KEY;
   GT.TASK_MINUTES = 3;
   GT.unlock = function (session, who, now, minutes, task) {
-    var grant = { who: who, until: now + (task ? GT.TASK_MINUTES : Number(minutes) || 10) * 60 * 1000 };
+    var grant = { who: who, at: now, pin: now, until: now + (task ? GT.TASK_MINUTES : Number(minutes) || 10) * 60 * 1000 };
     if (task) grant.task = true;
     session.setItem(UNLOCK, JSON.stringify(grant));
   };
@@ -289,7 +290,7 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
       if (!text) return null; // nothing stored: nothing to parse
       var grant = GT.rawParse(text);
       if (grant.who !== who || !(grant.until > now) || grant.until - now > 61 * 60 * 1000) return null;
-      return { until: Number(grant.until), task: grant.task === true };
+      return { until: Number(grant.until), at: Number(grant.at), pin: Number(grant.pin), task: grant.task === true };
     } catch (e) {
       return null;
     }
@@ -303,6 +304,32 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
   GT.unlockedFor = function (session, who, now) {
     var until = GT.unlockedUntil(session, who, now);
     return until ? Math.ceil((until - now) / 60000) : 0;
+  };
+  // The menus are in use: the time they stay open starts again, up to an hour after the PIN.
+  GT.unlockKeep = function (session, who, now, minutes) {
+    var grant = grantOf(session, who, now), until = grant ? Math.min(now + (Number(minutes) || 10) * 60 * 1000, grant.pin + 60 * 60 * 1000) : 0;
+    if (grant && !grant.task && until > grant.until) session.setItem(UNLOCK, JSON.stringify({ who: who, at: grant.at, pin: grant.pin, until: until }));
+  };
+  // The PIN was given in the last few minutes, on this profile, with no other profile used since (GT.pinUsed): what asks for
+  // it again even in open menus (a pause, the backup code, "Nothing blocked") does not ask twice in a row.
+  GT.PIN_FRESH_MS = 5 * 60 * 1000;
+  GT.pinFresh = function (session, who, now) {
+    var grant = grantOf(session, who, now);
+    return !!grant && !grant.task && grant.at <= now && now - grant.at < GT.PIN_FRESH_MS;
+  };
+  GT.pinUsed = function (session, who) {
+    try {
+      var grant = GT.rawParse(session.getItem(UNLOCK) || 'null');
+      if (grant && grant.who !== who && grant.at) { delete grant.at; session.setItem(UNLOCK, JSON.stringify(grant)); }
+    } catch (e) { session.removeItem(UNLOCK); }
+  };
+  // After the PIN for one block, more blocks need none for a while. Only blocking: taking a block away asks as before.
+  GT.BLOCKS_KEY = 'yt-guardian-blocks';
+  GT.blocksOpen = function (session, who, now) {
+    try {
+      var open = GT.rawParse(session.getItem(GT.BLOCKS_KEY) || 'null');
+      return !!open && open.who === who && open.until > now && open.until - now <= 61 * 60 * 1000;
+    } catch (e) { return false; }
   };
   // Whether the one thing a PIN was just given for may still be finished.
   GT.taskAllowed = function (session, who, now) { return !!grantOf(session, who, now); };
@@ -341,6 +368,7 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
   var viewingLine = function (s) {
     var n = (s.own ? s.ownWords : s.defaultWords) || [], tail = n.length ? ', ' + counted(n.length, 'word') : '';
     if (s.own) return 'This profile: ' + (s.own.own ? GT.ageText(s.own) : 'same as Default') + tail;
+    if (s.parentOpen === true) return 'This profile: nothing blocked';
     var text = GT.ageText(s.defaults || {});
     return 'Default profile: ' + (/^No age preset/.test(text) ? 'most restrictive' : text) + tail;
   };
@@ -368,7 +396,7 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
   // reads that switch only when it starts). Other loosening waits for the next page load, and a
   // parent's own new block is hidden where it stands. before/after = { rules, shorts }.
   GT.needsReload = function (before, after) {
-    if (!!before.rules.paused !== !!after.rules.paused) return true;
+    if (!!before.rules.paused !== !!after.rules.paused || !!before.rules.parentOpen !== !!after.rules.parentOpen) return true;
     if (before.shorts !== after.shorts) return true;
     // A word newly blocked hides what is already on screen.
     var oldWords = before.rules.words || [];
@@ -431,6 +459,10 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
         rows.push({ id: 'shorts', title: 'Enable Shorts', icon: 'VIDEO_YOUTUBE', box: box(v.shorts === true),
           subtitle: menu === 'own' ? 'Family Link can still turn Shorts off' : undefined });
       }
+      // What a parent's own profile shows: the Default's rules, or nothing blocked after the PIN.
+      if (menu === 'default' && parent) {
+        rows.push(more('sub-parents', 'Parents\' profiles', 'SUBSCRIPTIONS', s.parentFree === true ? 'Nothing blocked, after the PIN' : 'Same as Default'));
+      }
       // For every profile. Pausing asks for the PIN again and to confirm; while it runs the row says until when and ends it.
       rows.push({ id: 'pause', title: 'Pause all blocks', icon: 'SLOW_MOTION_VIDEO', box: box(paused),
         subtitle: paused ? 'Paused until ' + GT.clock(Number(s.pausedUntil)) + '. Select to end' : 'Off' });
@@ -451,7 +483,7 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
         rows.push({ id: 'switchpin', title: 'PIN to relax a profile', icon: 'LOCK', box: box(s.switchPin === true),
           subtitle: s.switchPin !== true ? 'Off' : !s.hasPin ? 'Needs a PIN to be set' : 'On: the stricter rules stay until the PIN' });
         rows.push({ id: 'parentpin', title: 'PIN to open a parent\'s profile', icon: 'LOCK', box: box(parentPin(s)),
-          subtitle: !parentPin(s) ? 'Off' : !s.hasPin ? 'Needs a PIN to be set' : 'On: also for watching as a guest' });
+          subtitle: s.parentFree === true ? 'On: parents\' profiles have nothing blocked' : !parentPin(s) ? 'Off' : !s.hasPin ? 'Needs a PIN to be set' : 'On: also for watching as a guest' });
       }
     } else if (menu === 'about') {
       // First the version: a row, so the screen opens at its top. The About text (GT.aboutItems) comes under it, then the switches.
@@ -932,7 +964,8 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
   // Runs `then` once the parent's PIN has been given (or the menus are still open). door = this is the
   // way in to the settings: only that starts "Stay unlocked for". Anything else (a block from a video's hold-OK
   // menu) gets a PIN that is good for that one thing.
-  function guarded(then, door) {
+  // block = it only blocks something: one PIN is then good for more of them (GT.blocksOpen).
+  function guarded(then, door, block) {
     if (!hasPin()) {
       // Only an adult's YouTube profile can choose the PIN: say how to get there.
       if (!parent()) return run(GT.toast('No PIN yet', GT.NO_PIN_TEXT));
@@ -940,10 +973,30 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
     }
     if (minutesLeft()) return then();
     if (door) return ask('enter', then, 'door');
-    ask('enter', function () {
+    var once = function () {
       then();
       if (level === 0) endTask(); // it opened nothing: the one thing is done
+    };
+    var now = Date.now();
+    if (block && GT.blocksOpen(window.sessionStorage, whoKey(), now)) {
+      GT.unlock(window.sessionStorage, whoKey(), now, 0, true);
+      return once();
+    }
+    ask('enter', function () {
+      if (block) window.sessionStorage.setItem(GT.BLOCKS_KEY, JSON.stringify({ who: whoKey(), until: Date.now() + (Number(settings().unlockMinutes) || 10) * 60 * 1000 }));
+      once();
     }, 'task');
+  }
+
+  // In open menus, for what needs the PIN again: not when it was only just given on a parent's profile. On a child's, the remote
+  // may be the child's by now.
+  function again(then, hint) {
+    if (parent() && GT.pinFresh(window.sessionStorage, whoKey(), Date.now())) return later(then);
+    ask('enter', function () {
+      // This PIN counts as just given too.
+      if (minutesLeft()) GT.unlock(window.sessionStorage, whoKey(), Date.now(), settings().unlockMinutes);
+      then();
+    }, 'none', hint);
   }
 
   // TizenTube's own settings (menu.js, and the red button below). again = a menu of its that is open is drawn anew.
@@ -980,6 +1033,8 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
   // Asked when such a profile is there, not when it is picked: YouTube has several ways to change the profile. Good until a
   // child's profile is used, the TV goes to sleep or the app is closed.
   var OPENED = 'yt-guardian-parent-open', doorAt = 0, sentAt = 0, pickedAt = 0, born = Date.now();
+  // The page restarted itself after that PIN, on a TV that does not keep sessionStorage over it.
+  try { if (window.guardianTube.rules.parentOpen) window.sessionStorage.setItem(OPENED, '1'); } catch (e) { /* asked again */ }
   function onScreen(name) {
     var at = window.document.querySelector(name);
     return !!at && at.getBoundingClientRect().width > 1;
@@ -989,7 +1044,18 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
     sentAt = Date.now();
     run({ signalAction: { signal: 'CONFIRM_ACCOUNT_STATUS' } });
   }
+  // "Nothing blocked" waits for a PIN of its own: one given before the TV was away is not enough, nor are menus it left open.
+  function shutNow() {
+    var store = window.sessionStorage;
+    GT.pinUsed(store, whoKey());
+    if (!parent() || settings().parentFree !== true || settings().parentOpen || GT.liftedNow === identity().key) return false;
+    GT.lock(store);
+    store.removeItem(GT.BLOCKS_KEY);
+    return true;
+  }
+  try { shutNow(); } catch (e) { /* again in a moment */ }
   function parentDoor() {
+    var shut = shutNow();
     // The phone and tablet version has a screen of its own for this.
     if (window.GuardianTubeTouch) return;
     var store = window.sessionStorage;
@@ -999,11 +1065,12 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
       // The profile changed late, under the pad.
       if (pad && pad.parent) { dropPad(); back(); }
       // "Stay unlocked for", given to the parent's profile, would open it again.
-      if (settings().parentPin === true && !minutesLeft() && !taskOk()) GT.lock(store);
+      if ((settings().parentPin === true || settings().parentFree === true) && !minutesLeft() && !taskOk()) GT.lock(store);
       return;
     }
-    if (store.getItem(OPENED) === '1' || settings().parentPin !== true || !hasPin()) { doorAt = 0; return; }
-    if (minutesLeft()) return store.setItem(OPENED, '1');
+    var now = settings();
+    if ((!shut && store.getItem(OPENED) === '1') || now.parentPin !== true || !hasPin()) { doorAt = 0; return; }
+    if (!shut && minutesLeft()) return store.setItem(OPENED, '1');
     if (pad || keys || level > 0) { doorAt = 0; return; }
     if (onScreen('ytlr-account-selector') || onScreen('ytlr-url-sign-in-renderer')) { doorAt = sentAt = 0; pickedAt = Date.now(); return; }
     // YouTube is still starting, "Who's watching" is on its way, or the profile changes a moment after it was picked.
@@ -1028,7 +1095,8 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
     // Only now: the pad closing is not the menus closing.
     if (didLift && !door) lifted = true;
     // After back(): closing the last panel ends a task grant.
-    if (grant === 'door') GT.unlock(window.sessionStorage, whoKey(), Date.now(), settings().unlockMinutes);
+    // The PIN that opened a parent's profile opens its menus too. Not a guest's: a child may be the guest.
+    if (grant === 'door' || (door && parent())) GT.unlock(window.sessionStorage, whoKey(), Date.now(), settings().unlockMinutes);
     else if (grant === 'task' && !minutesLeft()) GT.unlock(window.sessionStorage, whoKey(), Date.now(), 0, true);
     if (done) later(done);
   }
@@ -1120,13 +1188,14 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
         wordScope.key = child();
         wordsFromMenu = true;
         openWordKeys();
-      });
+      }, false, true);
     }
     fromPlayer = !!ours.player;
     target(ours);
     if (!channel) return toast('No channel here. Hold OK on a video.');
+    var blocked = window.guardianTube.rules.parentOpen === true ? GT.blockedForAll(device(), family, channel) : GT.isBlocked(window.guardianTube.rules, channel.id, channel.name);
     guarded(function () {
-      if (GT.isBlocked(window.guardianTube.rules, channel.id, channel.name)) {
+      if (blocked) {
         if (!child() && !parent() && Object.keys(device().profiles || {}).length) return toast('Choose a profile first');
         if (!child()) return unblock(null);
         if (!GT.blockedForAll(device(), family, channel)) return unblock(child());
@@ -1139,7 +1208,7 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
       var rows = GT.CATEGORIES.map(function (c) { return { title: c[1], command: { cat: c[0] } }; });
       rows.push({ title: 'No category', command: { cat: '' } });
       run(GT.popup('Block ' + (channel.name || 'this channel'), 'Why? Pick a category', rows, 0, false, 'guardiantube-cat'));
-    });
+    }, false, !blocked);
   }
 
   function unblock(key) {
@@ -1155,6 +1224,8 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
     if (!key) share(channel, category, 1);
     back();
     var said = 'Blocked ' + (channel.name || 'the channel') + (key ? ' for this profile' : '');
+    // Nothing is hidden on this profile: it stays on screen here.
+    if (window.guardianTube.rules.parentOpen) return later(function () { toast(said + ' for children and guests'); });
     if (leaveWatch(fromPlayer, said)) return;
     // On a page of videos: hide the channel's tiles in place. If none could be matched on screen, the blocked
     // video would still show and play, so restart the app instead, which always removes it.
@@ -1403,8 +1474,35 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
       return { title: GT.minutesText(n), secondary: n === now ? 'CHECK_BOX' : 'CHECK_BOX_OUTLINE_BLANK', command: { minutes: n } };
     });
     level = 3;
-    run(GT.popup('Stay unlocked for', 'How long the menus stay open after the PIN.', rows, Math.max(0, GT.TIMES.indexOf(now)),
+    run(GT.popup('Stay unlocked for', 'How long the menus stay open after the PIN or your last choice.', rows, Math.max(0, GT.TIMES.indexOf(now)),
       false, 'guardiantube-times'));
+  }
+
+  function setParents(open) {
+    if (!parent() || !hasPin()) return;
+    var next = device();
+    if (open) next.parentFree = true; else delete next.parentFree;
+    save(next);
+    // The PIN was just given: this profile is free from now on.
+    if (open) { GT.switchLift(window.localStorage, family, window.sessionStorage); window.sessionStorage.setItem(OPENED, '1'); }
+    window.guardianTube.rules = GT.loadRules(window.localStorage, family);
+    syncShorts();
+    back();
+    later(function () {
+      toast(open ? 'Nothing is blocked on parents\' profiles. They now always open with the PIN.' : 'Parents\' profiles follow the Default profile.');
+      refresh('sub-parents');
+    });
+  }
+  function showParents() {
+    var free = device().parentFree === true;
+    var row = function (title, note, on, id) {
+      return { title: title, subtitle: note, secondary: on ? 'CHECK_BOX' : 'CHECK_BOX_OUTLINE_BLANK', command: { parents: id } };
+    };
+    level = 3;
+    run(GT.popup('Parents\' profiles', 'For every account that is not a child\'s. Children and guests keep their own rules.', [
+      row('Same as Default', 'The rules of the Default profile', !free, 'default'),
+      row('Nothing blocked', 'No filter, Shorts on. Always asks for the PIN', free, 'open')
+    ], free ? 1 : 0, false, 'guardiantube-parents'));
   }
 
   function showAges() {
@@ -1450,11 +1548,13 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
     if (id === 'sub-timer') return later(function () { showTimes(); });
     if (id === 'sub-cats') return later(function () { showCategories(); });
     if (id === 'sub-age') return later(function () { showAges(); });
+    if (id === 'sub-parents') return later(function () { showParents(); });
     if (id === 'sub-words') return later(function () { lastSub = id; pageOf.words = 0; wordScope.key = editing(); showWords(); });
     if (id === 'check') return checkNow(false);
     if (id === 'lock') {
       // Closes this menu and the main one under it.
       GT.lock(window.sessionStorage);
+      window.sessionStorage.removeItem(GT.BLOCKS_KEY);
       back();
       return later(function () { back(); later(function () { toast('Locked'); }); });
     }
@@ -1480,13 +1580,13 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
     }
     // Pausing lifts every block: the PIN again, even while the menus are open, then a question with the end time.
     if (id === 'pause') {
-      return ask('enter', function () {
+      return again(function () {
         pauseOk = Date.now() + 2 * 60 * 1000;
         pauseFor = 0;
         level = 3;
         run(GT.popup('Pause all blocks for', 'Nothing is blocked for anyone on this TV while it lasts. Switching profile, restarting the app or turning the TV off for more than 5 minutes ends it.',
           GT.PAUSES.map(function (m) { return { title: GT.pauseText(m), command: { pauselen: m } }; }), 0, false, 'guardiantube-pause-len'));
-      }, 'none', 'Enter your PIN to pause all blocks, then press OK');
+      }, 'Enter your PIN to pause all blocks, then press OK');
     }
     if (id === 'useshared') {
       var us = device();
@@ -1511,6 +1611,8 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
       sp.switchPin = s.switchPin !== true;
       save(sp);
       toast(sp.switchPin ? 'On: a child who picks a less strict profile keeps the stricter rules until the PIN.' : 'Off');
+    } else if (id === 'parentpin' && s.parentFree === true) {
+      return toast('Stays on while parents\' profiles have nothing blocked. Change that in Content filters.');
     } else if (id === 'parentpin') {
       var pp = device();
       pp.parentPin = !parentPin(s);
@@ -1849,7 +1951,7 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
     }
     if (!state.code) return;
     // The code opens the backup, so showing it again asks for the PIN, even while the menus are open.
-    if (id === 'bk-code') return ask('enter', function () { showCode(false); }, 'none', 'Enter your PIN to show the backup code');
+    if (id === 'bk-code') return again(function () { showCode(false); }, 'Enter your PIN to show the backup code');
     if (id === 'bk-auto') {
       state.auto = state.auto === false;
       bkStore(state);
@@ -2036,6 +2138,7 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
         (ours.bk === 'keys' && keysFor === 'words' && wordsFromMenu));
       if (!task) return pendingRestore ? finishRestore(false) : back();
     }
+    GT.unlockKeep(window.sessionStorage, whoKey(), Date.now(), settings().unlockMinutes);
     if (ours.pauselen || ours.pause) return pauseCommand(ours);
     if (ours.guide) {
       if (ours.guide === 'done') {
@@ -2075,6 +2178,11 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
     if (ours.unblock) {
       back();
       return unblock(ours.unblock === 'this' ? child() : null);
+    }
+    if (ours.parents) {
+      if (ours.parents !== 'open') return setParents(false);
+      // Like a pause: the PIN again, even while the menus are open.
+      return again(function () { setParents(true); }, 'Enter your PIN to have nothing blocked on parents\' profiles');
     }
     if (ours.age === 'none') {
       // A child goes back to following the Default (its own blocks stay); the Default goes back to the strictest.
@@ -2198,6 +2306,7 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
   window.document.addEventListener('visibilitychange', function () {
     if (window.document.visibilityState !== 'visible') return;
     GT.lock(window.sessionStorage);
+    window.sessionStorage.removeItem(GT.BLOCKS_KEY);
     window.sessionStorage.removeItem(OPENED);
     if (pad) cancelPad();
     closeKeys();
@@ -2253,7 +2362,7 @@ var GT = typeof GT === 'object' ? GT : require('./backup.js');
     var version = typeof GT_VERSION === 'string' ? GT_VERSION : '';
     var me = identity(), kid = child(), dev = device();
     var greeting = GT.startText({ known: !!me.key, child: !!kid, own: !!kid && !!GT.viewing(dev, family, kid).own,
-      name: kid ? (dev.names || {})[kid] || (dev.autoNames || {})[kid] || '' : '', fresh: settings().fresh === true }, pausedTo, Date.now());
+      open: window.guardianTube.rules.parentOpen === true, name: kid ? (dev.names || {})[kid] || (dev.autoNames || {})[kid] || '' : '', fresh: settings().fresh === true }, pausedTo, Date.now());
     // Held on an earlier profile's rules: say that, not "Default rules".
     try {
       var heldNow = settings().heldAs;

@@ -121,7 +121,8 @@ test('Content filters opens the rules of whoever is using the TV', () => {
   assert.equal(row({ own: { own: true, ageBand: 'middle', shorts: true } }).subtitle, 'This profile: 9 to 12');
   const ids = (s, m) => GT.settingsRows(s, {}, true, 0, m).map((r) => r.id);
   assert.deepEqual(ids({ own: { own: true } }, 'own'), ['sub-age', 'sub-cats', 'sub-words', 'sub-block', 'shorts', 'pause']);
-  assert.deepEqual(ids({ defaults: {} }, 'default'), ['sub-age', 'sub-cats', 'sub-words', 'sub-block', 'shorts', 'pause']);
+  assert.deepEqual(ids({ defaults: {} }, 'default'), ['sub-age', 'sub-cats', 'sub-words', 'sub-block', 'shorts', 'sub-parents', 'pause']);
+  assert.ok(!GT.settingsRows({ defaults: {} }, { type: 'X' }, false, 0, 'default').some((r) => r.id === 'sub-parents'), 'only on a parent\'s profile');
 });
 
 test('a cleared Default preset beats the one the app was built with', () => {
@@ -292,4 +293,85 @@ test('names come from the Who\'s watching list when an account matches a known p
   assert.equal(GT.learnNames(learned, known, seen), null, 'nothing new, nothing saved');
   assert.deepEqual(GT.learnNames({ names: { [kid]: 'Sammi' } }, known, seen).names, { [kid]: 'Sammi' }, 'a typed name is never replaced');
   assert.equal(GT.learnNames({ names: { [kid]: 'Sammi' } }, known, seen).autoNames[kid], 'Sammy', 'but the automatic one is still learned');
+});
+
+// ---- "Parents' profiles: nothing blocked" ----
+const free = (more) => {
+  const s = store();
+  GT.saveDevice(s, { pin: '2597', parentFree: true, block: [ID], words: ['loud'], ...more });
+  GT.liftedNow = null;
+  return s;
+};
+const state = (s) => { const r = GT.loadRules(s, null, 1), g = GT.loadSettings(s, null); return [r.parentOpen === true, g.shorts, GT.decide(ID, r) === 'allow']; };
+const OPEN = [true, true, true], SHUT = [false, false, false];
+
+test('a parent\'s profile with nothing blocked: only after the PIN, only there, only in this sitting', () => {
+  for (const switchPin of [false, true]) {
+    const s = free({ switchPin }), session = { ...store(), removeItem(k) { delete this.data[k]; } };
+    s.removeItem = (k) => { delete s.data[k]; };
+    pick(s, 'CORE_ID', 'dad');
+    GT.profileStart(s, session, null, 1e6);
+    assert.deepEqual(state(s), SHUT, 'the app opens on a parent: the Default\'s rules');
+    assert.equal(GT.loadSettings(s, null).parentPin, true, 'the PIN is always asked there');
+    assert.equal(GT.switchLift(s, null, session), true, 'the PIN changes the rules, so the page restarts');
+    assert.deepEqual(state(s), OPEN);
+    assert.equal(GT.switchLift(s, null, session), false, 'a second PIN changes nothing');
+    GT.profileStart(s, session, null, 1e6);
+    assert.deepEqual(state(s), OPEN, 'the page restarting itself keeps it');
+    GT.wake(s, session, null, 1e6);
+    assert.deepEqual(state(s), SHUT, 'the TV was away');
+    GT.switchLift(s, null, session);
+    for (const [type, id] of [['FULL_UNICORN', 'sammy'], ['UNAUTHENTICATED_IDENTITY_TYPE', ''], ['CORE_ID', 'mum'], ['FULL_UNICORN', 'dad']]) {
+      pick(s, type, id);
+      assert.deepEqual(state(s), SHUT, type + ' ' + id);
+    }
+  }
+});
+
+test('nothing blocked needs a PIN on this TV, and only the value true counts', () => {
+  for (const device of [{ parentFree: true }, { pin: '2597', parentFree: 'yes' }, { pin: '2597', parentFree: 1 }, { pin: '2597' }]) {
+    const s = store();
+    GT.saveDevice(s, { ...device, block: [ID] });
+    pick(s, 'CORE_ID', 'dad');
+    GT.liftedNow = who(s).key;
+    assert.deepEqual(state(s), SHUT, JSON.stringify(device));
+  }
+  const s = store();
+  GT.saveDevice(s, { pin: '2597', block: [ID] });
+  pick(s, 'CORE_ID', 'dad');
+  GT.liftedNow = who(s).key;
+  assert.equal(GT.loadRules(s, { parentFree: true }, 1).parentOpen, undefined, 'not from the built-in settings');
+  GT.liftedNow = null;
+});
+
+test('nothing blocked is not in a backup, and a restore does not turn it on or off', () => {
+  assert.ok(!JSON.stringify(GT.backupPayload({ parentFree: true }, false)).includes('parentFree'));
+  const payload = GT.backupPayload({ block: [OTHER] }, false);
+  payload.s.parentFree = true;
+  assert.equal(GT.backupMerge({}, payload).device.parentFree, undefined);
+  assert.equal(GT.backupMerge({ parentFree: true }, GT.backupPayload({}, false)).device.parentFree, true);
+});
+
+test('the PIN a parent gave is over once the page started on another account; a guest is not asked for it', () => {
+  for (const switchPin of [false, true]) {
+    const s = free({ switchPin }), session = { ...store(), removeItem(k) { delete this.data[k]; } };
+    s.removeItem = (k) => { delete s.data[k]; };
+    for (const [type, id] of [['FULL_UNICORN', 'sammy'], ['UNAUTHENTICATED_IDENTITY_TYPE', '']]) {
+      pick(s, 'CORE_ID', 'dad');
+      GT.profileStart(s, session, null, 1e6);
+      GT.switchLift(s, null, session);
+      assert.deepEqual(state(s), OPEN);
+      pick(s, type, id);
+      assert.notEqual(GT.loadSettings(s, null).parentPin, true);
+      GT.profileStart(s, session, null, 1e6);
+      pick(s, 'CORE_ID', 'dad');
+      GT.profileStart(s, session, null, 1e6);
+      assert.deepEqual(state(s), SHUT, type);
+    }
+  }
+});
+
+test('the rules changing restarts the page both ways', () => {
+  const open = { rules: { parentOpen: true }, shorts: true }, shut = { rules: {}, shorts: true };
+  assert.deepEqual([GT.needsReload(open, shut), GT.needsReload(shut, open), GT.needsReload(open, open)], [true, true, false]);
 });
