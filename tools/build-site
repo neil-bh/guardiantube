@@ -55,6 +55,9 @@ put('version.json', JSON.stringify({ version: VERSION }) + '\n');
 put('_headers', '/version.json\n  Access-Control-Allow-Origin: *\n  Cache-Control: no-cache\n');
 put('assets/style.css', fs.readFileSync(path.join(src, 'style.css')));
 fs.cpSync(path.join(root, 'site', 'assets'), path.join(dist, 'assets'), { recursive: true });
-put('robots.txt', 'User-agent: *\nAllow: /\n');
+// For search engines: every page, at the address it is really served from (folders end in a slash).
+const address = (p) => C.SITE_URL + (p === '/' ? '/' : p + '/');
+put('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + pages.map((p) => '<url><loc>' + esc(address(p.path)) + '</loc></url>\n').join('') + '</urlset>\n');
+put('robots.txt', 'User-agent: *\nAllow: /\nSitemap: ' + C.SITE_URL + '/sitemap.xml\n');
 put('.well-known/security.txt', 'Contact: mailto:' + C.CONTACT_EMAIL + '\nExpires: 2027-12-19T00:00:00.000Z\nPreferred-Languages: en\nPolicy: ' + C.GT_REPO_URL + '/security/policy\n');
 console.log('site: ' + (pages.length + 1) + ' pages written to site/dist');

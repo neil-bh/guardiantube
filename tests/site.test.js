@@ -8,7 +8,7 @@ const root = path.join(__dirname, '..');
 const C = require(path.join(root, 'site', 'src', 'config.js'));
 cp.execFileSync('node', [path.join(root, 'tools', 'build-site')], { stdio: 'pipe' });
 const dist = path.join(root, 'site', 'dist');
-const PAGES = ['index.html', 'how-it-works/index.html', 'for-parents/index.html', 'set-up/index.html', 'guide/index.html', 'faq/index.html', 'privacy/index.html', 'for-developers/index.html', 'sponsor/index.html', '404.html'];
+const PAGES = ['index.html', 'how-it-works/index.html', 'for-parents/index.html', 'block-youtube-channels/index.html', 'set-up/index.html', 'guide/index.html', 'faq/index.html', 'privacy/index.html', 'for-developers/index.html', 'sponsor/index.html', '404.html'];
 const read = (p) => fs.readFileSync(path.join(dist, p), 'utf8');
 
 test('every page exists and carries the footer facts', () => {
@@ -175,4 +175,17 @@ test('a table read as cards on a phone names every cell after its column', () =>
     assert.ok(heads.length > 2 && rows.length > 2, p);
     for (const r of rows) assert.deepEqual([...r.matchAll(/<td data-label="(.*?)">/g)].map((m) => m[1]), heads.slice(1), p);
   }
+});
+
+test('the page on blocking channels puts YouTube\'s own controls first and says what GuardianTube is not', () => {
+  const h = read('block-youtube-channels/index.html');
+  assert.ok(h.indexOf('id="youtube"') > 0 && h.indexOf('id="youtube"') < h.indexOf('id="guardiantube"'));
+  assert.ok(/unofficial app, outside YouTube's terms of service/.test(h) && /experimental/.test(h) && /No filter catches everything/.test(h));
+  for (const p of ['for-parents', 'faq']) assert.ok(read(p + '/index.html').includes('href="/block-youtube-channels"'), p + ' links to it');
+});
+
+test('search engines get a sitemap with every page but the error page', () => {
+  const urls = [...read('sitemap.xml').matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
+  assert.deepStrictEqual(urls.map((u) => u.replace(C.SITE_URL + '/', '') + 'index.html').sort(), PAGES.filter((p) => p !== '404.html').sort());
+  assert.ok(read('robots.txt').includes('Sitemap: ' + C.SITE_URL + '/sitemap.xml'));
 });
