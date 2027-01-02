@@ -28,10 +28,12 @@ function layout(p) {
   flinks.push('<a href="mailto:' + C.CONTACT_EMAIL + '">Contact</a>');
   const foot = '<p class="foot-tag">GuardianTube is a free parental filter for YouTube.</p>' +
     '<nav class="foot-links" aria-label="Footer">' + flinks.join('<span aria-hidden="true"> &middot; </span>') + '</nav>' +
-    '<p class="foot-small">&copy; ' + esc(C.AUTHOR) + ' &middot; Version ' + esc(VERSION) + ' &middot; Not affiliated with YouTube, Google or Samsung.</p>';
+    '<p class="foot-small">&copy; ' + esc(C.AUTHOR) + ' &middot; Version ' + esc(VERSION) + ' &middot; Not affiliated with YouTube, Google or Samsung.</p>' +
+    '<p class="foot-small foot-credit">Samsung is a trademark of Samsung Electronics Co., Ltd. YouTube, Android, Android TV and Google TV are trademarks of Google LLC. The names and logos only say which TVs the app is for. ' +
+    'The Android robot is reproduced from work created and shared by Google and used according to terms described in the Creative Commons 3.0 Attribution License. Icons: <a href="/assets/i/LICENSE.txt">Phosphor</a> (MIT licence). Photographs made with Google Gemini.</p>';
   return '<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
     '<title>' + esc(full) + '</title><meta name="description" content="' + esc(p.desc || '') + '">' +
-    '<meta name="theme-color" content="#f4faf9" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0b1514" media="(prefers-color-scheme: dark)"><meta name="generator" content="GuardianTube site"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/style.css"></head><body>' +
+    '<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#101216" media="(prefers-color-scheme: dark)"><meta name="generator" content="GuardianTube site"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/style.css"></head><body>' +
     '<a class="skip" href="#main">Skip to content</a><header class="top"><a class="brand" href="/">' + MARK + '<span>Guardian<span class="tube">Tube</span></span></a>' +
     '<input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="Menu"><label for="nav-toggle" class="nav-btn" aria-hidden="true"></label>' +
     '<nav id="nav" aria-label="Main"><div class="nav-l">' + NAV_LEFT.map(link).join('') + '</div><div class="nav-r">' + NAV_RIGHT.map(link).join('') + '</div></nav></header>' +
@@ -47,7 +49,7 @@ put('version.json', JSON.stringify({ version: VERSION }) + '\n');
 // The TV app runs on youtube.com, so a browser only lets it read this one file if the file says any site may.
 put('_headers', '/version.json\n  Access-Control-Allow-Origin: *\n  Cache-Control: no-cache\n');
 put('assets/style.css', fs.readFileSync(path.join(src, 'style.css')));
-for (const f of fs.readdirSync(path.join(root, 'site', 'assets'))) put('assets/' + f, fs.readFileSync(path.join(root, 'site', 'assets', f)));
+fs.cpSync(path.join(root, 'site', 'assets'), path.join(dist, 'assets'), { recursive: true });
 put('robots.txt', 'User-agent: *\nAllow: /\n');
 put('.well-known/security.txt', 'Contact: mailto:' + C.CONTACT_EMAIL + '\nExpires: 2027-12-19T00:00:00.000Z\nPreferred-Languages: en\nPolicy: ' + C.GT_REPO_URL + '/security/policy\n');
 console.log('site: ' + (pages.length + 1) + ' pages written to site/dist');

@@ -6,25 +6,22 @@ const ext = (href, label) => '<a href="' + href + '" rel="noopener noreferrer">'
 const next = (links) => '<p class="next"><strong>Next:</strong> ' + links.map((l) => '<a href="' + l[0] + '">' + l[1] + '</a>').join(' · ') + '</p>';
 const toc = (items) => '<nav class="toc" aria-label="On this page"><h2>On this page</h2><ol>' + items.map((i) => '<li><a href="#' + i[0] + '">' + i[1] + '</a></li>').join('') + '</ol></nav>';
 const { mark } = require('../../tools/mark.js');
-const svg = (cls, view, inner) => '<svg class="' + cls + '" viewBox="' + view + '" aria-hidden="true" focusable="false">' + inner + '</svg>';
-const tile = '<rect class="f-tile" x="2" y="2" width="60" height="60" rx="16"/>';
-const ICON = {
-  download: svg('step-ico', '0 0 64 64', tile + '<path class="s-accent" fill="none" d="M32 14v24M22 29l10 10 10-10M16 48h32" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>'),
-  install: svg('step-ico', '0 0 64 64', tile + '<rect class="f-surface s-accent" x="10" y="14" width="44" height="29" rx="4" stroke-width="2.5"/><path class="s-accent" d="M24 51h16M32 43v8" stroke-width="2.5" stroke-linecap="round"/><path class="s-accent" d="M32 19v13m-6-6 6 6 6-6" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'),
-  open: svg('step-ico', '0 0 64 64', tile + '<rect class="f-surface s-accent" x="10" y="14" width="44" height="29" rx="4" stroke-width="2.5"/><path class="s-accent" d="M24 51h16M32 43v8" stroke-width="2.5" stroke-linecap="round"/><circle class="f-accent" cx="32" cy="25" r="5"/><path class="f-accent" d="M22 38c0-5 4.5-7 10-7s10 2 10 7z"/>'),
-  age: svg('step-ico', '0 0 64 64', tile + '<path class="s-accent" d="M14 22h36M14 32h36M14 42h36" stroke-width="2.5" stroke-linecap="round"/><circle class="f-accent" cx="24" cy="22" r="5"/><circle class="f-accent" cx="40" cy="32" r="5"/><circle class="f-accent" cx="28" cy="42" r="5"/>'),
-  parent: svg('step-ico', '0 0 64 64', tile + '<circle class="f-accent" cx="32" cy="23" r="8"/><path class="f-accent" d="M17 49c0-9 6.7-14 15-14s15 5 15 14z"/>'),
-  review: svg('step-ico', '0 0 64 64', tile + '<rect class="f-surface s-accent" x="16" y="13" width="26" height="34" rx="4" stroke-width="2.5"/><path class="s-accent" d="M22 22h14M22 29h14M22 36h8" stroke-width="2.5" stroke-linecap="round"/><circle class="f-accent" cx="43" cy="43" r="8"/><path class="s-on" d="m39.5 43 2.5 2.5 4.5-5" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'),
-  list: svg('step-ico', '0 0 64 64', tile + '<rect class="f-surface s-accent" x="17" y="11" width="30" height="42" rx="5" stroke-width="2.5"/><path class="s-accent" d="M24 23h16M24 32h16M24 41h10" stroke-width="2.5" stroke-linecap="round"/>'),
-  tv: svg('step-ico', '0 0 64 64', tile + '<rect class="f-surface s-accent" x="11" y="15" width="42" height="28" rx="4" stroke-width="2.5"/><path class="s-accent" d="M24 50h16M32 43v7" stroke-width="2.5" stroke-linecap="round"/>')
+// Icons on coloured tiles (site/src/icons.js). Decoration only, so no text for screen readers.
+const ICONS = require('./icons.js');
+const pic = (name, cls) => '<span class="i3 t-' + ICONS[name][0] + (cls ? ' ' + cls : '') + '" aria-hidden="true"><svg viewBox="0 0 256 256" focusable="false">' + ICONS[name][1] + '</svg></span>';
+const ICON = { download: pic('download'), install: pic('package'), age: pic('sliders'), parent: pic('home', 'step-ico'), review: pic('reviewer', 'step-ico'), list: pic('list', 'step-ico'), tv: pic('tv', 'step-ico') };
+// Makers' logos, from Simple Icons (CC0 for the drawings; the marks stay their owners'). Only to say which TVs the app is for.
+const MAKER = {
+  samsung: '<svg class="maker-samsung" viewBox="0 9 24 6" role="img" aria-label="Samsung" focusable="false"><path d="M19.8166 10.2808l.0459 2.6934h-.023l-.7793-2.6934h-1.2837v3.3925h.8481l-.0458-2.785h.023l.8366 2.785h1.2264v-3.3925zm-16.149 0l-.6418 3.427h.9284l.4699-3.1175h.0229l.4585 3.1174h.9169l-.6304-3.4269zm5.1805 0l-.424 2.6132h-.023l-.424-2.6132H6.5788l-.0688 3.427h.8596l.023-3.0832h.0114l.573 3.0831h.8711l.5731-3.083h.023l.0228 3.083h.8596l-.0802-3.4269zm-7.2664 2.4527c.0343.0802.0229.1949.0114.2522-.0229.1146-.1031.2292-.3324.2292-.2177 0-.3438-.126-.3438-.3095v-.3323H0v.2636c0 .7679.6074.9971 1.2493.9971.6189 0 1.1346-.2178 1.2149-.7794.0458-.298.0114-.4928 0-.5616-.1605-.722-1.467-.9283-1.5588-1.3295-.0114-.0688-.0114-.1375 0-.1834.023-.1146.1032-.2292.3095-.2292.2063 0 .321.126.321.3095v.2063h.8595v-.2407c0-.745-.6762-.8596-1.1576-.8596-.6074 0-1.1117.2063-1.2034.7564-.023.149-.0344.2866.0114.4585.1376.7106 1.364.9169 1.5358 1.3524m11.152 0c.0343.0803.0228.1834.0114.2522-.023.1146-.1032.2292-.3324.2292-.2178 0-.3438-.126-.3438-.3095v-.3323h-.917v.2636c0 .7564.596.9857 1.2379.9857.6189 0 1.1232-.2063 1.2034-.7794.0459-.298.0115-.4814 0-.5616-.1375-.7106-1.4327-.9284-1.5243-1.318-.0115-.0688-.0115-.1376 0-.1835.0229-.1146.1031-.2292.3094-.2292.1948 0 .321.126.321.3095v.2063h.848v-.2407c0-.745-.6647-.8596-1.146-.8596-.6075 0-1.1004.1948-1.192.7564-.023.149-.023.2866.0114.4585.1376.7106 1.341.9054 1.513 1.3524m2.8882.4585c.2407 0 .3094-.1605.3323-.2522.0115-.0343.0115-.0917.0115-.126v-2.533h.871v2.4642c0 .0688 0 .1948-.0114.2292-.0573.6419-.5616.8482-1.192.8482-.6303 0-1.1346-.2063-1.192-.8482 0-.0344-.0114-.1604-.0114-.2292v-2.4642h.871v2.533c0 .0458 0 .0916.0115.126 0 .0917.0688.2522.3095.2522m7.1518-.0344c.2522 0 .3324-.1605.3553-.2522.0115-.0343.0115-.0917.0115-.126v-.4929h-.3553v-.5043H24v.917c0 .0687 0 .1145-.0115.2292-.0573.6303-.596.8481-1.2034.8481-.6075 0-1.1461-.2178-1.2034-.8481-.0115-.1147-.0115-.1605-.0115-.2293v-1.444c0-.0574.0115-.172.0115-.2293.0802-.6419.596-.8482 1.2034-.8482s1.1347.2063 1.2034.8482c.0115.1031.0115.2292.0115.2292v.1146h-.8596v-.1948s0-.0803-.0115-.1261c-.0114-.0802-.0802-.2521-.3438-.2521-.2521 0-.321.1604-.3438.2521-.0115.0458-.0115.1032-.0115.1605v1.5702c0 .0458 0 .0916.0115.126 0 .0917.0917.2522.3323.2522"/></svg>',
+  android: '<svg class="maker-android" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18.4395 5.5586c-.675 1.1664-1.352 2.3318-2.0274 3.498-.0366-.0155-.0742-.0286-.1113-.043-1.8249-.6957-3.484-.8-4.42-.787-1.8551.0185-3.3544.4643-4.2597.8203-.084-.1494-1.7526-3.021-2.0215-3.4864a1.1451 1.1451 0 0 0-.1406-.1914c-.3312-.364-.9054-.4859-1.379-.203-.475.282-.7136.9361-.3886 1.5019 1.9466 3.3696-.0966-.2158 1.9473 3.3593.0172.031-.4946.2642-1.3926 1.0177C2.8987 12.176.452 14.772 0 18.9902h24c-.119-1.1108-.3686-2.099-.7461-3.0683-.7438-1.9118-1.8435-3.2928-2.7402-4.1836a12.1048 12.1048 0 0 0-2.1309-1.6875c.6594-1.122 1.312-2.2559 1.9649-3.3848.2077-.3615.1886-.7956-.0079-1.1191a1.1001 1.1001 0 0 0-.8515-.5332c-.5225-.0536-.9392.3128-1.0488.5449zm-.0391 8.461c.3944.5926.324 1.3306-.1563 1.6503-.4799.3197-1.188.0985-1.582-.4941-.3944-.5927-.324-1.3307.1563-1.6504.4727-.315 1.1812-.1086 1.582.4941zM7.207 13.5273c.4803.3197.5506 1.0577.1563 1.6504-.394.5926-1.1038.8138-1.584.4941-.48-.3197-.5503-1.0577-.1563-1.6504.4008-.6021 1.1087-.8106 1.584-.4941z"/></svg>'
 };
-const heroArt = svg('art', '0 0 360 250', '<rect fill="var(--raised)" stroke="var(--line)" x="10" y="10" width="340" height="200" rx="14" stroke-width="3"/><rect fill="var(--surface)" x="24" y="24" width="312" height="172" rx="6"/>' +
-  [0, 1, 2].map((c) => [0, 1].map((r) => { const x = 36 + c * 98, y = 38 + r * 74, hid = c === 1 && r === 0;
-    return hid ? '<rect fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="5 4" x="' + x + '" y="' + y + '" width="88" height="50" rx="6"/><path d="M' + (x + 30) + ' ' + (y + 36) + 'L' + (x + 58) + ' ' + (y + 14) + '" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/>' +
-      '<rect fill="var(--line)" x="' + x + '" y="' + (y + 56) + '" width="60" height="6" rx="3"/>'
-      : '<rect fill="var(--raised)" x="' + x + '" y="' + y + '" width="88" height="50" rx="6"/><path fill="var(--line)" d="M' + (x + 36) + ' ' + (y + 17) + 'v16l15-8z"/><rect fill="var(--line)" x="' + x + '" y="' + (y + 56) + '" width="' + (r ? 70 : 78) + '" height="6" rx="3"/>'; }).join('')).join('') +
-  '<rect fill="var(--raised)" x="140" y="212" width="80" height="12" rx="4"/><rect fill="var(--raised)" x="108" y="224" width="144" height="12" rx="6"/>' +
-  '<g transform="translate(250 134) scale(.09)">' + mark('h') + '</g>');
+// The home page's TV: made-up videos, one of them covered the way the app covers a blocked one.
+const SHOWS = [['tiger', 'Wild tigers'], ['stars', 'The Milky Way'], null, ['pancakes', 'Berry pancakes'], ['football', 'Match day'], ['reef', 'Life on the reef']];
+const heroArt = '<div class="scene" role="img" aria-label="A TV on a living-room wall showing six videos. One of them is covered and says Blocked."><img class="room" src="/assets/i/room.webp" width="744" height="616" alt=""><div class="screen">' +
+  SHOWS.map((s) => (s ? '<div><img src="/assets/i/' + s[0] + '.webp" width="301" height="169" alt=""><span class="name">' + s[1] + '</span></div>'
+    : '<div><div class="hid"><svg viewBox="0 0 880 880" aria-hidden="true" focusable="false">' + mark('h') + '</svg></div><span class="name">Blocked</span></div>')).join('') + '</div></div>';
+const makers = '<ul class="logos" aria-label="TVs it is made for"><li>' + MAKER.samsung + '<span>Samsung TVs<small>2021 or later. Older ones: untested version</small></span></li>' +
+  '<li>' + MAKER.android + '<span>Android TV and Google TV<small>Untested version</small></span></li><li>' + pic('free') + '<span>Free<small>No adverts, no paid version</small></span></li></ul>';
 
 // GitHub sends /latest/ to the newest release, so these never name a version.
 const RELEASE_URL = C.GT_REPO_URL + '/releases/latest';
@@ -43,11 +40,11 @@ const TV_YEARS = [
 ];
 // One card for each version, the same size, so that no make of TV looks like the only one.
 const DEVICES = [
-  ['Samsung TV, 2021 or later', 'Tested on one TV, a 2023 model. Installed from a computer or phone.', '#samsung', 'Samsung steps'],
-  ['Android TV or Google TV', '<strong>Untested.</strong> TVs, sticks and boxes with Android 7 or later, the Play Store and a remote.', '#android', 'Android TV steps'],
-  ['Samsung TV, 2017 to 2020', '<strong>Untested.</strong> Older Samsung TVs need a file of their own.', '#older', 'Older Samsung steps']
+  ['Samsung TV, 2021 or later', 'Tested on one TV, a 2023 model. Installed from a computer or phone.', '#samsung', 'Samsung steps', 'samsung'],
+  ['Android TV or Google TV', '<strong>Untested.</strong> TVs, sticks and boxes with Android 7 or later, the Play Store and a remote.', '#android', 'Android TV steps', 'android'],
+  ['Samsung TV, 2017 to 2020', '<strong>Untested.</strong> Older Samsung TVs need a file of their own.', '#older', 'Older Samsung steps', 'samsung']
 ];
-const deviceCards = '<div class="grid devices">' + DEVICES.map((d) => '<div class="card">' + ICON.tv + '<h3>' + d[0] + '</h3><p>' + d[1] + '</p><p><a class="btn ghost" href="' + d[2] + '">' + d[3] + '</a></p></div>').join('') + '</div>';
+const deviceCards = '<div class="grid devices">' + DEVICES.map((d) => '<div class="card"><span class="maker">' + MAKER[d[4]] + '</span><h3>' + d[0] + '</h3><p>' + d[1] + '</p><p><a class="btn ghost" href="' + d[2] + '">' + d[3] + '</a></p></div>').join('') + '</div>';
 const FIRST_START = '<strong>First-time set-up</strong> leads you through three steps: sign in with your own (parent) account, choose a PIN, and add your child';
 const DEVICE_REPORT_URL = C.GT_REPO_URL + '/issues/new?template=device_support.yml';
 const DISCUSS_URL = C.GT_REPO_URL + '/discussions';
@@ -102,16 +99,16 @@ pages.push({ path: '/', title: 'GuardianTube', head: 'Parental controls for YouT
   desc: 'GuardianTube is a free app that hides the YouTube channels, videos and words you block, with a profile for each child.',
   body: '<div class="hero"><div class="hero-text"><h1>Hide the YouTube channels and videos you do not want your child to see</h1>' +
     '<p class="lead">GuardianTube is a free app that shows YouTube with what you block left out: channels, single videos, words in titles and, if you choose, Shorts.</p>' +
-    '<p><a class="btn" href="/set-up">Download and install</a><a class="btn ghost" href="/how-it-works">How it works</a></p></div>' + heroArt + '</div>' +
+    '<p><a class="btn" href="/set-up">Download and install</a><a class="btn ghost" href="/how-it-works">How it works</a></p></div>' + heroArt + '</div>' + makers +
     '<h2>The short answers</h2><div class="grid">' +
-    '<div class="card"><h3>Who is it for?</h3><p>Parents and guardians of a child who has outgrown YouTube Kids but is not ready for the whole of YouTube, even on a supervised account.</p></div>' +
-    '<div class="card"><h3>Which devices?</h3><p>Smart TVs. <a href="/set-up#samsung">Samsung TVs from 2021</a> (tested on one TV), <a href="/set-up#android">Android TV and Google TV</a> (untested), and <a href="/set-up#older">Samsung TVs from 2017 to 2020 (untested)</a>. Android phones and tablets, Fire TV, Roku and others are planned.</p></div>' +
-    '<div class="card"><h3>What does it cost?</h3><p>Nothing. No charge, no adverts, no paid version, and no account for your family.</p></div>' +
-    '<div class="card"><h3>Can I install it today?</h3><p>Yes. ' + INSTALL_LINE + '</p></div></div>' +
+    '<div class="card">' + pic('family') + '<h3>Who is it for?</h3><p>Parents and guardians of a child who has outgrown YouTube Kids but is not ready for the whole of YouTube, even on a supervised account.</p></div>' +
+    '<div class="card">' + pic('tv') + '<h3>Which devices?</h3><p>Smart TVs. <a href="/set-up#samsung">Samsung TVs from 2021</a> (tested on one TV), <a href="/set-up#android">Android TV and Google TV</a> (untested), and <a href="/set-up#older">Samsung TVs from 2017 to 2020 (untested)</a>. Android phones and tablets, Fire TV, Roku and others are planned.</p></div>' +
+    '<div class="card">' + pic('free') + '<h3>What does it cost?</h3><p>Nothing. No charge, no adverts, no paid version, and no account for your family.</p></div>' +
+    '<div class="card">' + pic('download') + '<h3>Can I install it today?</h3><p>Yes. ' + INSTALL_LINE + '</p></div></div>' +
     '<h2>What it does</h2><div class="grid">' +
-    '<div class="card"><h3>Your own blocks</h3><p>Hold OK on a video to block its channel, or add a word to hide every video with that word in the title. These stay on your TV and need nothing from anyone.</p></div>' +
-    '<div class="card"><h3>A shared list, if you want it</h3><p>GuardianTube can also hide what GuardianSupportBlock lists: channels and videos that other parents reported and a volunteer reviewer checked. You can switch off any category, or the whole list, at any time.</p></div>' +
-    '<div class="card"><h3>A speed bump, not a lock</h3><p>It works inside GuardianTube only. The TV\'s own YouTube app and web browser are not filtered unless you lock them: the <a href="/guide#limits">lock-down checklist</a> shows how.</p></div></div>' +
+    '<div class="card">' + pic('block') + '<h3>Your own blocks</h3><p>Hold OK on a video to block its channel, or add a word to hide every video with that word in the title. These stay on your TV and need nothing from anyone.</p></div>' +
+    '<div class="card">' + pic('share') + '<h3>A shared list, if you want it</h3><p>GuardianTube can also hide what GuardianSupportBlock lists: channels and videos that other parents reported and a volunteer reviewer checked. You can switch off any category, or the whole list, at any time.</p></div>' +
+    '<div class="card">' + pic('shield') + '<h3>A speed bump, not a lock</h3><p>It works inside GuardianTube only. The TV\'s own YouTube app and web browser are not filtered unless you lock them: the <a href="/guide#limits">lock-down checklist</a> shows how.</p></div></div>' +
     '<p class="next"><strong>Next:</strong> <a href="/set-up">Install</a> · <a href="/for-parents">For parents</a> · <a href="/guide">User guide</a> · <a href="/faq">FAQ</a></p>' });
 
 pages.push({ path: '/how-it-works', title: 'How it works', desc: 'How GuardianTube hides what you block, and how the optional shared block list from GuardianSupportBlock works.',
@@ -127,9 +124,9 @@ pages.push({ path: '/how-it-works', title: 'How it works', desc: 'How GuardianTu
 
 pages.push({ path: '/for-parents', title: 'For parents', desc: 'GuardianTube for parents and guardians in plain words: what it hides, what your child sees, and how to get going.',
   body: '<p class="lead">The short version, in plain words.</p><div class="grid">' +
-    '<div class="card"><h2>What is it?</h2><p>A YouTube app on your TV that leaves out what you block.</p></div>' +
-    '<div class="card"><h2>What does my child see?</h2><p>A blocked video is hidden, or covered with "Blocked by GuardianTube", and will not play.</p></div>' +
-    '<div class="card"><h2>What do you know about me?</h2><p>Very little, and never your name. <a href="/privacy">Exactly what is kept</a>.</p></div></div>' +
+    '<div class="card">' + pic('tv') + '<h2>What is it?</h2><p>A YouTube app on your TV that leaves out what you block.</p></div>' +
+    '<div class="card">' + pic('eye') + '<h2>What does my child see?</h2><p>A blocked video is hidden, or covered with "Blocked by GuardianTube", and will not play.</p></div>' +
+    '<div class="card">' + pic('lock') + '<h2>What do you know about me?</h2><p>Very little, and never your name. <a href="/privacy">Exactly what is kept</a>.</p></div></div>' +
     '<div class="two"><div class="panel tint"><h2>It hides</h2><ul><li>What you block yourself: channels, single videos and words in titles.</li><li>What is on the shared list, in the categories you leave on.</li><li>Shorts, if you choose.</li></ul>' +
     '<p>It is one helpful layer, next to a supervised Google account (Family Link) and talking with your child. It is not a lock.</p></div>' +
     '<div class="panel"><h2>You are in control</h2><ul><li>Every switch can be turned off at any time.</li><li>Sharing is off until you turn it on.</li><li>The app works fully without the shared list.</li></ul></div></div>' +
@@ -271,22 +268,13 @@ const heartPath = (cx, cy, k) => {
   return 'M' + f(0, 4) + 'C' + f(-6, -1) + ' ' + f(-6, -6) + ' ' + f(-3, -6) + 'C' + f(-1.5, -6) + ' ' + f(0, -4.5) + ' ' + f(0, -4.5) +
     'C' + f(0, -4.5) + ' ' + f(1.5, -6) + ' ' + f(3, -6) + 'C' + f(6, -6) + ' ' + f(6, -1) + ' ' + f(0, 4) + 'Z';
 };
-const SP_ICONS = {
-  cloud: '<path d="M7 18a4 4 0 0 1-.6-7.95A6 6 0 0 1 18 9.5 4.3 4.3 0 0 1 17.5 18z"/>',
-  people: '<circle cx="9" cy="8" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><path d="M16 5.3a3 3 0 0 1 0 5.4M17.5 14a5.5 5.5 0 0 1 3 5"/>',
-  code: '<path d="M8.5 7L3.5 12l5 5M15.5 7l5 5-5 5M13.5 5l-3 14"/>',
-  tick: '<path d="M4 12.5l5 5L20 6.5"/>',
-  chat: '<path d="M4 5h16v11H9l-5 4z"/>',
-  devices: '<rect x="3" y="5" width="18" height="11" rx="1.5"/><path d="M8 20h8M12 16v4"/>',
-  share: '<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8l7.6-3.6M8.2 13.2l7.6 3.6"/>',
-};
-const spIcon = (d) => '<span class="sp-ico"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + d + '</svg></span>';
+const SP_ICONS = { cloud: 'cloud', code: 'code', tick: 'tick', chat: 'chat', devices: 'tv', share: 'megaphone' };
 // Decorative picture: the logo and a heart, with small hearts rising. Moves only for visitors who have not asked for less motion.
 const spArt = () => '<svg class="sp-art" viewBox="0 0 240 240" aria-hidden="true" focusable="false">' +
   '<circle class="sp-ring" cx="120" cy="124" r="108"/>' +
   '<g class="sp-hearts">' + [[48, 190, .8], [190, 200, 1], [30, 120, .6], [205, 130, .7], [150, 215, .6]].map(([x, y, k]) => '<path class="sp-float" d="' + heartPath(x, y, k) + '"/>').join('') + '</g>' +
   '<g class="sp-bob"><g transform="translate(32 32) scale(.2)">' + mark('s') + '</g><path class="sp-hold" d="' + heartPath(184, 176, 5) + '"/></g>' + '</svg>';
-const spCard = (icon, title, text, href, external) => (href ? '<a class="sp-card" href="' + href + '"' + (external ? ' rel="noopener noreferrer"' : '') + '>' : '<div class="sp-card">') + spIcon(SP_ICONS[icon]) + '<h3>' + title + '</h3><p>' + text + '</p>' + (href ? '</a>' : '</div>');
+const spCard = (icon, title, text, href, external) => (href ? '<a class="sp-card" href="' + href + '"' + (external ? ' rel="noopener noreferrer"' : '') + '>' : '<div class="sp-card">') + pic(SP_ICONS[icon], 'sp-ico') + '<h3>' + title + '</h3><p>' + text + '</p>' + (href ? '</a>' : '</div>');
 const GH_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>';
 const HEART_SVG = '<svg class="sp-heart" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 14.5C-4 7 2.5-.5 8 4.2 13.5-.5 20 7 8 14.5z"/></svg>';
 const STAR_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 1l2.1 4.4 4.9.7-3.5 3.4.8 4.8L8 12l-4.3 2.3.8-4.8L1 6.1l4.9-.7z"/></svg>';

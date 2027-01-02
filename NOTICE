@@ -15,5 +15,11 @@ December 2026: other names, ids and ports, and standalone/service/utils/guardian
 The Android versions are TizenTube Cobalt (https://github.com/reisxd/TizenTubeCobalt), also by reisxd, changed by
 tools/build-android. Its licence is in clients/android/NOTICE.txt.
 
+The icons on the website and in the README pictures (site/src/icons.js, and inside docs/images/) are Phosphor Icons
+(https://github.com/phosphor-icons/core), Copyright (c) 2023 Phosphor Icons, MIT licence: see site/assets/i/LICENSE.txt.
+The photographs (site/assets/i/, and inside docs/images/) were made with Google Gemini for this project.
+The drawings of the Samsung and Android logos come from Simple Icons (CC0). The Android robot is reproduced from work created
+and shared by Google and used according to terms described in the Creative Commons 3.0 Attribution License.
+
 GuardianTube is not affiliated with, endorsed by or sponsored by YouTube, Google, Samsung or TizenTube.
 YouTube is a trademark of Google LLC. Samsung and Tizen are trademarks of their owners.

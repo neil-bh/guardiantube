@@ -4,6 +4,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Versions follow `VERSIO
 
 ## [Unreleased]
 
+### Changed
+- Website and README pictures: a calmer, neutral look with teal kept for buttons, links and the logo; photographs and coloured icons (Phosphor Icons,
+  MIT) in place of the line drawings; the Samsung and Android logos, credited in the footer.
+
 ## [1.7.1] - 2027-01-02
 
 ### Added

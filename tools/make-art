@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: GPL-3.0-only
 // Redraws every picture that shows the GuardianTube logo, from tools/mark.js:
-//   docs/images/logo.svg, logo-dark.svg (mark, name and tagline); the parts between <!--mark--> and <!--/mark--> in the
-//   README banners, the how-it-works pictures and the social preview, and its PNG; the launcher icon in
+//   docs/images/logo.svg, logo-dark.svg (mark, name and tagline); the README banners and how-it-works pictures;
+//   the parts between <!--mark--> and <!--/mark--> in the social preview, and its PNG; the launcher icon in
 //   clients/tizen/assets and the Android TV banner in clients/android/assets; the Settings icon in clients/tizen/menu.js.
 // The website draws its own from the same file (tools/build-site). Usage: tools/make-art. Needs rsvg-convert and Pillow.
 'use strict';
@@ -16,6 +16,43 @@ const png = (svg) => execFileSync('rsvg-convert', [], { input: svg, maxBuffer: 1
 const place = (x, y, size, inner) => '<g transform="translate(' + x + ' ' + y + ') scale(' + (size / M.BOX).toFixed(4) + ')">' + inner + '</g>';
 const LIGHT = { guardian: '#0b3530', tube: BRAND.red, small: '#3f5f5b' }, DARK = { guardian: '#f0fdfa', tube: BRAND.redOnDark, small: '#9fd0c9' };
 const FONT = ' font-family="system-ui,-apple-system,\'Segoe UI\',Roboto,\'Helvetica Neue\',Arial,sans-serif"';
+
+// The README pictures: the website's look, drawn whole. The photographs are inside the file, because GitHub shows an SVG without
+// loading anything it points to.
+const SKIN = { '': { page: '#f6f7f9', card: '#ffffff', line: '#dfe3e9', ink: '#15171c', soft: '#555b66', glow: '.5' }, '-dark': { page: '#161a21', card: '#1f242d', line: '#363d49', ink: '#eef0f4', soft: '#aab1bd', glow: '.28' } };
+const HUE = { sky: ['#3b9bea', '#1f6fd0'], leaf: ['#35a877', '#15805a'], sun: ['#e8973a', '#c76a12'], rose: ['#ec6a7c', '#cf3a55'], plum: ['#8a78dd', '#6650c4'] };
+const hues = (names) => names.map((n) => '<linearGradient id="h-' + n + '" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="' + HUE[n][0] + '"/><stop offset="1" stop-color="' + HUE[n][1] + '"/></linearGradient>').join('');
+const blob = (x, y, r, colour, c) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="url(#b-' + colour + ')" opacity="' + c.glow + '"/>';
+const BLOBS = [['a', '#7dd3fc'], ['b', '#fda4c4'], ['c', '#fde047']].map(([n, v]) => '<radialGradient id="b-' + n + '"><stop offset="0" stop-color="' + v + '"/><stop offset="1" stop-color="' + v + '" stop-opacity="0"/></radialGradient>').join('');
+const say = (x, y, size, colour, words, more) => '<text x="' + x + '" y="' + y + '"' + FONT + ' font-size="' + size + '" fill="' + colour + '"' + (more || '') + '>' + words + '</text>';
+const ICONS = require('../site/src/icons.js');
+const badge = (name, x, y, size) => '<rect x="' + x + '" y="' + y + '" width="' + size + '" height="' + size + '" rx="' + size * .27 + '" fill="url(#h-' + ICONS[name][0] + ')"/><svg x="' + (x + size * .19) + '" y="' + (y + size * .19) + '" width="' + size * .62 + '" height="' + size * .62 + '" viewBox="0 0 256 256" fill="#fff">' + ICONS[name][1] + '</svg>';
+const photo = (name, x, y, w, h) => '<svg x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '"><image width="' + w + '" height="' + h + '" preserveAspectRatio="xMidYMid slice" clip-path="url(#r)" href="data:image/webp;base64,' + fs.readFileSync(at('site/assets/i/' + name + '.webp')).toString('base64') + '"/></svg>';
+const tile = (x, y, name) => photo(name, x, y, 108, 84);
+
+function banner(c, w) {
+  const X = [880, 998, 1116], Y = [62, 156];
+  const shut = '<g class="gone"><rect x="1117" y="63" width="106" height="82" rx="9" fill="#1b1d22" stroke="#6b7280" stroke-width="2" stroke-dasharray="7 5"/>' + place(1146, 78, 52, M.small()) + '</g>';
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-labelledby="t d">\n' +
+    '<title id="t">GuardianTube</title><desc id="d">A teal shield holding a red TV screen and a white padlock, beside the name GuardianTube and the words Parental controls for YouTube. On the right, a TV shows six made-up videos, and the one with a dark corridor is blocked.</desc>\n' +
+    '<style>.seen{opacity:0;animation:go 8s ease-in-out infinite}.gone{animation:come 8s ease-in-out infinite}@keyframes go{0%,25%{opacity:1}40%,92%{opacity:0}100%{opacity:1}}@keyframes come{0%,25%{opacity:0}40%,92%{opacity:1}100%{opacity:0}}@media (prefers-reduced-motion:reduce){.seen,.gone{animation:none}}</style>\n' +
+    '<defs>' + BLOBS + '<clipPath id="r"><rect width="108" height="84" rx="9"/></clipPath><clipPath id="k"><rect width="1280" height="320" rx="24"/></clipPath></defs>\n' +
+    '<g clip-path="url(#k)"><rect width="1280" height="320" fill="' + c.page + '"/>' + blob(840, 70, 210, 'a', c) + blob(1240, 60, 200, 'b', c) + blob(1080, 320, 220, 'c', c) + '</g>\n' +
+    '<!--mark-->' + place(62, 52, 216, M.mark('m')) + '<!--/mark--><!--mark-->' + M.word(310, 160, 500, c.ink, w.tube) + '<!--/mark-->' + say(314, 212, 28, c.soft, 'Parental controls for YouTube') + '\n' +
+    '<rect x="862" y="44" width="380" height="222" rx="16" fill="#16181d" stroke="#3d424d" stroke-width="2"/><rect x="992" y="266" width="120" height="10" rx="4" fill="#3a3f49"/>\n' +
+    tile(X[0], Y[0], 'tiger') + tile(X[1], Y[0], 'stars') + '<g class="seen">' + tile(X[2], Y[0], 'corridor') + '</g>' + shut + tile(X[0], Y[1], 'pancakes') + tile(X[1], Y[1], 'football') + tile(X[2], Y[1], 'reef') + '\n</svg>\n';
+}
+function howItWorks(c) {
+  const mid = ' text-anchor="middle"', card = (x, art, title, lines) => '<rect x="' + x + '" y="24" width="360" height="212" rx="18" fill="' + c.card + '" stroke="' + c.line + '" stroke-width="2"/>' + art +
+    say(x + 180, 160, 23, c.ink, title, mid + ' font-weight="700"') + lines.map((l, i) => say(x + 180, 190 + i * 25, 18, c.soft, l, mid)).join('') + '\n';
+  const arrow = (x) => '<path d="M' + x + ' 130h34m-13-13 13 13-13 13" fill="none" stroke="' + c.soft + '" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>';
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="300" viewBox="0 0 1240 300" role="img" aria-labelledby="t d">\n' +
+    '<title id="t">How GuardianTube works</title><desc id="d">Three steps from left to right. First, YouTube on your TV. Second, the GuardianTube filter on the TV, with your rules, profiles and PIN. Third, an optional shared list from GuardianSupportBlock, reviewed by volunteers.</desc>\n' +
+    '<defs>' + hues(['leaf', 'sun']) + '</defs><rect width="1240" height="300" rx="24" fill="' + c.page + '"/>\n' +
+    card(20, badge('tv', 162, 46, 76), '1. YouTube on your TV', ['The ordinary YouTube TV app']) + card(440, '<!--mark-->' + place(576, 40, 88, M.mark('m')) + '<!--/mark-->', '2. GuardianTube filter', ['Your rules, profiles and PIN,', 'applied on the TV']) +
+    card(860, badge('list', 1002, 46, 76), '3. Shared list (optional)', ['GuardianSupportBlock,', 'reviewed by volunteers']) + arrow(393) + arrow(813) +
+    say(620, 274, 18, c.soft, 'Your blocks stay on your TV. The shared list can be switched off at any time.', mid) + '\n</svg>\n';
+}
 
 function between(file, parts) { // each part replaces the next <!--mark-->...<!--/mark-->
   let n = 0;
@@ -31,8 +68,8 @@ for (const [name, c] of [['logo', LIGHT], ['logo-dark', DARK]]) {
     '<text x="320" y="560" text-anchor="middle"' + FONT + ' font-size="22" font-weight="600" letter-spacing="3.6" fill="' + c.small + '">PARENTAL CONTROLS FOR YOUTUBE</text></svg>\n');
 }
 for (const [end, c] of [['', LIGHT], ['-dark', DARK]]) {
-  between('docs/images/banner' + end + '.svg', [place(62, 52, 216, M.mark('m')), M.word(320, 160, 500, c.guardian, c.tube)]);
-  between('docs/images/how-it-works' + end + '.svg', [place(582, 42, 76, M.mark('m'))]);
+  put('docs/images/banner' + end + '.svg', banner(SKIN[end], c));
+  put('docs/images/how-it-works' + end + '.svg', howItWorks(SKIN[end]));
 }
 
 // The Samsung app icon: one full 512 px square and no 16:9 picture beside it. The TV rounds the corners
